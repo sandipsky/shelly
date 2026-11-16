@@ -99,7 +99,7 @@ All in `src/ui/components/`, styled only by `data/css/components.css` (`DS-20`, 
 | **Progress bar** | 4 px, `outline_variant` track, `primary` fill, fully rounded. | Not interactive. |
 | **Chip** | Height 24, padding 0 8, radius 6, caption size, weight 500, optional glyph. Neutral, Accent, Error. | Not interactive; labels a state. |
 | **Card** | Optional title above (weight 600, `on_surface_variant`); body `surface_container`, border, radius 12; children separated by hairlines. | |
-| **Row** | At least 48 high, padding 8 16. Label (body) over an optional description (caption, `on_surface_variant`); one control at the right; optional leading widget. | Text ends in an ellipsis; a cut-off description shows in full as a tooltip. Disabled rows dim the text. |
+| **Row** | At least 48 high, padding 8 16. Label (body) over an optional description (caption, `on_surface_variant`); one control at the right; optional leading widget. | The label ends in an ellipsis. The description wraps to at most two lines, then ends in an ellipsis; a cut-off description shows in full as a tooltip (`SET-04`). Disabled rows dim the text. |
 | **Panel** | `surface`, border, radius 16, padding 16, shadow. Optional header: title (15, weight 600) and controls at the right. | As tall as its content. Placement and closing belong to the panel manager (`DS-42`). |
 | **Reorderable list** | Rows 40 high: drag handle, content. An empty list shows a dashed drop target. | Drag by the handle; the row follows the pointer and a 2 px `primary` line marks the landing place. Lists in a group exchange rows. Alt+arrows move by keyboard (`SET-32`). |
 | **Tooltip** | `surface_container_high`, border, radius 6, padding 4 8, caption size. Text only. | GTK's delay, about 500 ms (`DS-41`). |

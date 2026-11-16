@@ -9,7 +9,7 @@ Record of the Noctalia checkout Shelly is built against (`REF-01`), and a map fr
 | Path | `../noctalia-main`, a sibling of this repository |
 | Identified by | `ARCHITECTURE.md`, `example.toml` and `meson.build` at its root (`REF-01`) |
 | Version | **5.5.0**, from its `VERSION` file |
-| Commit | **Unknown.** The folder is a source archive without `.git`, so there is no commit or tag to record. See `docs/OPEN_QUESTIONS.md`, Q1. |
+| Commit | **The v5.5.0 release**, as confirmed by the owner (D31). The folder is a source archive without `.git`; upstream's `v5.5.0` tag is commit `c2573248a89470383e41b8e1ac432424691cbc1f`. |
 | Licence | MIT, "Copyright (c) 2026 noctalia-dev" (`LICENSE`) |
 | Read on | 2026-11-16 |
 
@@ -35,18 +35,18 @@ Not yet read: `CONTRIBUTING.md`, `BUILDING.md`, most of `example.toml`, and `doc
 
 ## Where the reference differs from the requirements
 
-These were found while surveying. Each is also in `docs/OPEN_QUESTIONS.md` where it needs a decision.
+These were found while surveying. Those that needed a decision have one in `docs/DECISIONS.md`.
 
 | Requirement | What the reference does | Consequence |
 |---|---|---|
-| `WS-16` "A workspace with an urgent window flashes exactly as in the reference" | No flash, blink or pulse was found. Urgent workspaces are drawn in `urgent_color`, nothing more. | Nothing to copy. Q4. |
+| `WS-16` "A workspace with an urgent window flashes exactly as in the reference" | No flash, blink or pulse was found. Urgent workspaces are drawn in `urgent_color`, nothing more. | Nothing to copy. Decided: no flash (D34). |
 | `BTW-01`, `BTW-02` "the reference's Bluetooth panel" | There is no Bluetooth panel. The widget opens the control center's Bluetooth tab (`src/shell/control_center/tabs/bluetooth_tab.cpp`). | The panel is ported from that tab, as `NTW-02` already says for notifications. |
 | `CLK-04` "the reference's month view" | The month view (`src/shell/calendar/calendar_view.cpp`) is used by the control center's calendar tab and a desktop widget, not by a clock popup. | Same: port the view into a popup. |
-| `LOCK-06` "PAM on a worker thread" | PAM runs in a separate helper executable, `noctalia-pam-helper`, that the shell forks (`src/auth/pam_authenticator.cpp`). | A security-relevant difference. Q5, before M7. |
+| `LOCK-06` "PAM on a worker thread" | PAM runs in a separate helper executable, `noctalia-pam-helper`, that the shell forks (`src/auth/pam_authenticator.cpp`). | Decided: Shelly uses a helper process too (D35). |
 | `ARCH-12` generic backend uses `wlr-output-power-management` | The reference has no such protocol. Output power goes through each compositor's IPC; the generic path runs `wlr-randr --on/--off`. | The protocol path is new code, not a port. |
 | `WX-01`, `REF-20` | Geolocation and geocoding call `https://api.noctalia.dev/geolocate` and `/geocode` (`src/system/location_service.cpp`). Weather itself goes straight to Open-Meteo. | Geocoding is rewritten against Open-Meteo, as `REF-20` requires. |
-| `CLW-04`, `NOT-05` | Clipboard and notification history are stored encrypted (libsecret, libsodium). | Already assumption 17: Shelly stores them unencrypted in user-only files. |
-| `DS-30` font | The owner-supplied `assets/tabler.ttf` is byte-identical to the reference's `lib/assets/fonts/noctalia-tabler.ttf`, and its internal family name is `noctalia-tabler-icons`. | Works as is. The name touches `REF-22`. Q2. |
+| `CLW-04`, `NOT-05` | Clipboard and notification history are stored encrypted (libsecret, libsodium). | Assumption 17, confirmed by the owner (D44): Shelly stores them unencrypted in user-only files. |
+| `DS-30` font | The owner-supplied `assets/tabler.ttf` is byte-identical to the reference's `lib/assets/fonts/noctalia-tabler.ttf`, and its internal family name is `noctalia-tabler-icons`. | Works as is. The name touches `REF-22`; kept as an accepted exception (D32). |
 
 ## Feature map
 

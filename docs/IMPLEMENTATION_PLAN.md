@@ -70,7 +70,7 @@ The same loop applies to each feature in every milestone.
 | 1.6 | Lanes with true centring and overflow rules; vertical layout. | `BAR-11`, `BAR-12` |
 | 1.7 | Widget host: visibility, lane order from config, hover tint, tooltips, gesture dispatch, scroll normalisation. | `WGT-01`–`05`, `DS-40`, `DS-41`, `DS-43`, `DS-44` |
 | 1.8 | `RotatedBin` container. | `ARCH-22` |
-| 1.9 | Workspaces widget: fixed and dynamic, four styles, colour roles and GNOME accents, click, scroll with wraparound, urgent flash, hover. | `WS-01`–`18`, `MON-02` |
+| 1.9 | Workspaces widget: fixed and dynamic, four styles, colour roles and GNOME accents, click, scroll with wraparound, urgent colour (no flash), hover. | `WS-01`–`18`, `MON-02` |
 | 1.10 | Active window widget: icon, title, truncation, rotation, maximize and close. | `AW-01`–`07` |
 | 1.11 | Clock widget without the calendar popup. | `CLK-01`–`03` |
 | 1.12 | Start `docs/TESTING.md` with the manual matrix. | `TEST-02` |
@@ -107,7 +107,7 @@ The same loop applies to each feature in every milestone.
 | 3.1 | Parity files: system monitor, network, audio, battery, brightness, power profile, bluetooth, weather and location. | `REF-10` |
 | 3.2 | Panel manager: one open at a time, close rules, near-widget and centred placement, focus policy, bar stays revealed. | `DS-42`, `MON-03` |
 | 3.3 | System monitor service; CPU and RAM widgets. | `CPU-01`, `RAM-01`, `SYS-01`, `SYS-02` |
-| 3.4 | Network service and widget (indicator only). | `NET-01`–`03` |
+| 3.4 | Network service and widget; `docs/parity/network.md`, then the Wi-Fi panel. | `NET-01`–`05` |
 | 3.5 | Audio service; widget with scroll; Output and Input popup. | `AUD-01`–`04` |
 | 3.6 | Battery, brightness and power-profile services; widget with brightness scroll; popup with battery, brightness, power profile, refresh rate and health rows. Refresh rate needs the backend's output modes. | `BAT-01`–`05`, `ARCH-11` |
 | 3.7 | Bluetooth service, widget and panel. | `BTW-01`, `BTW-02` |
@@ -178,7 +178,7 @@ Security-critical. Review `LOCK-20`–`25` before starting and again before clos
 |---|---|---|
 | 7.1 | Parity file: lock screen. | `REF-10` |
 | 7.2 | Session lock through gtk4-layer-shell's session-lock API, one surface per output; lock actions disabled where the protocol is missing. | `LOCK-20`, `ARCH-24` |
-| 7.3 | PAM service file and authentication on a worker thread; buffer cleared; nothing logged. | `LOCK-06`, `LOCK-21`, `LOCK-23` |
+| 7.3 | PAM service file and authentication in the `shelly-pam-helper` process; buffer cleared; nothing logged. | `ARCH-04`, `LOCK-06`, `LOCK-21`, `LOCK-23` |
 | 7.4 | Runtime marker and relock on startup, before any other surface appears. | `LOCK-22` |
 | 7.5 | Cover and Sign-in steps, transition between them, return rules, photo and name lookup, feedback line, session buttons. No popovers or tooltips. | `LOCK-01`–`05`, `LOCK-25` |
 | 7.6 | Reference `[lockscreen]` settings: background blur and tint, transitions, grace period, fingerprint, DND, monitors, lock before suspend, logind signals. | `LOCK-07`, `LOCK-08` |

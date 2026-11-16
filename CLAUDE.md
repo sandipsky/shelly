@@ -1,6 +1,6 @@
 # Shelly
 
-A lean desktop shell for Wayland compositors (Hyprland, niri, MangoWM), inspired by Noctalia v5. C++20, GTK4 through gtkmm-4.0 (no libadwaita), gtk4-layer-shell, Meson, TOML config. Two executables: `shelly` (shell and CLI) and `shelly-settings`, both linking a static `libshelly-core`.
+A lean desktop shell for Wayland compositors (Hyprland, niri, MangoWM), inspired by Noctalia v5. C++20, GTK4 through gtkmm-4.0 (no libadwaita), gtk4-layer-shell, Meson, TOML config. Two executables: `shelly` (shell and CLI) and `shelly-settings`, both linking a static `libshelly-core`; from M7 also a small `shelly-pam-helper` for lock-screen authentication (`ARCH-04`).
 
 **`docs/requirements.md` is the specification and defines scope.** Read the relevant section before working on anything. If something is not written there, it is not part of Shelly.
 
@@ -11,7 +11,7 @@ Two companion documents sit beside it; the requirements win where they disagree:
 
 ## Status
 
-**M0 (Foundations) is built; its exit criteria are not all met yet.** The tree builds clean, the tests pass (also under ASan and UBSan), `shelly --check-config` works and the gallery shows every component. Still open: the owner has to agree `docs/design/DESIGN.md` (`DS-51`), and `docs/OPEN_QUESTIONS.md` has questions that came up. M1 has not started.
+**M0 (Foundations) is built and the owner has agreed `docs/design/DESIGN.md` (`DS-51`, D38).** The tree builds clean, the tests pass (also under ASan and UBSan), `shelly --check-config` works and the gallery shows every component. The owner's answers of 2026-11-16 are D31 to D58 in `docs/DECISIONS.md`, and `docs/requirements.md` was edited to match them. No question is open; `docs/OPEN_QUESTIONS.md` lists the work left over (an unbuilt change to Row, a parity file to check against the local checkout). M1 has not started.
 
 What exists: the config schema, store and live reload; the CLI and IPC forwarding (handlers stubbed except `settings`); tokens, glyph table and the component library; `shelly-gallery`; a `shelly-settings` window without pages. There is no bar and no service yet.
 

@@ -22,6 +22,10 @@ namespace shelly::ui {
 
     description_.add_css_class("shelly-row-description");
     description_.set_xalign(0.0F);
+    // Up to two lines, then an ellipsis (SET-04, D37).
+    description_.set_wrap(true);
+    description_.set_wrap_mode(Pango::WrapMode::WORD_CHAR);
+    description_.set_lines(2);
     description_.set_ellipsize(Pango::EllipsizeMode::END);
     // The full text as a tooltip, but only when the ellipsis actually hides some of it.
     description_.set_has_tooltip(true);

@@ -37,6 +37,41 @@ Decisions taken while building Shelly, each with its reason (`SCOPE-03`). Newest
 | D29 | **The Settings group names for `[NEW]` pages** are: Appearance › Fonts; Bar › Layout (position, height, auto-hide), Style (colour, opacity, font size, boldness), Widgets; Power › On battery, Plugged in; Night Light › Schedule. Widget sub-pages use Display, General, Appearance, Colours, Actions, Layout, Popup as needed. | `SET-04` requires titled groups; the requirements name them only for Power. Part of the design to be agreed (`DS-51`). | `SET-04` |
 | D30 | **The first group of workspace colours is headed "Palette"**, not "Noctalia" as `WS-15` words it. | `REF-22` forbids Noctalia names in the UI. Open question Q6. | `WS-15`, `REF-22` |
 
+## Owner's answers, 2026-11-16
+
+The owner answered the open questions of M0 and the seven ★ rows of §11. Where an answer differed from `docs/requirements.md`, the requirement named under "Amends" was edited to match on the same day.
+
+| # | Decision | Why | IDs / Amends |
+|---|---|---|---|
+| D31 | **The reference is the Noctalia v5.5.0 release.** | Owner's answer to Q1; the archive has no `.git`, and its `VERSION` file says 5.5.0. | `REF-01` |
+| D32 | **`assets/tabler.ttf` is kept as supplied**, including its internal family name `noctalia-tabler-icons`. This is an accepted exception to `REF-22`. | Owner's answer to Q2. MIT allows it, the name is never shown to a user, and nothing in the code depends on it. | `REF-22`, `DS-30` |
+| D33 | **`assets/settings.svg` is the GNOME Settings icon and is kept** as the application icon of `shelly-settings`, with attribution in `THIRD_PARTY_NOTICES.md`. | Owner's answer to Q3. | `REF-21` |
+| D34 | **No urgent flash.** An urgent workspace is drawn in the urgent colour and nothing more. | Owner's answer to Q4: this is what the reference really does. | Amends `WS-16` |
+| D35 | **PAM runs in a separate helper executable** that the shell forks, as in the reference, not on a worker thread. Shelly therefore installs three executables. | Owner's answer to Q5: PAM modules stay out of the shell process and a hung module can be killed. | Amends `LOCK-06`, §3.2, `BLD-04` |
+| D36 | **"Palette" is confirmed** as the heading of the first workspace colour group (D30). | Owner's answer to Q6. | Amends `WS-15` |
+| D37 | **Row descriptions wrap to two lines**, then end in an ellipsis with the full text as tooltip. | Owner's answer to Q7. | Amends `SET-04` |
+| D38 | **The design document is agreed as written**, and the unfinished study of other shells is waived. | Owner's answer to Q8. This meets the `DS-51` exit criterion of M0. | `DS-50`, `DS-51` |
+| D39 | **The application IDs `io.shelly.Shell` and `io.shelly.Settings` are final** (D28). | Owner's answer to P5. | D28 |
+| D40 | **System font: GSettings `font-name` only.** No `settings.ini`, no Qt configuration. | Owner confirmed §11 row 2. | `APP-03` |
+| D41 | **Shelly gets a Wi-Fi panel like the reference's**, not only an indicator and tooltip. `[REF]`: needs a parity file and requirement text before it is built. | Owner chose the alternative of §11 row 10. | Amends `NET-03`, §11 row 10 |
+| D42 | **The Battery widget stays visible on machines without a battery**, showing brightness, power profile and refresh rate without the battery rows. | Owner chose the alternative of §11 row 13. | Amends `BAT-05` |
+| D43 | **Calendar: month view only.** | Owner confirmed §11 row 14. | `CLK-04` |
+| D44 | **Clipboard and notification history stay unencrypted** in user-only files. No keyring dependency. | Owner confirmed §11 row 17. | `CLW-04`, `NOT-05` |
+| D45 | **The session locks 2 seconds after an idle timeout turns the screens off.** No separate lock timeout and no new setting: "Turn screen off after" is also the time to lock. | Owner's answer to §11 row 19 and its follow-up: otherwise an unattended session with the screen off stays unlocked until suspend. | New `PWR-17`; amends `LOCK-09` |
+| D46 | **System tray, media controls, polkit agent and keyboard-layout indicator stay excluded.** Polkit prompts are left to an external agent; the owner uses the GNOME one (polkit-gnome). | Owner's answer to §11 row 22: "use gnome polkit". | §1.3, §11 row 22 |
+| D47 | **Activity within the 2 seconds between screen-off and lock cancels the lock** and turns the screens back on. | Not in the owner's answer; chosen so that moving the mouse as the screen goes dark does not cost a password. Cheap to reverse (`[ASSUMED]` in `PWR-17`). | `PWR-17` |
+| D48 | **Without a battery the Battery widget shows a mains-plug glyph, no percentage, and the tooltip "Mains power".** It hides (`WGT-03`) only when brightness, power profile and refresh rate are all unavailable too. | D42 keeps the widget but the owner's answer does not say what it looks like; a battery glyph would be wrong on a desktop. | `BAT-05` |
+| D49 | **The PAM helper is called `shelly-pam-helper` and is installed in libexec.** | D35 needs a name and a place; it is not a user command, so it stays out of `bin`. | `ARCH-04`, `BLD-04` |
+| D50 | **The Wi-Fi panel is written into the requirements the way the Bluetooth panel is**: a short `[REF]` requirement (`NET-03` to `NET-05`) whose detail is fixed by `docs/parity/network.md` before any code. Non-Wi-Fi parts of the reference's panel are dropped by default. | D41 asks for "a Wi-Fi panel like Noctalia's"; the parity file is where `REF-10` puts that detail. | `NET-03`–`05`, `REF-10` |
+| D51 | **`assets/settings.svg` is recorded as GPL-2.0-or-later**, the licence gnome-control-center declares in its `meson.build` (`GPL2+`); upstream states no separate licence for the icon. | Checked upstream on 2026-11-16. The file itself stays under that licence inside an otherwise MIT project. | D33, `REF-21` |
+| D52 | **The Wi-Fi panel keeps the reference's 802.1X sign-in form**: PEAP and TTLS with a password. | Owner accepted the proposal in `docs/parity/network.md` (2026-11-16). It is part of the reference's Wi-Fi panel. | `NET-03` |
+| D53 | **Shelly registers a NetworkManager secret agent for Wi-Fi secrets only**, with no keyring storage. | Owner accepted the proposal. Without an agent a saved network cannot ask again after its password changed; keyring storage would add libsecret (D44). | `NET-03`, `NET-05` |
+| D54 | **A failed Wi-Fi connection is reported in the panel's error line**, and also as a toast once notifications exist (M5). | Owner accepted the proposal. The reference uses a notification, which Shelly does not have when the panel is built (M3). | `NET-03`, `NOT-04` |
+| D55 | **The Wi-Fi OSD kind stays dropped.** | Owner accepted the proposal. | `OSD-03` |
+| D56 | **The wired label is "Ethernet"**, not the interface name the reference shows. | Owner accepted the proposal; it is what `NET-01` says. | `NET-01` |
+| D57 | **Right click on the Network widget does what the reference's `network-toggle` does**: Wi-Fi off, or a wired link disconnected, or the reverse. No IPC command is added for it. | Owner accepted the proposal. | `DS-44`, `SCOPE-01` |
+| D58 | **The GPL-licensed GNOME Settings icon is accepted** as `shelly-settings`' icon; that file stays GPL-2.0-or-later inside the MIT project. | Owner's answer after seeing the licence (D51). | D33, `REF-21` |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.

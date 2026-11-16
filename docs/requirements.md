@@ -178,6 +178,7 @@ These choices are fixed unless the owner changes them.
 - **`ARCH-01`** `shelly` is the shell: a single-instance `Gtk::Application`. The same binary is the CLI; `shelly msg …` is forwarded to the running instance through GApplication's command-line handling (no custom socket).
 - **`ARCH-02`** `shelly-settings` is the Settings app, a separate process so that a crash in Settings can never take down the bar or the lock screen.
 - **`ARCH-03`** Both link a static `libshelly-core` (config schema and store, design tokens, glyph table, shared UI components).
+- **`ARCH-04`** `shelly-pam-helper` is a small helper the shell starts for each lock-screen authentication (`LOCK-06`), as the reference does. It is installed in the libexec directory, is not meant to be run by the user, and links neither GTK nor `libshelly-core`.
 
 ### 3.3 Layers
 
@@ -363,7 +364,7 @@ The surface values are a starting point for the design pass (§4.6) and may be t
 | Workspaces | Switch to the clicked workspace | — | Previous / next workspace |
 | CPU | — | — | — |
 | RAM | — | — | — |
-| Network | — | — | — |
+| Network | Toggle Wi-Fi panel | As reference | — |
 | Battery | Toggle battery popup | — | Brightness up / down |
 | Audio | Toggle audio popup | — | Volume up / down |
 | Clock | Toggle calendar popup | — | — |
@@ -410,7 +411,7 @@ Scroll directions and step sizes follow the reference.
 | 8 | Power | §6.9 |
 | 9 | Night Light | §6.10 |
 
-- **`SET-04`** A page is a title and one or more titled groups (cards) of rows. A row is a label, an optional one-line description, and one control aligned to the right.
+- **`SET-04`** A page is a title and one or more titled groups (cards) of rows. A row is a label, an optional description, and one control aligned to the right. The description wraps to at most two lines; longer text ends in an ellipsis and is shown in full as a tooltip.
 - **`SET-05`** The Settings app uses the same tokens and components as the shell (§4) and is visually indistinguishable in style.
 - **`SET-06`** Window: default about 960 × 660, minimum 720 × 480, size remembered. A compact custom title bar with the title and a close button, so it behaves well both tiled and floating.
 
@@ -498,7 +499,7 @@ Notes:
 
 - **`WGT-01`** There are exactly fifteen widgets: Launcher, Wallpaper, Active window, Weather, Workspaces, CPU, RAM, Network, Battery, Audio, Clock, Notifications, Clipboard, Bluetooth, Session. Each exists once, sits in exactly one lane, and has a shown/hidden flag. Widgets cannot be added, duplicated or removed.
 - **`WGT-02`** Widget text uses the bar's font size and boldness unless the widget overrides it. A "Bold" switch means weight 700 when on and the bar's weight when off.
-- **`WGT-03`** A widget whose backing service is unavailable (no battery, no Bluetooth adapter, no location set) renders nothing and takes no space. Its row in the widget editor shows a short "not available" hint.
+- **`WGT-03`** A widget whose backing service is unavailable (no Bluetooth adapter, no location set) renders nothing and takes no space. Its row in the widget editor shows a short "not available" hint.
 - **`WGT-04`** Every widget has a tooltip (`DS-41`); the content is given per widget below.
 - **`WGT-05`** Widget settings live on the widget's sub-page in the widget editor (`SET-34`).
 
@@ -589,10 +590,10 @@ Shows a condition glyph and the current temperature.
   - In Pills, Circle and Rectangular the state colour is the fill, labels (when on) sit inside in a contrasting colour, and indicators grow to fit their label.
 - **`WS-14` State** is resolved in this order: focused, urgent, occupied, empty.
 - **`WS-15` Colour dropdowns** offer only colours that make sense for an indicator, each with a swatch, in two groups:
-  - *Noctalia*: Primary, Secondary, Tertiary, Error, On surface, On surface variant, Surface container, Outline variant.
+  - *Palette* (the reference's colour roles; the heading does not name the reference, `REF-22`): Primary, Secondary, Tertiary, Error, On surface, On surface variant, Surface container, Outline variant.
   - *GNOME*: Blue, Teal, Green, Yellow, Orange, Red, Pink, Purple, Slate (Appendix C).
   - Text-on-accent roles (`on_primary` …), `surface`, `shadow`, `scrim` and `hover` are not offered.
-- **`WS-16` Urgent flash.** `[REF]` A workspace with an urgent window flashes exactly as in the reference (timing, easing, what stops it). Copy the behaviour; do not approximate it.
+- **`WS-16` Urgent.** `[REF]` A workspace with an urgent window is drawn in the urgent colour (`WS-09`) until the urgency clears, as in the reference. There is no flash, blink or pulse: the reference has none.
 - **`WS-17` Hover** on an indicator uses the reference's hover colours (its `change_color_on_hover` behaviour), always on.
 - **`WS-18`** Labels are workspace numbers. A named workspace with no number shows the first character of its name (reference default).
 - Tooltip: per indicator, the workspace's number or full name.
@@ -610,16 +611,18 @@ Two separate widgets, each a glyph with an optional percentage.
 - **`SYS-02`** With the percentage off, the widget is the glyph alone and the tooltip carries the value.
 - Tooltips: "CPU 23 %"; "RAM 6.2 of 15.5 GiB (40 %)".
 
-#### Network `[NEW]` settings, `[REF]` data
+#### Network `[NEW]` settings, `[REF]` data and panel
 
-A glyph for the connection state (Wi-Fi with signal level, Ethernet, disconnected).
+A glyph for the connection state (Wi-Fi with signal level, Ethernet, disconnected). Clicking it opens the Wi-Fi panel.
 
 | ID | Setting | Values | Default |
 |---|---|---|---|
 | `NET-01` | Show label | Switch. The label is the Wi-Fi network name, or "Ethernet". | Off `[ASSUMED]` |
 
 - **`NET-02`** The label is never shown on a vertical bar; the switch is disabled there with a reason.
-- **`NET-03`** Indicator only: no popup and no click action. `[ASSUMED]`
+- **`NET-03` `[REF]`** Clicking opens the reference's Wi-Fi panel near the widget: Wi-Fi on/off, the available networks with signal level and a mark for secured ones, the connected network, connect and disconnect, password entry for a secured network, forget, and rescan. What exactly the panel shows and does is fixed by `docs/parity/network.md`, written from the reference before any code (`REF-10`); anything in the reference's panel that is not Wi-Fi (for example VPN) is dropped unless that file says otherwise.
+- **`NET-04`** The panel goes through the network service (`ARCH-10`), which talks to NetworkManager. Without NetworkManager, or without a Wi-Fi device, the widget is still the indicator; the click does nothing and the tooltip says why (`NFR-04`).
+- **`NET-05`** A Wi-Fi password typed in the panel is handed to NetworkManager and nowhere else: never logged, never written to Shelly's config or state.
 - Tooltip: connection name, signal strength, local address.
 
 #### Battery `[NEW]`
@@ -638,7 +641,7 @@ A battery glyph reflecting level and charging state, with an optional percentage
   4. **Refresh rate**: segmented control with the distinct refresh rates available at the current resolution of the output the popup is on (for example 60 Hz and 144 Hz). Hidden when fewer than two are available. The change applies immediately through the compositor backend and is not written to the compositor's config.
   5. **Battery health**: full-charge capacity as a percentage of design capacity (UPower `Capacity`), with the two energy figures as secondary text when available.
 - **`BAT-04`** Glyph set, low and critical thresholds, and the brightness service (including its minimum brightness) come from the reference.
-- **`BAT-05`** On a machine with no battery, `WGT-03` applies.
+- **`BAT-05`** On a machine with no battery the widget stays. Its glyph is a mains-power plug, the percentage is not shown, and the tooltip reads "Mains power". The popup leaves out rows 1 and 5 (Battery, Battery health) and keeps Brightness, Power profile and Refresh rate under their own rules; scrolling still changes brightness. `WGT-03` applies only when none of those three rows would be shown either.
 - Tooltip: percentage, state and time remaining.
 
 #### Audio `[NEW]`
@@ -752,10 +755,10 @@ Unlocked ─────────► 1. Cover ──────────�
 - **`LOCK-03`** Any key press, click, scroll or touch moves from step 1 to step 2 with a short animation (the cover slides up and fades). A printable key that caused the move is entered into the password field.
 - **`LOCK-04`** Step 2 returns to step 1 on Escape when the field is empty (Escape first clears a non-empty field) and after 30 seconds without input. `[ASSUMED]`
 - **`LOCK-05`** Photo: AccountsService `IconFile`, then `~/.face`, then a user glyph. Name: AccountsService `RealName`, then the GECOS field, then the login name.
-- **`LOCK-06`** Authentication uses PAM (service name `shelly`) on a worker thread. A wrong password shakes and clears the field and shows the PAM message.
+- **`LOCK-06`** Authentication uses PAM (service name `shelly`) in the helper process `shelly-pam-helper` (`ARCH-04`), as in the reference, so PAM modules are never loaded into the shell. The shell starts the helper for an attempt, passes the password over a pipe (never on the command line or in the environment), and reads the result without blocking the main loop. A helper that does not answer is killed and the attempt counts as failed; a helper that crashes or is missing never unlocks the session. A wrong password shakes and clears the field and shows the PAM message.
 - **`LOCK-07` `[REF]`** All other behaviour and settings come from the reference's `[lockscreen]`: `enabled`, `lock_before_suspend`, `dnd`, `grace_period_seconds`, `fingerprint`, `allow_empty_password`, `blurred_desktop`, `transition` (effect pool), `transition_duration`, `edge_smoothness`, `blur_intensity`, `tint_intensity`, `tint_color`, `wallpaper`, `monitors`; plus logind lock and unlock signals, per-output surfaces, and the rule that skips transitions when screens are off.
 - **`LOCK-08`** Dropped: greeter sync, and lock-screen keyboard shortcuts for session actions.
-- **`LOCK-09`** Locking is triggered by `shelly msg lock`, the session panel, suspend (when enabled) and logind's lock signal.
+- **`LOCK-09`** Locking is triggered by `shelly msg lock`, the session panel, suspend (when enabled), logind's lock signal, and the idle screen-off (`PWR-17`).
 
 Security requirements (all MUST):
 
@@ -809,6 +812,7 @@ Idle handling in the spirit of hypridle, with separate timeouts on battery and o
 - **`PWR-14`** A machine without a battery always uses the Plugged in values; the On battery group is disabled with a reason.
 - **`PWR-15`** "Never" disables that action for that power source. The two actions are independent.
 - **`PWR-16`** The same timeouts apply while the session is locked.
+- **`PWR-17` Lock after screen-off.** When an idle timeout turns the screens off (`PWR-11`), the session locks 2 seconds later. There is no separate lock timeout and no setting for the delay: "Turn screen off after" is also the time to lock. Activity inside the 2 seconds turns the screens back on and cancels the lock. Nothing is locked when the lock screen is disabled (`[lockscreen] enabled`) or unavailable (`LOCK-20`), or when "Turn screen off after" is Never. The 2-second delay is a token-like constant in one place, cheap to change. `[ASSUMED]` for the cancel rule.
 
 Game controllers:
 
@@ -862,9 +866,9 @@ on controller input while screens are off because of Shelly:    turn them back o
 ## 8. Build and packaging
 
 - **`BLD-01`** Standard Meson workflow: `meson setup build`, `meson compile -C build`, `meson test -C build`, `meson install -C build`.
-- **`BLD-02`** Both executables run from the build directory without installing (data directory overridable through an environment variable) so development does not need root.
+- **`BLD-02`** The executables run from the build directory without installing (data directory overridable through an environment variable) so development does not need root.
 - **`BLD-03`** A debug option enables sanitizers.
-- **`BLD-04`** Installed files: `shelly`, `shelly-settings`, the data directory (CSS, font, shaders, bundled SVGs), the Settings desktop entry, and the PAM service file.
+- **`BLD-04`** Installed files: `shelly`, `shelly-settings`, `shelly-pam-helper` (in libexec, `ARCH-04`), the data directory (CSS, font, shaders, bundled SVGs), the Settings desktop entry, and the PAM service file.
 - **`BLD-05`** The README documents dependencies per distribution, how to start Shelly from Hyprland, niri and Mango, example key bindings for the IPC commands, and the layer namespaces (`ARCH-25`).
 
 | Dependencies | |
@@ -903,7 +907,7 @@ A requirement is **done** when all of these hold:
 | M0 Foundations | Study the reference and write `docs/parity/REFERENCE.md`. Meson skeleton with both executables. Config schema, store and live reload. IPC. Tokens, glyph font, component library, gallery. `docs/design/DESIGN.md`. | Clean build; `shelly --check-config` works; the gallery shows every component; the design document is agreed. |
 | M1 Bar core | Bar surfaces and all Bar settings except auto-hide. Lanes, widget host, hover, tooltips. Compositor backends. Workspaces, Active window, Clock (without calendar). | A usable bar on Hyprland, niri and Mango, horizontal and vertical. |
 | M2 Settings app | Window, sidebar, search, Appearance page, Bar page with widget editor and widget sub-pages. | Every setting that exists so far is editable live and searchable. |
-| M3 Status widgets | CPU, RAM, Network, Audio and popup, Battery and popup, Bluetooth and panel, Weather. | Each behaves per §6.3 and degrades cleanly when its service is missing. |
+| M3 Status widgets | CPU, RAM, Network and Wi-Fi panel, Audio and popup, Battery and popup, Bluetooth and panel, Weather. | Each behaves per §6.3 and degrades cleanly when its service is missing. |
 | M4 Panels | Launcher with calculator and its widget, Session, Clipboard, Calendar popup. | All keyboard-complete; IPC toggles work. |
 | M5 Notifications and OSD | Daemon, toasts, history panel, Do Not Disturb, widget, Notifications page. OSD and its page. | `notify-send` cases pass: urgency levels, actions, replacement, timeouts, images. |
 | M6 Wallpaper | Renderer, transitions, slideshow, picker popup and widget, Wallpaper page, backdrop. | Smooth transitions on every output; safe under monitor hot-plug. |
@@ -928,16 +932,16 @@ The brief left these open. Each row states what this document assumed; everythin
 | 7 | Launcher widget (`LW-02`, `LW-03`) | Icon choices are curated Tabler glyphs, bundled SVGs, or a user-chosen SVG file; a text field supplies the label. | Different icon sources. |
 | 8 | Active window click (`AW-06`) | Left click toggles maximize, falling back to fullscreen where maximize does not exist. | Always true fullscreen. |
 | 9 | Workspace colours (`WS-15`) | "Only relevant colours" means eight Noctalia roles plus nine GNOME accent colours. | A different list, or free colour picking. |
-| 10 | ★ Network (`NET-03`) | Indicator and tooltip only. | A Wi-Fi panel like Noctalia's. |
+| 10 | ★ Network (`NET-03`) | **Decided by the owner (2026-11-16):** a Wi-Fi panel like Noctalia's. | Indicator and tooltip only (the original assumption). |
 | 11 | Weather | No forecast popup; the tooltip carries the detail. | A forecast popup (the reference fetches a 6-day forecast). |
 | 12 | Audio popup (`AUD-03`) | The level bars are draggable and each row has a mute button. | Read-only levels. |
-| 13 | ★ Battery on desktops (`BAT-05`) | The widget hides when there is no battery, which also hides brightness, power profile and refresh rate. | Show the widget without the battery rows. |
+| 13 | ★ Battery on desktops (`BAT-05`) | **Decided by the owner (2026-11-16):** the widget stays, without the battery rows. | Hide the widget when there is no battery (the original assumption). |
 | 14 | ★ Calendar (`CLK-04`) | Month view only. | Port calendar accounts, events and reminders. |
 | 15 | Popup placement defaults | Wallpaper and Session open centred unless "Open near widget" is on. Battery, Audio, Calendar, Notifications and Bluetooth open near their widget. Launcher and Clipboard open centred. | Other defaults. |
 | 16 | Session actions (`SES-01`) | Lock, Log out, Suspend, Reboot, Shut down; no confirmation or countdown. | Add hibernate or a confirmation step. |
 | 17 | ★ Storage (`CLW-04`, `NOT-05`) | Clipboard and notification history are stored unencrypted in user-only files. The reference encrypts them with a Secret Service key. | Port the encrypted storage (adds a keyring dependency). |
 | 18 | OSD kinds (`OSD-02`) | Only kinds with a matching Shelly feature, plus lock keys. | Add or remove kinds. |
-| 19 | ★ Power (`PWR-01`–`04`) | The four timeouts and their defaults as listed. There is no "lock after" timer, so the screen turning off does not lock the session; locking happens before suspend. Controllers also block suspend. | Add a lock timeout; different defaults. |
+| 19 | ★ Power (`PWR-01`–`04`, `PWR-17`) | The four timeouts and their defaults as listed. **Decided by the owner (2026-11-16):** the session locks 2 seconds after an idle timeout turns the screens off; there is no separate lock timeout. Locking also happens before suspend. Controllers also block suspend. | A separate lock timeout; different defaults. |
 | 20 | Lock screen (`LOCK-04`) | Sign-in returns to the cover after 30 s without input. | Different timeout, or never. |
 | 21 | Night light | No bar widget or shortcut; it is controlled from Settings. | — |
 | 22 | ★ Not in the brief, therefore excluded | System tray, media controls, polkit agent, keyboard-layout indicator. Tray-only applications will have no icon in Shelly. | Add a tray widget. |

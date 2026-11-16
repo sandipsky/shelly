@@ -38,7 +38,10 @@ SOFTWARE.
 ### Settings application icon — `assets/settings.svg`
 
 - **What:** the application icon of `shelly-settings` (desktop entry and window icon). Supplied by the project owner; installed as `share/icons/hicolor/scalable/apps/io.shelly.Settings.svg`.
-- **Origin and licence: not yet confirmed.** The drawing (a grey gear in the GNOME application-icon style, 128 × 128) looks like the GNOME Settings icon, which would make it a GNOME project work under a Creative Commons or GPL licence with attribution duties. This must be confirmed by the owner before Shelly is distributed. See `docs/OPEN_QUESTIONS.md`, Q3.
+- **Origin:** the GNOME Settings application icon, a work of the GNOME project, as confirmed by the owner (`docs/DECISIONS.md`, D33).
+- **Source:** `data/icons/hicolor/scalable/apps/org.gnome.Settings.svg` in gnome-control-center, <https://gitlab.gnome.org/GNOME/gnome-control-center>.
+- **Licence:** GPL-2.0-or-later, the licence of gnome-control-center (its `meson.build` declares `GPL2+`; `COPYING` is the GPL version 2 text). Upstream states no separate licence for the icon, and the SVG carries no licence or copyright text of its own (checked 2026-11-16). This one file stays under the GPL; the rest of Shelly is MIT.
+- **Copyright:** the GNOME Project and the gnome-control-center contributors. Upstream names no individual holder for this file. Accepted by the owner (`docs/DECISIONS.md`, D58).
 
 ## Ported or copied from Noctalia
 

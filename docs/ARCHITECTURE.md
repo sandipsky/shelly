@@ -250,7 +250,7 @@ Security rules, all mandatory (`LOCK-20` to `LOCK-25`):
 - Lock only through `ext-session-lock-v1`. If the compositor lacks it, lock actions are disabled. Never imitate a lock with a fullscreen window.
 - Unlock only after PAM succeeds, or within the reference's grace period when enabled.
 - A marker file in `$XDG_RUNTIME_DIR` exists while locked. If Shelly starts and finds it, it locks again before showing anything else.
-- PAM runs on a worker thread. The password is never logged and its buffer is cleared after each attempt.
+- PAM runs in the helper process `shelly-pam-helper` (`ARCH-04`, `LOCK-06`), started per attempt and read asynchronously. The password is never logged and its buffer is cleared after each attempt.
 - No notification content, toast, OSD or panel is visible while locked.
 - No popovers, tooltips or dropdowns on lock surfaces (`ARCH-24`).
 

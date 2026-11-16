@@ -6,10 +6,11 @@
 namespace shelly::ui {
 
   // One setting or one piece of information (DS-20, SET-04): a label, an optional
-  // one-line description under it, and one control aligned to the right.
+  // description under it, and one control aligned to the right.
   //
-  // Label and description never wrap; they end in an ellipsis when space runs out
-  // (DS-53), and a cut-off description is available in full as a tooltip.
+  // The label never wraps; the description wraps to at most two lines (D37). Both
+  // end in an ellipsis when space runs out (DS-53), and a cut-off description is
+  // available in full as a tooltip.
   class Row : public Gtk::Box {
   public:
     explicit Row(const Glib::ustring& label, const Glib::ustring& description = {});
