@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shelly Settings
+GenericName=Shell Settings
+Comment=Configure the Shelly desktop shell
+Exec=shelly-settings
+Icon=@APP_ID@
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=shell;bar;panel;wallpaper;appearance;
+StartupNotify=true

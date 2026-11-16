@@ -1,0 +1,50 @@
+# Unit tests (TEST-01). No display needed: they link shelly-core only.
+#
+# Catch2 3 was chosen over doctest and GoogleTest; see docs/DECISIONS.md.
+
+catch2_dep = dependency(
+  'catch2-with-main',
+  version: '>= 3',
+  required: get_option('tests'),
+  include_type: 'system',
+)
+
+if catch2_dep.found()
+  unit_tests = executable(
+    'shelly-tests',
+    'support.cpp',
+    'test_color.cpp',
+    'test_config_load.cpp',
+    'test_config_schema.cpp',
+    'test_config_store.cpp',
+    'test_config_writer.cpp',
+    'test_glyphs.cpp',
+    'test_ipc.cpp',
+    'test_log_paths.cpp',
+    'test_tokens.cpp',
+    dependencies: [core_dep, toml_dep, catch2_dep],
+  )
+  test('unit', unit_tests, timeout: 120)
+endif
+
+# CFG-02: the committed docs/CONFIG.md matches the schema.
+test(
+  'config-doc-is-current',
+  config_doc_exe,
+  args: ['--check', meson.project_source_root() / 'docs' / 'CONFIG.md'],
+)
+
+# CFG-07, IPC-01: the command line of the real binary.
+test(
+  'command-line',
+  python,
+  args: [files('check_cli.py'), shelly_exe],
+  timeout: 60,
+)
+
+# ARCH-20: gtk4-layer-shell precedes libwayland-client in the final binary.
+test(
+  'link-order',
+  python,
+  args: [files('check_link_order.py'), shelly_exe],
+)

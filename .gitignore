@@ -1,0 +1,18 @@
+# Meson build trees
+/build/
+/build-*/
+/builddir/
+
+# Meson subproject downloads
+/subprojects/*/
+!/subprojects/packagefiles/
+
+# Editors and tools
+.vscode/
+.idea/
+*.swp
+*~
+compile_commands.json
+.cache/
+__pycache__/
+*.pyc

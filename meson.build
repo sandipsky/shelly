@@ -1,0 +1,81 @@
+project(
+  'shelly',
+  'cpp',
+  version: '0.1.0',
+  meson_version: '>= 1.1.0',
+  default_options: [
+    'cpp_std=c++20',
+    'warning_level=3',
+    'werror=true', # NFR-08: warnings are errors.
+    'buildtype=debugoptimized',
+  ],
+)
+
+cpp = meson.get_compiler('cpp')
+fs = import('fs')
+python = find_program('python3')
+
+add_project_arguments(
+  cpp.get_supported_arguments(
+    '-Wshadow',
+    '-Wnon-virtual-dtor',
+    '-Wimplicit-fallthrough',
+    '-Wextra-semi',
+  ),
+  language: 'cpp',
+)
+
+# Placeholder application IDs until the owner picks a domain (requirements 3.4).
+# Everything that needs an ID takes it from here.
+app_id_shell = 'io.shelly.Shell'
+app_id_settings = 'io.shelly.Settings'
+app_id_gallery = 'io.shelly.Gallery' # Dev-only gallery; never installed.
+
+prefix = get_option('prefix')
+datadir = prefix / get_option('datadir')
+pkgdatadir = datadir / meson.project_name()
+
+# ---- Dependencies -----------------------------------------------------------------
+#
+# include_type 'system' keeps third-party headers out of our warnings-as-errors.
+
+# gtkmm versions follow GTK's, so this is also the GTK >= 4.16 floor (CSS custom properties).
+gtkmm_dep = dependency('gtkmm-4.0', version: '>= 4.16', include_type: 'system')
+giomm_dep = dependency('giomm-2.68', include_type: 'system')
+# ARCH-20: gtk4-layer-shell has to come before libwayland-client on the link line.
+# It is listed first wherever it is used, and tests/check_link_order.py checks the binary.
+layer_shell_dep = dependency('gtk4-layer-shell-0', version: '>= 1.1', include_type: 'system')
+toml_dep = dependency('tomlplusplus', version: '>= 3.4', include_type: 'system')
+fontconfig_dep = dependency('fontconfig', include_type: 'system')
+threads_dep = dependency('threads')
+
+# ---- Owner-supplied assets ------------------------------------------------------------
+#
+# They stay in assets/ under the names the owner gave them. The build reads them from
+# there and stages or installs them under the names the requirements use (DS-30).
+tabler_font = files('assets/tabler.ttf')
+settings_icon = files('assets/settings.svg')
+
+subdir('data')
+subdir('src')
+
+if get_option('tests').allowed()
+  subdir('tests')
+endif
+
+# `meson devenv -C build` gives a shell in which both executables run uninstalled (BLD-02).
+devenv = environment()
+devenv.set('SHELLY_DATA_DIR', staged_data_dir)
+meson.add_devenv(devenv)
+
+summary(
+  {
+    'Shell application ID': app_id_shell,
+    'Settings application ID': app_id_settings,
+    'Data directory': pkgdatadir,
+    'Uninstalled data directory': staged_data_dir,
+    'Tests': get_option('tests').allowed(),
+    'Sanitizers (b_sanitize)': get_option('b_sanitize'),
+  },
+  section: 'Shelly',
+)

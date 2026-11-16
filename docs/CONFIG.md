@@ -1,0 +1,299 @@
+# Shelly configuration reference
+
+<!-- Generated from the config schema (src/core/config/schema.cpp) by `meson compile -C build config-doc`.
+     Do not edit by hand: `meson test` fails when this file and the schema disagree. -->
+
+Shelly reads one file, `$XDG_CONFIG_HOME/shelly/config.toml` (usually `~/.config/shelly/config.toml`).
+
+- A missing file, or a missing key, means the default.
+- A value out of range is clamped. A value of the wrong type, or one that is not in the list of allowed
+  values, is replaced by the default. Either way Shelly logs it and keeps running.
+- A file with a syntax error is ignored as a whole and the last good configuration stays in effect.
+- Changes are picked up while Shelly runs; nothing needs a restart.
+- The Settings app writes this file too. It keeps keys it does not know, but not comments or formatting.
+- `shelly --check-config` validates the file and prints every problem with its line number.
+
+This reference lists the settings that exist so far. Settings of features that follow the reference
+implementation are added as those features land.
+
+## Appearance
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `appearance.font_family` | Fonts › Font family | string | `""` | Any text | Font for every Shelly surface and for the system UI font. Empty leaves the system font as it is. | `APP-01` |
+| `appearance.system_font_size` | Fonts › Font size | integer | `0` | 8 to 20, or 0 | Size of the system UI font. Text inside Shelly is not affected. 0 leaves the system size as it is. | `APP-02` |
+
+## Bar
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `bar.position` | Layout › Position | choice | `"top"` | `"top"`, `"bottom"`, `"left"`, `"right"` | Screen edge the bar sits on. | `BAR-02` |
+| `bar.thickness` | Layout › Height | integer | `34` | 24 to 64 | Thickness of the bar: its height at the top or bottom, its width at the left or right. | `BAR-01` |
+| `bar.autohide` | Layout › Auto-hide | choice | `"off"` | `"off"`, `"on"`, `"smart"` | On hides the bar until the pointer reaches its screen edge. Smart shows it only while the workspace is empty. | `BAR-07` |
+| `bar.color` | Style › Colour | colour | `"#0B0B0E"` | `"#RRGGBB"` or `"#RGB"` | Background colour of the bar. Text and icons switch between light and dark to stay readable. | `BAR-04` |
+| `bar.background_opacity` | Style › Opacity | number | `1.0` | 0.0 to 1.0 | Opacity of the bar background. Widgets stay fully opaque. | `BAR-03` |
+| `bar.font_size` | Style › Font size | integer | `13` | 9 to 20 | Size of widget text. Glyphs scale with it. | `BAR-05` |
+| `bar.font_weight` | Style › Font boldness | integer | `500` | `400` (Regular), `500` (Medium), `600` (Semibold), `700` (Bold) | Weight of widget text. Some widgets can override it. | `BAR-06` |
+| `bar.start` | Widgets › Start widgets | list | `["launcher", "workspaces", "active_window"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane. | `BAR-08` |
+| `bar.center` | Widgets › Center widgets | list | `["clock"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane. | `BAR-08` |
+| `bar.end` | Widgets › End widgets | list | `["weather", "cpu", "ram", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery", "notifications", "session"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane. | `BAR-08` |
+
+### Bar › Widgets › Launcher
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.launcher.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Launcher widget is shown on the bar. | `WGT-01` |
+| `widget.launcher.display` | Display › Display | choice | `"icon"` | `"icon"`, `"text"`, `"both"` | What the launcher button shows. | `LW-01` |
+| `widget.launcher.icon` | Display › Icon | string | `""` | Any text | A Tabler glyph name, "bundled:<name>" or "file:/path/to/icon.svg". Empty uses the default glyph. Shown only when `widget.launcher.display` is `icon` or `both`. | `LW-02` |
+| `widget.launcher.text` | Display › Text | string | `"Apps"` | Any text | Label shown on the launcher button. Shown only when `widget.launcher.display` is `text` or `both`. | `LW-03` |
+| `widget.launcher.bold` | Display › Bold text | boolean | `false` | `true`, `false` | Use weight 700 instead of the bar's font boldness. Shown only when `widget.launcher.display` is `text` or `both`. | `LW-04` |
+
+### Bar › Widgets › Workspaces
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.workspaces.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Workspaces widget is shown on the bar. | `WGT-01` |
+| `widget.workspaces.type` | General › Type | choice | `"fixed"` | `"fixed"`, `"dynamic"` | Fixed always shows a set number of workspaces. Dynamic shows the ones the compositor reports. | `WS-01` |
+| `widget.workspaces.count` | General › Number of workspaces | integer | `6` | 1 to 20 | How many workspaces the widget shows. Shown only when `widget.workspaces.type` is `fixed`. | `WS-02` |
+| `widget.workspaces.scroll_wrap` | General › Scroll wraparound | boolean | `false` | `true`, `false` | Scrolling past the last workspace continues at the first, and the other way round. | `WS-04` |
+| `widget.workspaces.style` | Appearance › Style | choice | `"minimal"` | `"pills"`, `"minimal"`, `"circle"`, `"rectangular"` | Shape of the workspace indicators. | `WS-05` |
+| `widget.workspaces.show_labels` | Appearance › Show labels | boolean | `true` | `true`, `false` | Show the workspace number on each indicator. Editable only when `widget.workspaces.style` is `pills` or `circle` or `rectangular`. | `WS-03` |
+| `widget.workspaces.focused_color` | Colours › Focused colour | choice | `"primary"` | `"primary"`, `"secondary"`, `"tertiary"`, `"error"`, `"on_surface"`, `"on_surface_variant"`, `"surface_container"`, `"outline_variant"`, `"gnome:blue"`, `"gnome:teal"`, `"gnome:green"`, `"gnome:yellow"`, `"gnome:orange"`, `"gnome:red"`, `"gnome:pink"`, `"gnome:purple"`, `"gnome:slate"` | Colour of the focused workspace. | `WS-06` |
+| `widget.workspaces.occupied_color` | Colours › Occupied colour | choice | `"secondary"` | `"primary"`, `"secondary"`, `"tertiary"`, `"error"`, `"on_surface"`, `"on_surface_variant"`, `"surface_container"`, `"outline_variant"`, `"gnome:blue"`, `"gnome:teal"`, `"gnome:green"`, `"gnome:yellow"`, `"gnome:orange"`, `"gnome:red"`, `"gnome:pink"`, `"gnome:purple"`, `"gnome:slate"` | Colour of workspaces that have windows. | `WS-07` |
+| `widget.workspaces.empty_color` | Colours › Empty colour | choice | `"secondary"` | `"primary"`, `"secondary"`, `"tertiary"`, `"error"`, `"on_surface"`, `"on_surface_variant"`, `"surface_container"`, `"outline_variant"`, `"gnome:blue"`, `"gnome:teal"`, `"gnome:green"`, `"gnome:yellow"`, `"gnome:orange"`, `"gnome:red"`, `"gnome:pink"`, `"gnome:purple"`, `"gnome:slate"` | Colour of workspaces without windows. | `WS-08` |
+| `widget.workspaces.urgent_color` | Colours › Urgent colour | choice | `"error"` | `"primary"`, `"secondary"`, `"tertiary"`, `"error"`, `"on_surface"`, `"on_surface_variant"`, `"surface_container"`, `"outline_variant"`, `"gnome:blue"`, `"gnome:teal"`, `"gnome:green"`, `"gnome:yellow"`, `"gnome:orange"`, `"gnome:red"`, `"gnome:pink"`, `"gnome:purple"`, `"gnome:slate"` | Colour of a workspace with a window that wants attention. | `WS-09` |
+
+### Bar › Widgets › Active window
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.active_window.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Active window widget is shown on the bar. | `WGT-01` |
+| `widget.active_window.display` | Display › Display | choice | `"both"` | `"icon"`, `"text"`, `"both"` | Show the application icon, the window title, or both. | `AW-01` |
+| `widget.active_window.empty_text` | Display › Text when no window is active | string | `""` | Any text | Shown when no window has focus. Empty shows nothing. | `AW-02` |
+| `widget.active_window.bold` | Display › Bold text | boolean | `false` | `true`, `false` | Use weight 700 instead of the bar's font boldness. | `AW-03` |
+
+### Bar › Widgets › Clock
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.clock.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Clock widget is shown on the bar. | `WGT-01` |
+| `widget.clock.font_weight` | Display › Font boldness | integer | `0` | `0` (Inherit from bar), `400` (Regular), `500` (Medium), `600` (Semibold), `700` (Bold) | Weight of the clock text. Overrides the bar's font boldness for this widget only. | `CLK-02` |
+
+### Bar › Widgets › Weather
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.weather.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the Weather widget is shown on the bar. | `WGT-01` |
+| `widget.weather.unit` | Weather › Temperature unit | choice | `"celsius"` | `"celsius"`, `"fahrenheit"` | Unit for the temperature on the bar and in the tooltip. | `WX-02` |
+| `location.name` | Weather › Location | string | `""` | Any text | Place used for weather and for sunrise and sunset. Chosen with the location search. | `WX-01` |
+| `location.latitude` | Weather › Latitude | number | Not set | -90.0 to 90.0 | Latitude of the chosen place in degrees. Written by the location search. | `WX-04` |
+| `location.longitude` | Weather › Longitude | number | Not set | -180.0 to 180.0 | Longitude of the chosen place in degrees. Written by the location search. | `WX-04` |
+
+### Bar › Widgets › CPU
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.cpu.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the CPU widget is shown on the bar. | `WGT-01` |
+| `widget.cpu.show_percentage` | Display › Show percentage | boolean | `true` | `true`, `false` | Show CPU usage as a percentage next to the glyph. | `CPU-01` |
+
+### Bar › Widgets › RAM
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.ram.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the RAM widget is shown on the bar. | `WGT-01` |
+| `widget.ram.show_percentage` | Display › Show percentage | boolean | `true` | `true`, `false` | Show memory usage as a percentage next to the glyph. | `RAM-01` |
+
+### Bar › Widgets › Wallpaper
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.wallpaper.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Wallpaper widget is shown on the bar. | `WGT-01` |
+| `widget.wallpaper.open_near_widget` | Popup › Open near widget | boolean | `false` | `true`, `false` | Open the wallpaper popup next to the widget instead of centred. | `WPW-01` |
+
+### Bar › Widgets › Clipboard
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.clipboard.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Clipboard widget is shown on the bar. | `WGT-01` |
+
+### Bar › Widgets › Network
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.network.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Network widget is shown on the bar. | `WGT-01` |
+| `widget.network.show_label` | Display › Show label | boolean | `false` | `true`, `false` | Show the Wi-Fi network name, or "Ethernet", next to the glyph. Editable only when `bar.position` is `top` or `bottom`. | `NET-01` |
+
+### Bar › Widgets › Bluetooth
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.bluetooth.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Bluetooth widget is shown on the bar. | `WGT-01` |
+
+### Bar › Widgets › Audio
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.audio.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Audio widget is shown on the bar. | `WGT-01` |
+| `widget.audio.show_percentage` | Display › Show percentage | boolean | `false` | `true`, `false` | Show the output volume as a percentage next to the glyph. | `AUD-01` |
+
+### Bar › Widgets › Battery
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.battery.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Battery widget is shown on the bar. | `WGT-01` |
+| `widget.battery.show_percentage` | Display › Show percentage | boolean | `true` | `true`, `false` | Show the charge level as a percentage next to the glyph. | `BAT-01` |
+
+### Bar › Widgets › Notifications
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.notifications.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Notifications widget is shown on the bar. | `WGT-01` |
+
+### Bar › Widgets › Session
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.session.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Session widget is shown on the bar. | `WGT-01` |
+| `widget.session.actions` | Actions › Actions | list | `["lock", "logout", "suspend", "reboot", "shutdown"]` | A list of: `"lock"`, `"logout"`, `"suspend"`, `"reboot"`, `"shutdown"` | Order of the actions in the session panel. | `SES-01` |
+| `widget.session.hidden_actions` | Actions › Hidden actions | list | `[]` | A list of: `"lock"`, `"logout"`, `"suspend"`, `"reboot"`, `"shutdown"` | Actions left out of the session panel. | `SES-01` |
+| `widget.session.display` | Layout › Display | choice | `"grid"` | `"grid"`, `"list"` | Large square buttons, or one action per row. | `SES-02` |
+| `widget.session.grid_rows` | Layout › Grid rows | choice | `"single"` | `"single"`, `"multiple"` | Keep every action in one row, or wrap onto several rows. Shown only when `widget.session.display` is `grid`. | `SES-03` |
+| `widget.session.open_near_widget` | Layout › Open near widget | boolean | `false` | `true`, `false` | Open the session panel next to the widget instead of centred. | `SES-04` |
+
+## Launcher
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `launcher.display` | Launcher › Display | choice | `"list"` | `"list"`, `"grid"` | List shows icon, name and description per row. Grid shows icons with names underneath. | `LCH-01` |
+
+## Power
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `power.battery.screen_off_after` | On battery › Turn screen off after | integer | `300` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the screens turn off while on battery. | `PWR-01` |
+| `power.battery.suspend_after` | On battery › Suspend after | integer | `900` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the machine suspends while on battery. | `PWR-02` |
+| `power.plugged_in.screen_off_after` | Plugged in › Turn screen off after | integer | `600` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the screens turn off while plugged in. | `PWR-03` |
+| `power.plugged_in.suspend_after` | Plugged in › Suspend after | integer | `0` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the machine suspends while plugged in. | `PWR-04` |
+
+## Night Light
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `location.custom_schedule` | Schedule › Schedule | boolean | `false` | `true`, `false` | Follow sunrise and sunset at the weather location, or use fixed times. | `NL-05` |
+| `location.sunset` | Schedule › Night starts | time | `"20:30"` | `"HH:MM"`, 24-hour | Time the night temperature takes over, as HH:MM. Shown only when `location.custom_schedule` is `true`. | `NL-06` |
+| `location.sunrise` | Schedule › Day starts | time | `"07:30"` | `"HH:MM"`, 24-hour | Time the day temperature takes over, as HH:MM. Shown only when `location.custom_schedule` is `true`. | `NL-06` |
+
+## Defaults
+
+A `config.toml` that sets every setting to its default. Shelly behaves the same with an empty file.
+
+```toml
+[appearance]
+font_family = ""
+system_font_size = 0
+
+[bar]
+position = "top"
+thickness = 34
+autohide = "off"
+color = "#0B0B0E"
+background_opacity = 1.0
+font_size = 13
+font_weight = 500
+start = ["launcher", "workspaces", "active_window"]
+center = ["clock"]
+end = ["weather", "cpu", "ram", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery", "notifications", "session"]
+
+[widget.launcher]
+visible = true
+display = "icon"
+icon = ""
+text = "Apps"
+bold = false
+
+[widget.workspaces]
+visible = true
+type = "fixed"
+count = 6
+scroll_wrap = false
+style = "minimal"
+show_labels = true
+focused_color = "primary"
+occupied_color = "secondary"
+empty_color = "secondary"
+urgent_color = "error"
+
+[widget.active_window]
+visible = true
+display = "both"
+empty_text = ""
+bold = false
+
+[widget.clock]
+visible = true
+font_weight = 0
+
+[widget.weather]
+visible = false
+unit = "celsius"
+
+[widget.cpu]
+visible = false
+show_percentage = true
+
+[widget.ram]
+visible = false
+show_percentage = true
+
+[widget.wallpaper]
+visible = true
+open_near_widget = false
+
+[widget.clipboard]
+visible = true
+
+[widget.network]
+visible = true
+show_label = false
+
+[widget.bluetooth]
+visible = true
+
+[widget.audio]
+visible = true
+show_percentage = false
+
+[widget.battery]
+visible = true
+show_percentage = true
+
+[widget.notifications]
+visible = true
+
+[widget.session]
+visible = true
+actions = ["lock", "logout", "suspend", "reboot", "shutdown"]
+hidden_actions = []
+display = "grid"
+grid_rows = "single"
+open_near_widget = false
+
+[launcher]
+display = "list"
+
+[location]
+name = ""
+# latitude is not set by default
+# longitude is not set by default
+custom_schedule = false
+sunset = "20:30"
+sunrise = "07:30"
+
+[power.battery]
+screen_off_after = 300
+suspend_after = 900
+
+[power.plugged_in]
+screen_off_after = 600
+suspend_after = 0
+```

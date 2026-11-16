@@ -1,0 +1,765 @@
+/*
+ * Shelly components (DS-20 to DS-22).
+ *
+ * One stylesheet for every surface: the bar, popups, panels, toasts, the OSD, the
+ * launcher, the lock screen and the Settings app (DS-01, SET-05).
+ *
+ * Rules of this file:
+ *   - Every value is a token from tokens.css (DS-10). No literal colours, sizes or
+ *     durations here.
+ *   - Every class is prefixed "shelly-" (ARCH-26). Component rules start from
+ *     "all: unset", so nothing of the user's GTK theme shows through (DS-21).
+ *   - Every interactive component styles rest, hover, pressed, focused, disabled and,
+ *     where it applies, selected (DS-21), and has a visible focus ring (DS-22).
+ *   - Sizes are totals: where a component has a border, min-height subtracts it, so a
+ *     32 px control is 32 px on screen and the 4 px grid holds (DS-53).
+ */
+
+/* ---- Root ---------------------------------------------------------------------- */
+
+.shelly-root {
+  background-color: var(--shelly-surface);
+  color: var(--shelly-on-surface);
+  font-size: var(--shelly-font-size-body);
+  font-weight: var(--shelly-font-weight-regular);
+}
+
+/* ---- Text ---------------------------------------------------------------------- */
+
+.shelly-caption {
+  font-size: var(--shelly-font-size-caption);
+}
+
+.shelly-title {
+  font-size: var(--shelly-font-size-title);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-heading {
+  font-size: var(--shelly-font-size-heading);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-display {
+  font-size: var(--shelly-font-size-display);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-dim {
+  color: var(--shelly-on-surface-variant);
+}
+
+/* DS-04: anything that updates uses tabular figures. */
+.shelly-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Icon ---------------------------------------------------------------------- */
+
+.shelly-icon {
+  font-size: var(--shelly-icon-size-panel);
+  font-weight: var(--shelly-font-weight-regular);
+  font-style: normal;
+}
+
+.shelly-icon.small {
+  font-size: var(--shelly-icon-size-small);
+}
+
+.shelly-icon.large {
+  font-size: var(--shelly-icon-size-large);
+}
+
+.shelly-icon.hero {
+  font-size: var(--shelly-icon-size-hero);
+}
+
+/* Follows the surrounding text, so bar glyphs scale with Bar > Font size (BAR-05). */
+.shelly-icon.inherit {
+  font-size: 1.25em;
+}
+
+/* ---- Button -------------------------------------------------------------------- */
+
+.shelly-button {
+  all: unset;
+  min-height: calc(var(--shelly-control-height) - 2 * var(--shelly-border-width));
+  padding: 0 var(--shelly-space-3);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  background-color: var(--shelly-surface-container);
+  color: var(--shelly-on-surface);
+  font-weight: var(--shelly-font-weight-medium);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              border-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-button:hover {
+  background-color: var(--shelly-surface-container-high);
+}
+
+.shelly-button:active {
+  background-color: var(--shelly-outline-variant);
+}
+
+.shelly-button:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}
+
+.shelly-button:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+.shelly-button.primary {
+  border-color: var(--shelly-primary);
+  background-color: var(--shelly-primary);
+  color: var(--shelly-on-primary);
+}
+
+.shelly-button.destructive {
+  border-color: var(--shelly-error);
+  background-color: var(--shelly-error);
+  color: var(--shelly-on-error);
+}
+
+/* Filled buttons react with a layer of their own text colour over the fill. */
+.shelly-button.primary:hover,
+.shelly-button.destructive:hover {
+  background-image: image(alpha(currentColor, var(--shelly-state-hover)));
+}
+
+.shelly-button.primary:active,
+.shelly-button.destructive:active {
+  background-image: image(alpha(currentColor, var(--shelly-state-pressed)));
+}
+
+/* ---- Icon button --------------------------------------------------------------- */
+
+.shelly-icon-button {
+  all: unset;
+  min-width: var(--shelly-control-height);
+  min-height: var(--shelly-control-height);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface-variant);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-icon-button.small {
+  min-width: var(--shelly-control-height-small);
+  min-height: var(--shelly-control-height-small);
+  border-radius: var(--shelly-radius-sm);
+}
+
+.shelly-icon-button.large {
+  min-width: var(--shelly-control-height-large);
+  min-height: var(--shelly-control-height-large);
+}
+
+.shelly-icon-button:hover {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-hover));
+  color: var(--shelly-on-surface);
+}
+
+.shelly-icon-button:active,
+.shelly-icon-button:checked {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-pressed));
+  color: var(--shelly-on-surface);
+}
+
+.shelly-icon-button:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}
+
+.shelly-icon-button:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* ---- Switch -------------------------------------------------------------------- */
+
+switch.shelly-switch {
+  all: unset;
+  min-width: var(--shelly-switch-width);
+  min-height: var(--shelly-switch-height);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-outline-variant);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+/* GTK gives the thumb half the switch's width; the margins centre it in that half. */
+switch.shelly-switch > slider {
+  all: unset;
+  min-width: var(--shelly-switch-thumb);
+  min-height: var(--shelly-switch-thumb);
+  margin: calc((var(--shelly-switch-height) - var(--shelly-switch-thumb)) / 2)
+          calc((var(--shelly-switch-width) / 2 - var(--shelly-switch-thumb)) / 2);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-on-surface-variant);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+/* GTK's own on/off marks: Shelly shows state through the thumb and the track colour. */
+switch.shelly-switch > image {
+  opacity: 0;
+}
+
+switch.shelly-switch:hover > slider {
+  background-color: var(--shelly-on-surface);
+}
+
+switch.shelly-switch:checked {
+  background-color: var(--shelly-primary);
+}
+
+switch.shelly-switch:checked > slider {
+  background-color: var(--shelly-on-primary);
+}
+
+switch.shelly-switch:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}
+
+switch.shelly-switch:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* ---- Slider -------------------------------------------------------------------- */
+
+/* The padding makes room for the thumb, which is taller than the track and overhangs
+   its ends by half its width. */
+.shelly-slider scale {
+  all: unset;
+  min-height: var(--shelly-slider-track);
+  padding: calc((var(--shelly-slider-thumb) - var(--shelly-slider-track)) / 2)
+           calc(var(--shelly-slider-thumb) / 2);
+}
+
+.shelly-slider scale > trough {
+  all: unset;
+  min-height: var(--shelly-slider-track);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-outline-variant);
+}
+
+.shelly-slider scale > trough > highlight {
+  all: unset;
+  min-height: var(--shelly-slider-track);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-primary);
+}
+
+.shelly-slider scale > trough > slider {
+  all: unset;
+  min-width: var(--shelly-slider-thumb);
+  min-height: var(--shelly-slider-thumb);
+  margin: calc((var(--shelly-slider-track) - var(--shelly-slider-thumb)) / 2);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-on-surface);
+  transition: box-shadow var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-slider scale:hover > trough > slider {
+  box-shadow: 0 0 0 var(--shelly-space-1) alpha(var(--shelly-on-surface), var(--shelly-state-hover));
+}
+
+.shelly-slider scale:active > trough > slider {
+  box-shadow: 0 0 0 var(--shelly-space-1) alpha(var(--shelly-on-surface), var(--shelly-state-pressed));
+}
+
+.shelly-slider scale:focus-visible > trough > slider {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}
+
+.shelly-slider scale:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+.shelly-slider-value {
+  color: var(--shelly-on-surface-variant);
+}
+
+/* ---- Segmented control --------------------------------------------------------- */
+
+.shelly-segmented {
+  padding: calc(var(--shelly-space-1) / 2);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  background-color: var(--shelly-surface-container-low);
+}
+
+/* Track border and padding come off the segment, so the whole control is control-height. */
+.shelly-segment {
+  all: unset;
+  min-height: calc(var(--shelly-control-height) - 2 * var(--shelly-border-width) - var(--shelly-space-1));
+  padding: 0 var(--shelly-space-3);
+  border-radius: var(--shelly-radius-sm);
+  color: var(--shelly-on-surface-variant);
+  font-weight: var(--shelly-font-weight-medium);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-segment:hover {
+  color: var(--shelly-on-surface);
+}
+
+.shelly-segment:active {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-hover));
+}
+
+.shelly-segment:checked {
+  background-color: var(--shelly-surface-container-high);
+  color: var(--shelly-on-surface);
+}
+
+.shelly-segment:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: 0;
+}
+
+.shelly-segment:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* ---- Dropdown ------------------------------------------------------------------ */
+
+.shelly-dropdown-button {
+  all: unset;
+  min-width: calc(var(--shelly-space-8) * 4);
+  min-height: calc(var(--shelly-control-height) - 2 * var(--shelly-border-width));
+  padding: 0 var(--shelly-space-2) 0 var(--shelly-space-3);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  background-color: var(--shelly-surface-container);
+  color: var(--shelly-on-surface);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-dropdown-button:hover,
+.shelly-dropdown-button:checked {
+  background-color: var(--shelly-surface-container-high);
+}
+
+.shelly-dropdown-button:active {
+  background-color: var(--shelly-outline-variant);
+}
+
+.shelly-dropdown-button:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}
+
+.shelly-dropdown-button:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+.shelly-dropdown-button .shelly-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+popover.shelly-dropdown-popover {
+  all: unset;
+}
+
+popover.shelly-dropdown-popover > arrow {
+  all: unset;
+}
+
+popover.shelly-dropdown-popover > contents {
+  all: unset;
+  padding: var(--shelly-space-1);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-lg);
+  background-color: var(--shelly-surface);
+  color: var(--shelly-on-surface);
+  box-shadow: var(--shelly-elevation);
+}
+
+.shelly-dropdown-list {
+  all: unset;
+}
+
+.shelly-dropdown-list > row {
+  all: unset;
+  min-height: var(--shelly-control-height);
+  padding: 0 var(--shelly-space-2);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-dropdown-list > row:hover {
+  background-color: var(--shelly-surface-container);
+}
+
+.shelly-dropdown-list > row:active {
+  background-color: var(--shelly-surface-container-high);
+}
+
+.shelly-dropdown-list > row:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: calc(0px - var(--shelly-focus-ring-width));
+}
+
+.shelly-dropdown-item .shelly-icon {
+  color: var(--shelly-primary);
+}
+
+.shelly-dropdown-heading {
+  padding: var(--shelly-space-2) var(--shelly-space-2) var(--shelly-space-1);
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+/* ---- Stepper ------------------------------------------------------------------- */
+
+.shelly-stepper {
+  padding: calc((var(--shelly-control-height) - var(--shelly-control-height-small)) / 2 - var(--shelly-border-width));
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  background-color: var(--shelly-surface-container);
+}
+
+.shelly-stepper-value {
+  padding: 0 var(--shelly-space-2);
+  color: var(--shelly-on-surface);
+}
+
+/* ---- Text field ---------------------------------------------------------------- */
+
+.shelly-textfield {
+  min-height: calc(var(--shelly-control-height) - 2 * var(--shelly-border-width));
+  padding: 0 var(--shelly-space-3);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  background-color: var(--shelly-surface-container);
+  color: var(--shelly-on-surface);
+  transition: border-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              box-shadow var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-textfield:hover {
+  background-color: var(--shelly-surface-container-high);
+}
+
+/* The ring is the border plus one more pixel outside it: focus-ring-width in all. */
+.shelly-textfield:focus-within {
+  border-color: var(--shelly-focus-ring);
+  box-shadow: 0 0 0 calc(var(--shelly-focus-ring-width) - var(--shelly-border-width)) var(--shelly-focus-ring);
+}
+
+.shelly-textfield:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+.shelly-textfield > .shelly-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-textfield > text {
+  all: unset;
+  color: var(--shelly-on-surface);
+  caret-color: var(--shelly-on-surface);
+}
+
+.shelly-textfield > text > placeholder {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-textfield > text > selection {
+  background-color: alpha(var(--shelly-secondary), var(--shelly-state-selection));
+  color: var(--shelly-on-surface);
+}
+
+/* ---- Progress bar -------------------------------------------------------------- */
+
+progressbar.shelly-progress {
+  all: unset;
+}
+
+progressbar.shelly-progress > trough {
+  all: unset;
+  min-width: calc(var(--shelly-space-8) * 2);
+  min-height: var(--shelly-progress-height);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-outline-variant);
+}
+
+progressbar.shelly-progress > trough > progress {
+  all: unset;
+  min-height: var(--shelly-progress-height);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-primary);
+}
+
+progressbar.shelly-progress:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* ---- Chip ---------------------------------------------------------------------- */
+
+.shelly-chip {
+  min-height: var(--shelly-control-height-small);
+  padding: 0 var(--shelly-space-2);
+  border-radius: var(--shelly-radius-sm);
+  background-color: var(--shelly-surface-container-high);
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-chip.accent {
+  background-color: alpha(var(--shelly-primary), var(--shelly-state-tint));
+  color: var(--shelly-primary);
+}
+
+.shelly-chip.error {
+  background-color: alpha(var(--shelly-error), var(--shelly-state-tint));
+  color: var(--shelly-error);
+}
+
+/* ---- Card and row -------------------------------------------------------------- */
+
+.shelly-card-title {
+  padding: 0 var(--shelly-space-1);
+  color: var(--shelly-on-surface-variant);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-card {
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-lg);
+  background-color: var(--shelly-surface-container);
+}
+
+/* Hairlines between the children of a card. */
+.shelly-card > * + * {
+  border-top: var(--shelly-border-width) solid var(--shelly-outline-variant);
+}
+
+.shelly-row {
+  min-height: calc(var(--shelly-row-min-height) - 2 * var(--shelly-space-2));
+  padding: var(--shelly-space-2) var(--shelly-space-4);
+}
+
+.shelly-row-label {
+  color: var(--shelly-on-surface);
+}
+
+.shelly-row-description {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+.shelly-row:disabled > .shelly-row-text {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* ---- Panel --------------------------------------------------------------------- */
+
+.shelly-panel {
+  padding: var(--shelly-space-4);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-xl);
+  background-color: var(--shelly-surface);
+  color: var(--shelly-on-surface);
+  box-shadow: var(--shelly-elevation);
+}
+
+.shelly-panel-header {
+  min-height: var(--shelly-control-height);
+}
+
+.shelly-panel-title {
+  font-size: var(--shelly-font-size-title);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+/* ---- Reorderable list ---------------------------------------------------------- */
+
+.shelly-reorderable-list {
+  all: unset;
+}
+
+.shelly-reorderable-list > row.shelly-reorderable-row {
+  all: unset;
+  min-height: var(--shelly-control-height-large);
+  padding: 0 var(--shelly-space-2);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              opacity var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-reorderable-list > row.shelly-reorderable-row:hover {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-hover));
+}
+
+.shelly-reorderable-list > row.shelly-reorderable-row:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: calc(0px - var(--shelly-focus-ring-width));
+}
+
+/* The row left behind while its copy follows the pointer. */
+.shelly-reorderable-list > row.shelly-reorderable-row.dragging {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* The line that shows where the row will land (SET-32). */
+.shelly-reorderable-list > row.shelly-reorderable-row.drop-before {
+  box-shadow: inset 0 var(--shelly-drop-line-width) 0 0 var(--shelly-primary);
+}
+
+.shelly-reorderable-list > row.shelly-reorderable-row.drop-after {
+  box-shadow: inset 0 calc(0px - var(--shelly-drop-line-width)) 0 0 var(--shelly-primary);
+}
+
+.shelly-reorderable-handle {
+  min-width: var(--shelly-control-height-small);
+  min-height: var(--shelly-control-height-small);
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-reorderable-placeholder {
+  min-height: calc(var(--shelly-control-height-large) - 2 * var(--shelly-border-width));
+  border: var(--shelly-border-width) dashed var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              border-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-reorderable-placeholder.drop-target {
+  border-color: var(--shelly-primary);
+  background-color: alpha(var(--shelly-primary), var(--shelly-state-hover));
+  color: var(--shelly-on-surface);
+}
+
+/* ---- Tooltip (DS-41) ----------------------------------------------------------- */
+
+/* .shelly-tooltip gives an ordinary widget the tooltip look, for the gallery's sample. */
+tooltip,
+tooltip.background,
+.shelly-tooltip {
+  all: unset;
+  padding: var(--shelly-space-1) var(--shelly-space-2);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-sm);
+  background-color: var(--shelly-surface-container-high);
+  color: var(--shelly-on-surface);
+  font-size: var(--shelly-font-size-caption);
+  font-weight: var(--shelly-font-weight-regular);
+}
+
+tooltip label {
+  color: var(--shelly-on-surface);
+}
+
+/* ---- Toast --------------------------------------------------------------------- */
+
+.shelly-toast {
+  min-width: calc(var(--shelly-space-8) * 9);
+  padding: var(--shelly-space-3) var(--shelly-space-3) var(--shelly-space-3) var(--shelly-space-4);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-xl);
+  background-color: var(--shelly-surface);
+  color: var(--shelly-on-surface);
+  box-shadow: var(--shelly-elevation);
+}
+
+.shelly-toast-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-toast-title {
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-toast-body {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-toast-actions {
+  padding-top: var(--shelly-space-1);
+}
+
+/* NOT-04: critical notifications are told apart by the error colour. */
+.shelly-toast.critical {
+  border-color: var(--shelly-error);
+}
+
+.shelly-toast.critical .shelly-toast-icon {
+  color: var(--shelly-error);
+}
+
+/* ---- Empty state --------------------------------------------------------------- */
+
+.shelly-empty {
+  padding: var(--shelly-space-6);
+}
+
+.shelly-empty > .shelly-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-empty-title {
+  font-size: var(--shelly-font-size-title);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-empty-description {
+  color: var(--shelly-on-surface-variant);
+}
+
+/* ---- Scroll area --------------------------------------------------------------- */
+
+scrolledwindow.shelly-scroll {
+  all: unset;
+}
+
+scrolledwindow.shelly-scroll > undershoot,
+scrolledwindow.shelly-scroll > overshoot {
+  all: unset;
+}
+
+scrolledwindow.shelly-scroll > scrollbar {
+  all: unset;
+}
+
+scrolledwindow.shelly-scroll > scrollbar > range {
+  all: unset;
+}
+
+scrolledwindow.shelly-scroll > scrollbar > range > trough {
+  all: unset;
+  margin: calc(var(--shelly-space-1) / 2);
+}
+
+scrolledwindow.shelly-scroll > scrollbar > range > trough > slider {
+  all: unset;
+  min-width: var(--shelly-scrollbar-width);
+  min-height: var(--shelly-space-8);
+  border-radius: var(--shelly-radius-full);
+  background-color: alpha(var(--shelly-on-surface-variant), var(--shelly-state-selection));
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+scrolledwindow.shelly-scroll > scrollbar > range > trough > slider:hover,
+scrolledwindow.shelly-scroll > scrollbar > range > trough > slider:active {
+  background-color: var(--shelly-on-surface-variant);
+}
+
+/* ---- Separator ----------------------------------------------------------------- */
+
+separator.shelly-separator {
+  all: unset;
+  min-width: var(--shelly-border-width);
+  min-height: var(--shelly-border-width);
+  background-color: var(--shelly-outline-variant);
+}

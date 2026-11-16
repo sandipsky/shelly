@@ -1,0 +1,32 @@
+/*
+ * shelly-gallery (DS-52). Layout of the gallery page only: the components it shows are
+ * styled by components.css alone, so what you see here is what every surface gets.
+ * Dev-only; staged in the build tree, never installed. Tokens only (DS-10).
+ */
+
+.gallery-page {
+  padding: var(--shelly-space-6);
+}
+
+.gallery-section {
+  padding-bottom: var(--shelly-space-6);
+}
+
+.gallery-note {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+/* The caption under one sample: the state or variant it shows. */
+.gallery-sample-label {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+/* Samples that need a card-coloured backdrop to be judged against. */
+.gallery-on-card {
+  padding: var(--shelly-space-4);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-lg);
+  background-color: var(--shelly-surface-container);
+}

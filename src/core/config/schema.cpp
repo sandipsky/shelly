@@ -1,0 +1,1014 @@
+#include "core/config/schema.hpp"
+
+#include "core/color.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <utility>
+
+namespace shelly::config {
+
+  namespace {
+
+    // ---- Builders ---------------------------------------------------------------------------
+
+    Setting base(std::string key, Type type, Value fallback, std::string requirement) {
+      Setting setting;
+      setting.key = std::move(key);
+      setting.type = type;
+      setting.fallback = std::move(fallback);
+      setting.requirement = std::move(requirement);
+      return setting;
+    }
+
+    Setting boolean(std::string key, bool fallback, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Bool, fallback, std::move(requirement));
+      setting.control = Control::Switch;
+      return setting;
+    }
+
+    Setting integer(
+        std::string key, std::int64_t fallback, std::int64_t minimum, std::int64_t maximum, std::string requirement
+    ) {
+      Setting setting = base(std::move(key), Type::Int, fallback, std::move(requirement));
+      setting.minimum = static_cast<double>(minimum);
+      setting.maximum = static_cast<double>(maximum);
+      setting.control = Control::Stepper;
+      return setting;
+    }
+
+    Setting
+    integer_choice(std::string key, std::int64_t fallback, std::vector<IntChoice> choices, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Int, fallback, std::move(requirement));
+      setting.int_choices = std::move(choices);
+      setting.control = Control::Dropdown;
+      return setting;
+    }
+
+    Setting number(std::string key, double fallback, double minimum, double maximum, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Float, fallback, std::move(requirement));
+      setting.minimum = minimum;
+      setting.maximum = maximum;
+      setting.control = Control::Slider;
+      return setting;
+    }
+
+    // A number that may be absent from the file.
+    Setting optional_number(std::string key, double minimum, double maximum, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Float, std::monostate{}, std::move(requirement));
+      setting.optional = true;
+      setting.minimum = minimum;
+      setting.maximum = maximum;
+      setting.control = Control::Custom;
+      return setting;
+    }
+
+    Setting text(std::string key, std::string fallback, std::string requirement) {
+      Setting setting = base(std::move(key), Type::String, std::move(fallback), std::move(requirement));
+      setting.control = Control::TextField;
+      return setting;
+    }
+
+    Setting choice(std::string key, std::string fallback, std::vector<Choice> choices, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Enum, std::move(fallback), std::move(requirement));
+      // Short lists read best as a segmented control; longer ones as a dropdown (DESIGN.md).
+      setting.control = choices.size() <= 4 ? Control::Segmented : Control::Dropdown;
+      setting.choices = std::move(choices);
+      return setting;
+    }
+
+    Setting color(std::string key, std::string fallback, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Color, std::move(fallback), std::move(requirement));
+      setting.control = Control::ColorButton;
+      return setting;
+    }
+
+    Setting time_of_day(std::string key, std::string fallback, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Time, std::move(fallback), std::move(requirement));
+      setting.control = Control::TimeField;
+      return setting;
+    }
+
+    Setting list(std::string key, StringList fallback, std::vector<Choice> allowed, std::string requirement) {
+      Setting setting = base(std::move(key), Type::List, std::move(fallback), std::move(requirement));
+      setting.choices = std::move(allowed);
+      setting.control = Control::Custom;
+      return setting;
+    }
+
+    // Fills in the presentation fields; returns the setting so calls chain.
+    Setting describe(
+        Setting setting, Page page, std::string subpage, std::string group, std::string label, std::string description,
+        std::vector<std::string> keywords = {}
+    ) {
+      setting.page = page;
+      setting.subpage = std::move(subpage);
+      setting.group = std::move(group);
+      setting.label = std::move(label);
+      setting.description = std::move(description);
+      setting.keywords = std::move(keywords);
+      return setting;
+    }
+
+    Condition when(std::string key, std::vector<std::string> values, std::string reason = {}) {
+      return Condition{std::move(key), std::move(values), std::move(reason)};
+    }
+
+    // ---- Shared choice lists ----------------------------------------------------------------
+
+    std::vector<Choice> display_choices() { return {{"icon", "Icon", ""}, {"text", "Text", ""}, {"both", "Both", ""}}; }
+
+    std::vector<IntChoice> weight_choices() {
+      return {{400, "Regular"}, {500, "Medium"}, {600, "Semibold"}, {700, "Bold"}};
+    }
+
+    // PWR-01 to PWR-04. Stored in seconds; 0 is "Never" (PWR-15).
+    std::vector<IntChoice> timeout_choices() {
+      return {
+          {0, "Never"},         {60, "1 minute"},     {120, "2 minutes"},  {180, "3 minutes"},
+          {300, "5 minutes"},   {600, "10 minutes"},  {900, "15 minutes"}, {1200, "20 minutes"},
+          {1800, "30 minutes"}, {2700, "45 minutes"}, {3600, "1 hour"},    {7200, "2 hours"},
+      };
+    }
+
+    // WS-15: only colours that make sense for an indicator. The first group is the shell's own
+    // palette roles (named as in the reference so its colour settings map directly, DS-11); the
+    // second is the GNOME accents of Appendix C.
+    std::vector<Choice> workspace_color_choices() {
+      constexpr const char* kPalette = "Palette";
+      constexpr const char* kGnome = "GNOME";
+      return {
+          {"primary", "Primary", kPalette},
+          {"secondary", "Secondary", kPalette},
+          {"tertiary", "Tertiary", kPalette},
+          {"error", "Error", kPalette},
+          {"on_surface", "On surface", kPalette},
+          {"on_surface_variant", "On surface variant", kPalette},
+          {"surface_container", "Surface container", kPalette},
+          {"outline_variant", "Outline variant", kPalette},
+          {"gnome:blue", "Blue", kGnome},
+          {"gnome:teal", "Teal", kGnome},
+          {"gnome:green", "Green", kGnome},
+          {"gnome:yellow", "Yellow", kGnome},
+          {"gnome:orange", "Orange", kGnome},
+          {"gnome:red", "Red", kGnome},
+          {"gnome:pink", "Pink", kGnome},
+          {"gnome:purple", "Purple", kGnome},
+          {"gnome:slate", "Slate", kGnome},
+      };
+    }
+
+    std::vector<Choice> widget_choices() {
+      std::vector<Choice> choices;
+      for (const WidgetInfo& widget : kWidgets) {
+        choices.push_back({std::string{widget.id}, std::string{widget.name}, ""});
+      }
+      return choices;
+    }
+
+    StringList default_lane(Lane lane) {
+      StringList ids;
+      for (const WidgetInfo& widget : kWidgets) {
+        if (widget.default_lane == lane) {
+          ids.emplace_back(widget.id);
+        }
+      }
+      return ids;
+    }
+
+    std::vector<Choice> session_action_choices() {
+      return {
+          {"lock", "Lock", ""},     {"logout", "Log out", ""},     {"suspend", "Suspend", ""},
+          {"reboot", "Reboot", ""}, {"shutdown", "Shut down", ""},
+      };
+    }
+
+    // ---- The table ---------------------------------------------------------------------------
+    //
+    // Keys of [NEW] features are fixed by Appendix A of the requirements. Keys of [REF]
+    // features are added with each feature's parity file (REF-10), not here in advance.
+
+    void add_appearance(std::vector<Setting>& out) {
+      const Page page = Page::Appearance;
+
+      out.push_back(describe(
+          text("appearance.font_family", "", "APP-01"), page, "", "Fonts", "Font family",
+          "Font for every Shelly surface and for the system UI font. Empty leaves the system font as it is.",
+          {"typeface", "text", "system font"}
+      ));
+      out.back().control = Control::FontDropdown;
+
+      Setting size = integer("appearance.system_font_size", 0, 8, 20, "APP-02");
+      size.also_allowed = {0};
+      size.unit = "pt";
+      out.push_back(describe(
+          std::move(size), page, "", "Fonts", "Font size",
+          "Size of the system UI font. Text inside Shelly is not affected. 0 leaves the system size as it is.",
+          {"text size", "system font", "scale"}
+      ));
+    }
+
+    void add_bar(std::vector<Setting>& out) {
+      const Page page = Page::Bar;
+
+      out.push_back(describe(
+          choice(
+              "bar.position", "top",
+              {{"top", "Top", ""}, {"bottom", "Bottom", ""}, {"left", "Left", ""}, {"right", "Right", ""}}, "BAR-02"
+          ),
+          page, "", "Layout", "Position", "Screen edge the bar sits on.", {"edge", "side", "vertical", "horizontal"}
+      ));
+
+      Setting thickness = integer("bar.thickness", 34, 24, 64, "BAR-01");
+      thickness.unit = "px";
+      out.push_back(describe(
+          std::move(thickness), page, "", "Layout", "Height",
+          "Thickness of the bar: its height at the top or bottom, its width at the left or right.",
+          {"thickness", "width", "size"}
+      ));
+
+      out.push_back(describe(
+          choice("bar.autohide", "off", {{"off", "Off", ""}, {"on", "On", ""}, {"smart", "Smart", ""}}, "BAR-07"), page,
+          "", "Layout", "Auto-hide",
+          "On hides the bar until the pointer reaches its screen edge. Smart shows it only while the workspace is "
+          "empty.",
+          {"hide", "reveal", "intellihide"}
+      ));
+
+      out.push_back(describe(
+          color("bar.color", "#0B0B0E", "BAR-04"), page, "", "Style", "Colour",
+          "Background colour of the bar. Text and icons switch between light and dark to stay readable.",
+          {"color", "background", "tint"}
+      ));
+
+      Setting opacity = number("bar.background_opacity", 1.0, 0.0, 1.0, "BAR-03");
+      opacity.unit = "%";
+      opacity.display_scale = 100.0;
+      out.push_back(describe(
+          std::move(opacity), page, "", "Style", "Opacity", "Opacity of the bar background. Widgets stay fully opaque.",
+          {"transparency", "alpha", "translucent"}
+      ));
+
+      Setting font_size = integer("bar.font_size", 13, 9, 20, "BAR-05");
+      font_size.unit = "px";
+      out.push_back(describe(
+          std::move(font_size), page, "", "Style", "Font size", "Size of widget text. Glyphs scale with it.",
+          {"text size", "icon size"}
+      ));
+
+      out.push_back(describe(
+          integer_choice("bar.font_weight", 500, weight_choices(), "BAR-06"), page, "", "Style", "Font boldness",
+          "Weight of widget text. Some widgets can override it.", {"weight", "bold", "medium", "semibold"}
+      ));
+
+      const char* lane_help = "Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane.";
+      out.push_back(describe(
+          list("bar.start", default_lane(Lane::Start), widget_choices(), "BAR-08"), page, "", "Widgets",
+          "Start widgets", lane_help, {"left", "top", "lane", "order", "arrange"}
+      ));
+      out.push_back(describe(
+          list("bar.center", default_lane(Lane::Center), widget_choices(), "BAR-08"), page, "", "Widgets",
+          "Center widgets", lane_help, {"middle", "centre", "lane", "order", "arrange"}
+      ));
+      out.push_back(describe(
+          list("bar.end", default_lane(Lane::End), widget_choices(), "BAR-08"), page, "", "Widgets", "End widgets",
+          lane_help, {"right", "bottom", "lane", "order", "arrange"}
+      ));
+    }
+
+    // widget.<id>.visible for all fifteen (WGT-01); the eye toggle of the widget editor (SET-33).
+    void add_widget_visibility(std::vector<Setting>& out) {
+      for (const WidgetInfo& widget : kWidgets) {
+        Setting visible = boolean(std::format("widget.{}.visible", widget.id), widget.default_visible, "WGT-01");
+        visible.control = Control::Custom;
+        out.push_back(describe(
+            std::move(visible), Page::Bar, std::string{widget.name}, "Widget", "Show on bar",
+            std::format("Whether the {} widget is shown on the bar.", widget.name), {"hide", "visible", "eye"}
+        ));
+      }
+    }
+
+    void add_widgets(std::vector<Setting>& out) {
+      const Page page = Page::Bar;
+      const std::vector<std::string> with_text = {"text", "both"};
+      const std::vector<std::string> with_icon = {"icon", "both"};
+
+      // Launcher widget
+      out.push_back(describe(
+          choice("widget.launcher.display", "icon", display_choices(), "LW-01"), page, "Launcher", "Display", "Display",
+          "What the launcher button shows.", {"icon", "label"}
+      ));
+      Setting launcher_icon = text("widget.launcher.icon", "", "LW-02");
+      launcher_icon.control = Control::Custom;
+      launcher_icon.visible_when = when("widget.launcher.display", with_icon);
+      out.push_back(describe(
+          std::move(launcher_icon), page, "Launcher", "Display", "Icon",
+          "A Tabler glyph name, \"bundled:<name>\" or \"file:/path/to/icon.svg\". Empty uses the default glyph.",
+          {"glyph", "svg", "logo"}
+      ));
+      Setting launcher_text = text("widget.launcher.text", "Apps", "LW-03");
+      launcher_text.visible_when = when("widget.launcher.display", with_text);
+      out.push_back(describe(
+          std::move(launcher_text), page, "Launcher", "Display", "Text", "Label shown on the launcher button.",
+          {"label", "caption"}
+      ));
+      Setting launcher_bold = boolean("widget.launcher.bold", false, "LW-04");
+      launcher_bold.visible_when = when("widget.launcher.display", with_text);
+      out.push_back(describe(
+          std::move(launcher_bold), page, "Launcher", "Display", "Bold text",
+          "Use weight 700 instead of the bar's font boldness.", {"weight"}
+      ));
+
+      // Wallpaper widget
+      out.push_back(describe(
+          boolean("widget.wallpaper.open_near_widget", false, "WPW-01"), page, "Wallpaper", "Popup", "Open near widget",
+          "Open the wallpaper popup next to the widget instead of centred.", {"placement", "position", "centre"}
+      ));
+
+      // Active window
+      out.push_back(describe(
+          choice("widget.active_window.display", "both", display_choices(), "AW-01"), page, "Active window", "Display",
+          "Display", "Show the application icon, the window title, or both.", {"title", "icon"}
+      ));
+      out.push_back(describe(
+          text("widget.active_window.empty_text", "", "AW-02"), page, "Active window", "Display",
+          "Text when no window is active", "Shown when no window has focus. Empty shows nothing.",
+          {"placeholder", "desktop", "idle"}
+      ));
+      out.push_back(describe(
+          boolean("widget.active_window.bold", false, "AW-03"), page, "Active window", "Display", "Bold text",
+          "Use weight 700 instead of the bar's font boldness.", {"weight"}
+      ));
+
+      // Weather
+      out.push_back(describe(
+          choice(
+              "widget.weather.unit", "celsius", {{"celsius", "Celsius", ""}, {"fahrenheit", "Fahrenheit", ""}}, "WX-02"
+          ),
+          page, "Weather", "Weather", "Temperature unit", "Unit for the temperature on the bar and in the tooltip.",
+          {"degrees", "metric", "imperial"}
+      ));
+
+      // Workspaces
+      out.push_back(describe(
+          choice("widget.workspaces.type", "fixed", {{"fixed", "Fixed", ""}, {"dynamic", "Dynamic", ""}}, "WS-01"),
+          page, "Workspaces", "General", "Type",
+          "Fixed always shows a set number of workspaces. Dynamic shows the ones the compositor reports.",
+          {"mode", "static"}
+      ));
+      Setting workspace_count = integer("widget.workspaces.count", 6, 1, 20, "WS-02");
+      workspace_count.visible_when = when("widget.workspaces.type", {"fixed"});
+      out.push_back(describe(
+          std::move(workspace_count), page, "Workspaces", "General", "Number of workspaces",
+          "How many workspaces the widget shows.", {"count", "amount"}
+      ));
+      out.push_back(describe(
+          boolean("widget.workspaces.scroll_wrap", false, "WS-04"), page, "Workspaces", "General", "Scroll wraparound",
+          "Scrolling past the last workspace continues at the first, and the other way round.",
+          {"wrap", "cycle", "wheel"}
+      ));
+      out.push_back(describe(
+          choice(
+              "widget.workspaces.style", "minimal",
+              {{"pills", "Pills", ""},
+               {"minimal", "Minimal", ""},
+               {"circle", "Circle", ""},
+               {"rectangular", "Rectangular", ""}},
+              "WS-05"
+          ),
+          page, "Workspaces", "Appearance", "Style", "Shape of the workspace indicators.",
+          {"dots", "shape", "indicator"}
+      ));
+      out.back().control = Control::Dropdown;
+      Setting show_labels = boolean("widget.workspaces.show_labels", true, "WS-03");
+      show_labels.enabled_when =
+          when("widget.workspaces.style", {"pills", "circle", "rectangular"}, "Minimal style always shows labels.");
+      out.push_back(describe(
+          std::move(show_labels), page, "Workspaces", "Appearance", "Show labels",
+          "Show the workspace number on each indicator.", {"numbers", "names"}
+      ));
+
+      struct WorkspaceColor {
+        const char* key;
+        const char* fallback;
+        const char* label;
+        const char* description;
+        const char* requirement;
+      };
+      // WS-08's default is the reference's; confirm it against the checkout in docs/parity/workspaces.md.
+      const WorkspaceColor workspace_colors[] = {
+          {"widget.workspaces.focused_color", "primary", "Focused colour", "Colour of the focused workspace.", "WS-06"},
+          {"widget.workspaces.occupied_color", "secondary", "Occupied colour",
+           "Colour of workspaces that have windows.", "WS-07"},
+          {"widget.workspaces.empty_color", "secondary", "Empty colour", "Colour of workspaces without windows.",
+           "WS-08"},
+          {"widget.workspaces.urgent_color", "error", "Urgent colour",
+           "Colour of a workspace with a window that wants attention.", "WS-09"},
+      };
+      for (const WorkspaceColor& entry : workspace_colors) {
+        Setting setting = choice(entry.key, entry.fallback, workspace_color_choices(), entry.requirement);
+        setting.control = Control::ColorDropdown;
+        out.push_back(describe(
+            std::move(setting), page, "Workspaces", "Colours", entry.label, entry.description, {"color", "accent"}
+        ));
+      }
+
+      // CPU, RAM, Battery, Audio: a glyph with an optional percentage.
+      struct Percentage {
+        const char* id;
+        const char* subpage;
+        bool fallback;
+        const char* description;
+        const char* requirement;
+      };
+      const Percentage percentages[] = {
+          {"cpu", "CPU", true, "Show CPU usage as a percentage next to the glyph.", "CPU-01"},
+          {"ram", "RAM", true, "Show memory usage as a percentage next to the glyph.", "RAM-01"},
+          {"battery", "Battery", true, "Show the charge level as a percentage next to the glyph.", "BAT-01"},
+          {"audio", "Audio", false, "Show the output volume as a percentage next to the glyph.", "AUD-01"},
+      };
+      for (const Percentage& entry : percentages) {
+        out.push_back(describe(
+            boolean(std::format("widget.{}.show_percentage", entry.id), entry.fallback, entry.requirement), page,
+            entry.subpage, "Display", "Show percentage", entry.description, {"percent", "value", "number"}
+        ));
+      }
+
+      // Network
+      Setting network_label = boolean("widget.network.show_label", false, "NET-01");
+      network_label.enabled_when = when("bar.position", {"top", "bottom"}, "The label is not shown on a vertical bar.");
+      out.push_back(describe(
+          std::move(network_label), page, "Network", "Display", "Show label",
+          "Show the Wi-Fi network name, or \"Ethernet\", next to the glyph.", {"ssid", "name", "wifi"}
+      ));
+
+      // Clock. The reference keys (format, vertical_format, tooltip_format, timezone) arrive with
+      // docs/parity/clock.md.
+      std::vector<IntChoice> clock_weights = {{0, "Inherit from bar"}};
+      for (IntChoice& weight : weight_choices()) {
+        clock_weights.push_back(std::move(weight));
+      }
+      out.push_back(describe(
+          integer_choice("widget.clock.font_weight", 0, std::move(clock_weights), "CLK-02"), page, "Clock", "Display",
+          "Font boldness", "Weight of the clock text. Overrides the bar's font boldness for this widget only.",
+          {"weight", "bold"}
+      ));
+
+      // Session
+      StringList default_actions;
+      for (const std::string_view action : kSessionActions) {
+        default_actions.emplace_back(action);
+      }
+      out.push_back(describe(
+          list("widget.session.actions", std::move(default_actions), session_action_choices(), "SES-01"), page,
+          "Session", "Actions", "Actions", "Order of the actions in the session panel.",
+          {"lock", "log out", "suspend", "reboot", "shut down", "power", "order"}
+      ));
+      out.push_back(describe(
+          list("widget.session.hidden_actions", {}, session_action_choices(), "SES-01"), page, "Session", "Actions",
+          "Hidden actions", "Actions left out of the session panel.", {"hide", "remove"}
+      ));
+      out.push_back(describe(
+          choice("widget.session.display", "grid", {{"grid", "Grid", ""}, {"list", "List", ""}}, "SES-02"), page,
+          "Session", "Layout", "Display", "Large square buttons, or one action per row.", {"layout", "buttons"}
+      ));
+      Setting grid_rows = choice(
+          "widget.session.grid_rows", "single", {{"single", "Single row", ""}, {"multiple", "Multiple rows", ""}},
+          "SES-03"
+      );
+      grid_rows.visible_when = when("widget.session.display", {"grid"});
+      out.push_back(describe(
+          std::move(grid_rows), page, "Session", "Layout", "Grid rows",
+          "Keep every action in one row, or wrap onto several rows.", {"wrap"}
+      ));
+      out.push_back(describe(
+          boolean("widget.session.open_near_widget", false, "SES-04"), page, "Session", "Layout", "Open near widget",
+          "Open the session panel next to the widget instead of centred.", {"placement", "position", "centre"}
+      ));
+    }
+
+    void add_launcher(std::vector<Setting>& out) {
+      out.push_back(describe(
+          choice("launcher.display", "list", {{"list", "List", ""}, {"grid", "Grid", ""}}, "LCH-01"), Page::Launcher,
+          "", "Launcher", "Display",
+          "List shows icon, name and description per row. Grid shows icons with names underneath.",
+          {"layout", "apps", "applications"}
+      ));
+    }
+
+    // [location] is shared: the Weather widget's picker writes the place, the Night Light page
+    // edits the schedule (WX-04, NL-05, NL-06).
+    void add_location(std::vector<Setting>& out) {
+      Setting name = text("location.name", "", "WX-01");
+      name.control = Control::Custom;
+      out.push_back(describe(
+          std::move(name), Page::Bar, "Weather", "Weather", "Location",
+          "Place used for weather and for sunrise and sunset. Chosen with the location search.",
+          {"city", "place", "town", "coordinates"}
+      ));
+      out.push_back(describe(
+          optional_number("location.latitude", -90.0, 90.0, "WX-04"), Page::Bar, "Weather", "Weather", "Latitude",
+          "Latitude of the chosen place in degrees. Written by the location search.", {"coordinates"}
+      ));
+      out.push_back(describe(
+          optional_number("location.longitude", -180.0, 180.0, "WX-04"), Page::Bar, "Weather", "Weather", "Longitude",
+          "Longitude of the chosen place in degrees. Written by the location search.", {"coordinates"}
+      ));
+
+      Setting custom = boolean("location.custom_schedule", false, "NL-05");
+      custom.control = Control::Segmented;
+      custom.choices = {{"false", "Sunrise and sunset", ""}, {"true", "Custom times", ""}};
+      out.push_back(describe(
+          std::move(custom), Page::NightLight, "", "Schedule", "Schedule",
+          "Follow sunrise and sunset at the weather location, or use fixed times.", {"sunrise", "sunset", "times"}
+      ));
+      Setting sunset = time_of_day("location.sunset", "20:30", "NL-06");
+      sunset.visible_when = when("location.custom_schedule", {"true"});
+      out.push_back(describe(
+          std::move(sunset), Page::NightLight, "", "Schedule", "Night starts",
+          "Time the night temperature takes over, as HH:MM.", {"sunset", "evening"}
+      ));
+      Setting sunrise = time_of_day("location.sunrise", "07:30", "NL-06");
+      sunrise.visible_when = when("location.custom_schedule", {"true"});
+      out.push_back(describe(
+          std::move(sunrise), Page::NightLight, "", "Schedule", "Day starts",
+          "Time the day temperature takes over, as HH:MM.", {"sunrise", "morning"}
+      ));
+    }
+
+    void add_power(std::vector<Setting>& out) {
+      struct Timeout {
+        const char* key;
+        std::int64_t fallback;
+        const char* group;
+        const char* label;
+        const char* description;
+        const char* requirement;
+      };
+      const Timeout timeouts[] = {
+          {"power.battery.screen_off_after", 300, "On battery", "Turn screen off after",
+           "Idle time before the screens turn off while on battery.", "PWR-01"},
+          {"power.battery.suspend_after", 900, "On battery", "Suspend after",
+           "Idle time before the machine suspends while on battery.", "PWR-02"},
+          {"power.plugged_in.screen_off_after", 600, "Plugged in", "Turn screen off after",
+           "Idle time before the screens turn off while plugged in.", "PWR-03"},
+          {"power.plugged_in.suspend_after", 0, "Plugged in", "Suspend after",
+           "Idle time before the machine suspends while plugged in.", "PWR-04"},
+      };
+      for (const Timeout& entry : timeouts) {
+        Setting setting = integer_choice(entry.key, entry.fallback, timeout_choices(), entry.requirement);
+        setting.unit = "s";
+        out.push_back(describe(
+            std::move(setting), Page::Power, "", entry.group, entry.label, entry.description,
+            {"idle", "timeout", "sleep", "dpms", "blank"}
+        ));
+      }
+    }
+
+    // ---- Validation helpers ------------------------------------------------------------------
+
+    std::string_view value_kind(const Value& value) {
+      struct Visitor {
+        std::string_view operator()(std::monostate) const { return "nothing"; }
+        std::string_view operator()(bool) const { return "a boolean"; }
+        std::string_view operator()(std::int64_t) const { return "an integer"; }
+        std::string_view operator()(double) const { return "a number"; }
+        std::string_view operator()(const std::string&) const { return "a string"; }
+        std::string_view operator()(const StringList&) const { return "a list of strings"; }
+      };
+      return std::visit(Visitor{}, value);
+    }
+
+    std::string_view expected_kind(Type type) {
+      switch (type) {
+      case Type::Bool:
+        return "true or false";
+      case Type::Int:
+        return "an integer";
+      case Type::Float:
+        return "a number";
+      case Type::String:
+        return "a string";
+      case Type::Enum:
+        return "a string";
+      case Type::Color:
+        return "a colour such as \"#0B0B0E\"";
+      case Type::Time:
+        return "a time such as \"07:30\"";
+      case Type::List:
+        return "a list of strings";
+      }
+      return "a value";
+    }
+
+    std::string format_number(double value) {
+      if (std::nearbyint(value) == value && std::abs(value) < 1e15) {
+        return std::format("{}", static_cast<std::int64_t>(value));
+      }
+      return std::format("{}", value);
+    }
+
+    std::string join_choices(const Setting& setting) {
+      std::string out;
+      const auto append = [&out](const std::string& item) {
+        if (!out.empty()) {
+          out += ", ";
+        }
+        out += item;
+      };
+      for (const Choice& entry : setting.choices) {
+        append(std::format("\"{}\"", entry.value));
+      }
+      for (const IntChoice& entry : setting.int_choices) {
+        append(std::format("{}", entry.value));
+      }
+      return out;
+    }
+
+    bool is_time_of_day(std::string_view text) {
+      const auto digit = [](char c) { return c >= '0' && c <= '9'; };
+      if (text.size() != 5
+          || text[2] != ':'
+          || !digit(text[0])
+          || !digit(text[1])
+          || !digit(text[3])
+          || !digit(text[4])) {
+        return false;
+      }
+      const int hours = (text[0] - '0') * 10 + (text[1] - '0');
+      const int minutes = (text[3] - '0') * 10 + (text[4] - '0');
+      return hours <= 23 && minutes <= 59;
+    }
+
+    Checked rejected(const Setting& setting, std::string message) {
+      const std::string fallback = to_toml_literal(setting.fallback);
+      message += fallback.empty() ? "; leaving it unset" : std::format("; using the default {}", fallback);
+      return Checked{Checked::Outcome::Rejected, setting.fallback, std::move(message)};
+    }
+
+    Checked accepted(Value value) { return Checked{Checked::Outcome::Ok, std::move(value), {}}; }
+
+    Checked check_integer(const Setting& setting, std::int64_t value) {
+      if (!setting.int_choices.empty()) {
+        const bool known =
+            std::ranges::any_of(setting.int_choices, [value](const IntChoice& entry) { return entry.value == value; });
+        if (!known) {
+          return rejected(setting, std::format("{} is not one of {}", value, join_choices(setting)));
+        }
+        return accepted(value);
+      }
+      if (std::ranges::find(setting.also_allowed, value) != setting.also_allowed.end()) {
+        return accepted(value);
+      }
+      if (setting.minimum && static_cast<double>(value) < *setting.minimum) {
+        const auto minimum = static_cast<std::int64_t>(*setting.minimum);
+        return Checked{
+            Checked::Outcome::Adjusted, minimum,
+            std::format("{} is below the minimum {}; using {}", value, minimum, minimum)
+        };
+      }
+      if (setting.maximum && static_cast<double>(value) > *setting.maximum) {
+        const auto maximum = static_cast<std::int64_t>(*setting.maximum);
+        return Checked{
+            Checked::Outcome::Adjusted, maximum,
+            std::format("{} is above the maximum {}; using {}", value, maximum, maximum)
+        };
+      }
+      return accepted(value);
+    }
+
+    Checked check_number(const Setting& setting, double value) {
+      if (!std::isfinite(value)) {
+        return rejected(setting, "the value is not a finite number");
+      }
+      if (setting.minimum && value < *setting.minimum) {
+        return Checked{
+            Checked::Outcome::Adjusted, *setting.minimum,
+            std::format(
+                "{} is below the minimum {}; using {}", format_number(value), format_number(*setting.minimum),
+                format_number(*setting.minimum)
+            )
+        };
+      }
+      if (setting.maximum && value > *setting.maximum) {
+        return Checked{
+            Checked::Outcome::Adjusted, *setting.maximum,
+            std::format(
+                "{} is above the maximum {}; using {}", format_number(value), format_number(*setting.maximum),
+                format_number(*setting.maximum)
+            )
+        };
+      }
+      return accepted(value);
+    }
+
+    Checked check_list(const Setting& setting, StringList items) {
+      StringList kept;
+      std::string dropped;
+      const auto note = [&dropped](std::string text) {
+        if (!dropped.empty()) {
+          dropped += "; ";
+        }
+        dropped += std::move(text);
+      };
+
+      for (std::string& item : items) {
+        const bool allowed = setting.choices.empty()
+            || std::ranges::any_of(setting.choices, [&item](const Choice& entry) { return entry.value == item; });
+        if (!allowed) {
+          note(std::format("\"{}\" is not a valid entry", item));
+          continue;
+        }
+        if (std::ranges::find(kept, item) != kept.end()) {
+          note(std::format("\"{}\" is listed twice", item));
+          continue;
+        }
+        kept.push_back(std::move(item));
+      }
+
+      if (dropped.empty()) {
+        return accepted(std::move(kept));
+      }
+      return Checked{Checked::Outcome::Adjusted, std::move(kept), dropped + "; ignoring it"};
+    }
+
+  } // namespace
+
+  // ---- Public API ------------------------------------------------------------------------------
+
+  std::string to_toml_literal(const Value& value) {
+    struct Visitor {
+      static std::string quote(const std::string& text) {
+        std::string out = "\"";
+        for (const char c : text) {
+          if (c == '"' || c == '\\') {
+            out.push_back('\\');
+          }
+          out.push_back(c);
+        }
+        out.push_back('"');
+        return out;
+      }
+
+      std::string operator()(std::monostate) const { return {}; }
+      std::string operator()(bool v) const { return v ? "true" : "false"; }
+      std::string operator()(std::int64_t v) const { return std::format("{}", v); }
+      std::string operator()(double v) const {
+        // TOML floats need a fractional part or an exponent.
+        std::string text = std::format("{}", v);
+        if (text.find_first_of(".eEn") == std::string::npos) {
+          text += ".0";
+        }
+        return text;
+      }
+      std::string operator()(const std::string& v) const { return quote(v); }
+      std::string operator()(const StringList& v) const {
+        std::string out = "[";
+        for (std::size_t i = 0; i < v.size(); ++i) {
+          out += (i == 0 ? "" : ", ") + quote(v[i]);
+        }
+        return out + "]";
+      }
+    };
+    return std::visit(Visitor{}, value);
+  }
+
+  std::string_view type_name(Type type) {
+    switch (type) {
+    case Type::Bool:
+      return "boolean";
+    case Type::Int:
+      return "integer";
+    case Type::Float:
+      return "number";
+    case Type::String:
+      return "string";
+    case Type::Enum:
+      return "choice";
+    case Type::Color:
+      return "colour";
+    case Type::Time:
+      return "time";
+    case Type::List:
+      return "list";
+    }
+    return "value";
+  }
+
+  std::string_view page_title(Page page) {
+    switch (page) {
+    case Page::Appearance:
+      return "Appearance";
+    case Page::Bar:
+      return "Bar";
+    case Page::Wallpaper:
+      return "Wallpaper";
+    case Page::Launcher:
+      return "Launcher";
+    case Page::LockScreen:
+      return "Lock Screen";
+    case Page::Notifications:
+      return "Notifications";
+    case Page::Osd:
+      return "OSD";
+    case Page::Power:
+      return "Power";
+    case Page::NightLight:
+      return "Night Light";
+    }
+    return "";
+  }
+
+  std::string_view control_name(Control control) {
+    switch (control) {
+    case Control::Switch:
+      return "Switch";
+    case Control::Stepper:
+      return "Stepper";
+    case Control::Slider:
+      return "Slider";
+    case Control::Segmented:
+      return "Segmented";
+    case Control::Dropdown:
+      return "Dropdown";
+    case Control::ColorDropdown:
+      return "Colour dropdown";
+    case Control::FontDropdown:
+      return "Font dropdown";
+    case Control::TextField:
+      return "Text field";
+    case Control::TimeField:
+      return "Time field";
+    case Control::ColorButton:
+      return "Colour button";
+    case Control::Custom:
+      return "Custom editor";
+    }
+    return "";
+  }
+
+  std::string Setting::location() const {
+    std::string out{page_title(page)};
+    if (!subpage.empty()) {
+      // Widget sub-pages hang off the widget editor (SET-34).
+      out += " › Widgets › " + subpage;
+    }
+    return out;
+  }
+
+  Checked check_value(const Setting& setting, Value candidate) {
+    if (std::holds_alternative<std::monostate>(candidate)) {
+      if (setting.optional) {
+        return accepted(std::monostate{});
+      }
+      return rejected(setting, "a value is required");
+    }
+
+    const auto mismatch = [&]() {
+      return rejected(setting, std::format("expected {}, got {}", expected_kind(setting.type), value_kind(candidate)));
+    };
+
+    switch (setting.type) {
+    case Type::Bool:
+      if (!std::holds_alternative<bool>(candidate)) {
+        return mismatch();
+      }
+      return accepted(std::move(candidate));
+
+    case Type::Int:
+      if (!std::holds_alternative<std::int64_t>(candidate)) {
+        return mismatch();
+      }
+      return check_integer(setting, std::get<std::int64_t>(candidate));
+
+    case Type::Float:
+      // TOML writers drop the fraction of whole numbers, so 1 is as good as 1.0 here.
+      if (std::holds_alternative<std::int64_t>(candidate)) {
+        return check_number(setting, static_cast<double>(std::get<std::int64_t>(candidate)));
+      }
+      if (!std::holds_alternative<double>(candidate)) {
+        return mismatch();
+      }
+      return check_number(setting, std::get<double>(candidate));
+
+    case Type::String:
+      if (!std::holds_alternative<std::string>(candidate)) {
+        return mismatch();
+      }
+      return accepted(std::move(candidate));
+
+    case Type::Enum: {
+      if (!std::holds_alternative<std::string>(candidate)) {
+        return mismatch();
+      }
+      const std::string& text = std::get<std::string>(candidate);
+      const bool known =
+          std::ranges::any_of(setting.choices, [&text](const Choice& entry) { return entry.value == text; });
+      if (!known) {
+        return rejected(setting, std::format("\"{}\" is not one of {}", text, join_choices(setting)));
+      }
+      return accepted(std::move(candidate));
+    }
+
+    case Type::Color: {
+      if (!std::holds_alternative<std::string>(candidate)) {
+        return mismatch();
+      }
+      const std::string& text = std::get<std::string>(candidate);
+      if (!parse_hex_color(text)) {
+        return rejected(setting, std::format("\"{}\" is not a colour such as \"#0B0B0E\"", text));
+      }
+      return accepted(std::move(candidate));
+    }
+
+    case Type::Time: {
+      if (!std::holds_alternative<std::string>(candidate)) {
+        return mismatch();
+      }
+      const std::string& text = std::get<std::string>(candidate);
+      if (!is_time_of_day(text)) {
+        return rejected(setting, std::format("\"{}\" is not a time such as \"07:30\"", text));
+      }
+      return accepted(std::move(candidate));
+    }
+
+    case Type::List:
+      if (!std::holds_alternative<StringList>(candidate)) {
+        return mismatch();
+      }
+      return check_list(setting, std::move(std::get<StringList>(candidate)));
+    }
+
+    return rejected(setting, "the value could not be checked");
+  }
+
+  std::string_view lane_key(Lane lane) {
+    switch (lane) {
+    case Lane::Start:
+      return "bar.start";
+    case Lane::Center:
+      return "bar.center";
+    case Lane::End:
+      return "bar.end";
+    }
+    return "";
+  }
+
+  std::string_view lane_title(Lane lane) {
+    switch (lane) {
+    case Lane::Start:
+      return "Start";
+    case Lane::Center:
+      return "Center";
+    case Lane::End:
+      return "End";
+    }
+    return "";
+  }
+
+  const WidgetInfo* find_widget(std::string_view id) {
+    for (const WidgetInfo& widget : kWidgets) {
+      if (widget.id == id) {
+        return &widget;
+      }
+    }
+    return nullptr;
+  }
+
+  Schema::Schema() {
+    add_appearance(settings_);
+    add_bar(settings_);
+    add_widget_visibility(settings_);
+    add_widgets(settings_);
+    add_launcher(settings_);
+    add_location(settings_);
+    add_power(settings_);
+  }
+
+  const Schema& Schema::instance() {
+    static const Schema schema;
+    return schema;
+  }
+
+  std::optional<std::size_t> Schema::index_of(std::string_view key) const {
+    for (std::size_t i = 0; i < settings_.size(); ++i) {
+      if (settings_[i].key == key) {
+        return i;
+      }
+    }
+    return std::nullopt;
+  }
+
+  const Setting* Schema::find(std::string_view key) const {
+    const std::optional<std::size_t> index = index_of(key);
+    return index ? &settings_[*index] : nullptr;
+  }
+
+  bool Schema::is_table(std::string_view path) const {
+    return std::ranges::any_of(settings_, [path](const Setting& setting) {
+      return setting.key.size() > path.size() && setting.key.starts_with(path) && setting.key[path.size()] == '.';
+    });
+  }
+
+} // namespace shelly::config

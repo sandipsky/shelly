@@ -7,7 +7,7 @@ Statements here are of two kinds:
 - **Required** — taken from the requirements, cited by ID.
 - **Proposed** — a design choice made here to fill a gap. Marked "(proposed)". Each one must be confirmed against the Noctalia reference during M0 and recorded in `docs/DECISIONS.md`, or replaced.
 
-Nothing here has been checked against the reference source yet, because no checkout was available when it was written.
+This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port.
 
 ## 1. System overview
 

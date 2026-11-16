@@ -1,0 +1,58 @@
+# Shelly's data directory: CSS, the icon font, and (uninstalled only) the application icon.
+#
+# Everything is staged under <build>/data in the installed layout, so pointing
+# SHELLY_DATA_DIR at that directory runs both executables without installing (BLD-02).
+
+staged_data_dir = meson.current_build_dir()
+
+# gallery.css styles the dev-only gallery and is staged but never installed.
+installed_css_files = ['tokens.css', 'components.css', 'settings.css']
+
+# Meson's own copy helpers cannot write into a subdirectory of the build tree, and the
+# font and icon need new names anyway, so one small script lays the tree out.
+stage_data = custom_target(
+  'stage-data',
+  input: [
+    tabler_font,
+    settings_icon,
+    files('css/tokens.css', 'css/components.css', 'css/settings.css', 'css/gallery.css'),
+  ],
+  output: 'stage-data.stamp',
+  command: [
+    python,
+    files('../tools/stage_data.py'),
+    '--out', staged_data_dir,
+    '--stamp', '@OUTPUT@',
+    '--copy', '@INPUT0@', 'fonts/tabler-icons.ttf',
+    '--copy', '@INPUT1@', 'icons/hicolor/scalable/apps/' + app_id_settings + '.svg',
+    '--copy', '@INPUT2@', 'css/tokens.css',
+    '--copy', '@INPUT3@', 'css/components.css',
+    '--copy', '@INPUT4@', 'css/settings.css',
+    '--copy', '@INPUT5@', 'css/gallery.css',
+  ],
+  build_by_default: true,
+)
+
+# ---- Install (BLD-04) -----------------------------------------------------------------
+
+foreach name : installed_css_files
+  install_data('css' / name, install_dir: pkgdatadir / 'css')
+endforeach
+
+# DS-30 names data/fonts/tabler-icons.ttf; the source is the owner's assets/tabler.ttf.
+install_data(tabler_font, install_dir: pkgdatadir / 'fonts', rename: 'tabler-icons.ttf')
+
+# The Settings application icon, the owner's assets/settings.svg.
+install_data(
+  settings_icon,
+  install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
+  rename: app_id_settings + '.svg',
+)
+
+configure_file(
+  input: 'shelly-settings.desktop.in',
+  output: app_id_settings + '.desktop',
+  configuration: {'APP_ID': app_id_settings},
+  install: true,
+  install_dir: datadir / 'applications',
+)

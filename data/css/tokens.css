@@ -1,0 +1,127 @@
+/*
+ * Shelly design tokens (DS-10).
+ *
+ * This file is the single definition of every colour, size, radius and duration in
+ * the UI. tools/gen_tokens.py mirrors it into C++ (shelly::tokens) at build time for
+ * code that draws by hand, so the two cannot drift. Nothing else may hard-code a
+ * value: use var(--shelly-...) in CSS and shelly::tokens in C++.
+ *
+ * One declaration per line, "--shelly-name: value;". The generator reads colours
+ * (#RRGGBB, rgba()), px, ms, plain numbers, cubic-bezier() and var() aliases;
+ * anything else stays CSS-only.
+ */
+
+:root {
+  /* ---- Colour roles (DS-11). Role names are the reference's, with hyphens. ---- */
+
+  /* Surfaces: Shelly's own "premium black" ramp. */
+  --shelly-surface: #0B0B0E;
+  --shelly-surface-container-low: #111115;
+  --shelly-surface-container: #17171C;
+  --shelly-surface-container-high: #1E1E24;
+  --shelly-outline-variant: #2A2A33;
+  --shelly-on-surface: #ECECF1;
+  --shelly-on-surface-variant: #9C9CA8;
+
+  /* Accents: dark variant of the reference's built-in default palette, copied from
+     src/theme/builtin_palettes.cpp in the v5.5.0 checkout. Do not invent these. */
+  --shelly-primary: #F7E9A8;
+  --shelly-on-primary: #302C1E;
+  --shelly-secondary: #B3B8ED;
+  --shelly-on-secondary: #252740;
+  --shelly-tertiary: #A0DDC0;
+  --shelly-on-tertiary: #1D3029;
+  --shelly-error: #ED8296;
+  --shelly-on-error: #3B2029;
+  --shelly-hover: #A0DDC0;
+  --shelly-on-hover: #1D3029;
+
+  --shelly-shadow: #000000;
+  --shelly-scrim: rgba(0, 0, 0, 0.5);
+
+  /* GNOME accents (Appendix C), offered in the workspace colour dropdowns (WS-15). */
+  --shelly-gnome-blue: #3584E4;
+  --shelly-gnome-teal: #2190A4;
+  --shelly-gnome-green: #3A944A;
+  --shelly-gnome-yellow: #C88800;
+  --shelly-gnome-orange: #ED5B00;
+  --shelly-gnome-red: #E62D42;
+  --shelly-gnome-pink: #D56199;
+  --shelly-gnome-purple: #9141AC;
+  --shelly-gnome-slate: #6F8396;
+
+  /* ---- State layers: how strongly a surface reacts, as an alpha of its own text colour. ---- */
+  --shelly-state-hover: 0.08;
+  --shelly-state-pressed: 0.14;
+  --shelly-state-tint: 0.16;      /* accent-tinted fills: chips, drop targets */
+  --shelly-state-selection: 0.35; /* text selection */
+  --shelly-disabled-opacity: 0.4;
+
+  /* ---- Spacing: the 4 px grid. ---- */
+  --shelly-space-1: 4px;
+  --shelly-space-2: 8px;
+  --shelly-space-3: 12px;
+  --shelly-space-4: 16px;
+  --shelly-space-6: 24px;
+  --shelly-space-8: 32px;
+
+  /* ---- Radius. ---- */
+  --shelly-radius-sm: 6px;    /* chips, small controls */
+  --shelly-radius-md: 8px;    /* buttons, inputs, list rows */
+  --shelly-radius-lg: 12px;   /* cards */
+  --shelly-radius-xl: 16px;   /* panels, toasts, OSD */
+  --shelly-radius-full: 9999px;
+
+  /* ---- Borders and focus. ---- */
+  --shelly-border-width: 1px;
+  --shelly-focus-ring-width: 2px;
+  --shelly-focus-ring-offset: 2px;
+  --shelly-focus-ring: var(--shelly-secondary);
+
+  /* ---- Type. Bar text has its own size setting (BAR-05). ---- */
+  --shelly-font-size-caption: 11px;
+  --shelly-font-size-body: 13px;
+  --shelly-font-size-title: 15px;
+  --shelly-font-size-heading: 20px;
+  --shelly-font-size-display: 96px;
+  --shelly-font-weight-regular: 400;
+  --shelly-font-weight-medium: 500;
+  --shelly-font-weight-semibold: 600;
+  --shelly-font-weight-bold: 700;
+
+  /* ---- Icons. Bar icons scale with the bar font size instead. ---- */
+  --shelly-icon-size-small: 14px;
+  --shelly-icon-size-panel: 18px;
+  --shelly-icon-size-large: 24px;
+  --shelly-icon-size-hero: 40px;
+
+  /* ---- Control metrics. ---- */
+  --shelly-control-height: 32px;
+  --shelly-control-height-small: 24px;
+  --shelly-control-height-large: 40px;
+  --shelly-row-min-height: 48px;
+  --shelly-switch-width: 36px;
+  --shelly-switch-height: 20px;
+  --shelly-switch-thumb: 14px;
+  --shelly-slider-track: 4px;
+  --shelly-slider-thumb: 16px;
+  --shelly-slider-min-width: 160px;
+  --shelly-progress-height: 4px;
+  --shelly-swatch-size: 12px;
+  --shelly-scrollbar-width: 6px;
+  --shelly-drop-line-width: 2px;
+
+  /* ---- Motion. One ease-out curve for everything. ---- */
+  --shelly-motion-hover: 120ms;   /* hover and press */
+  --shelly-motion-popup: 180ms;   /* popup open and close */
+  --shelly-motion-bar: 200ms;     /* bar auto-hide slide */
+  --shelly-motion-page: 240ms;    /* page transitions */
+  --shelly-motion-popup-slide: 8px;
+  --shelly-motion-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---- Elevation: the one shadow, for floating surfaces only. ---- */
+  --shelly-elevation-offset-y: 8px;
+  --shelly-elevation-blur: 24px;
+  --shelly-elevation-opacity: 0.45;
+  --shelly-elevation: 0 8px 24px rgba(0, 0, 0, 0.45);
+}

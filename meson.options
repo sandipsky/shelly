@@ -1,0 +1,10 @@
+option(
+  'tests',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build the unit tests (needs Catch2 3)',
+)
+
+# Sanitizers (BLD-03) use Meson's built-in option rather than one of our own:
+#
+#   meson setup build-asan -Db_sanitize=address,undefined -Db_lundef=false

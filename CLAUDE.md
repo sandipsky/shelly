@@ -11,7 +11,11 @@ Two companion documents sit beside it; the requirements win where they disagree:
 
 ## Status
 
-Pre-M0: the repo holds only `docs/requirements.md`. There is no `meson.build` yet, so the commands below are the planned workflow (`BLD-01`), not something that runs today. Update this file as soon as they do.
+**M0 (Foundations) is built; its exit criteria are not all met yet.** The tree builds clean, the tests pass (also under ASan and UBSan), `shelly --check-config` works and the gallery shows every component. Still open: the owner has to agree `docs/design/DESIGN.md` (`DS-51`), and `docs/OPEN_QUESTIONS.md` has questions that came up. M1 has not started.
+
+What exists: the config schema, store and live reload; the CLI and IPC forwarding (handlers stubbed except `settings`); tokens, glyph table and the component library; `shelly-gallery`; a `shelly-settings` window without pages. There is no bar and no service yet.
+
+Read `docs/DECISIONS.md` before changing how something in M0 works, and `docs/parity/REFERENCE.md` before reading the reference.
 
 ## Assets supplied by the owner
 
@@ -25,24 +29,40 @@ The requirements name `data/fonts/tabler-icons.ttf` (`DS-30`, §3.4). The files 
 ```sh
 meson setup build                 # configure (once)
 meson compile -C build            # build
-meson test -C build               # unit tests
+meson test -C build               # unit tests, CLI checks, link order, CONFIG.md freshness
 meson install -C build            # install
 
-shelly --check-config             # validate config.toml, with line numbers
+meson compile -C build config-doc # regenerate docs/CONFIG.md after changing the schema
+clang-format -i $(find src tests -name '*.cpp' -o -name '*.hpp')   # before every commit
+
+# Sanitizers (BLD-03): Meson's own option, in a second build tree.
+meson setup build-asan -Db_sanitize=address,undefined -Db_lundef=false && meson test -C build-asan
+
+shelly --check-config             # validate config.toml, with line numbers; exit 1 if it reports anything
 shelly --verbose                  # debug logging, one log domain per service
 shelly msg <launcher|clipboard|session|wallpaper> toggle
 shelly msg lock
 shelly msg settings
 ```
 
-Not decided yet; fill in when M0 lands:
+Running from the build tree (`BLD-02`): the executables are `build/src/shelly`, `build/src/shelly-settings` and the dev-only `build/src/shelly-gallery`. They find their CSS, font and icon through `SHELLY_DATA_DIR`, which `meson devenv` sets to `build/data`:
 
-- Paths of the built executables and of the dev-only `shelly-gallery` inside `build/`.
-- Name of the environment variable that overrides the data directory so both executables run uninstalled (`BLD-02`).
-- Name of the Meson option that enables sanitizers (`BLD-03`).
-- Test framework: Catch2, doctest or GoogleTest (pick one, record it in `docs/DECISIONS.md`).
+```sh
+meson devenv -C build ./src/shelly-gallery        # every component in every state (DS-52)
+meson devenv -C build ./src/shelly --verbose
+```
 
-Shelly is Linux and Wayland only. It cannot be built or run on Windows natively; use a Linux machine, VM or WSL with a nested compositor (`TEST-03`).
+Tests are Catch2 3 (`tests/`, linking `shelly-core` only, no display needed).
+
+Shelly is Linux and Wayland only. It cannot be built or run on Windows natively; use a Linux machine, VM or WSL with a nested compositor (`TEST-03`). On this machine it is built in WSL (Ubuntu). Two things to know there:
+
+- Keep the build tree on the Linux filesystem, not under `/mnt/c`: `meson setup ~/shelly-build /mnt/c/.../shelly`. It is many times faster.
+- WSLg's compositor has no layer-shell. To see windows, or to capture them, start a headless sway and take screenshots with grim: `WLR_BACKENDS=headless WLR_RENDERER=pixman sway`, then `swaymsg exec …`. Use `GSK_RENDERER=cairo` for the Shelly program.
+
+## Generated files
+
+- `docs/CONFIG.md` comes from the schema. Never edit it by hand; a test fails when it is stale.
+- `glyph_table.hpp` and `tokens_generated.hpp` are made at build time from `assets/tabler.ttf` and `data/css/tokens.css`. They are not in the repository.
 
 ## Rules that apply to every change
 
@@ -67,8 +87,9 @@ core/        config, tokens, glyphs, utilities (no GTK widgets, unit-testable)
 ```
 
 - Widgets never touch D-Bus, sockets or Wayland protocols; they go through a service (`ARCH-10`).
-- Every setting is declared once in the schema table in `core/`. Validation, Settings search, reset-to-default and `docs/CONFIG.md` are generated from it (`CFG-02`). Every setting applies live (`CFG-06`).
-- All colours, sizes, radii and durations come from the tokens in `data/css/tokens.css`, mirrored in `core/`. No hard-coded values (`DS-10`). Shared components are built once in `ui/components/` and reused, including in Settings (`DS-20`).
+- Every setting is declared once in the schema table in `src/core/config/schema.cpp`. Validation, Settings search, reset-to-default and `docs/CONFIG.md` are generated from it (`CFG-02`). Every setting applies live (`CFG-06`): read values from `config::Store::snapshot()` and subscribe with `Store::connect(key, …)`; change them with `Store::set()`.
+- All colours, sizes, radii and durations come from the tokens in `data/css/tokens.css`, mirrored in `core/` as `shelly::tokens`. No hard-coded values (`DS-10`): `components.css` has no literal colour, size or duration. Shared components are built once in `ui/components/` and reused, including in Settings (`DS-20`).
+- Glyphs are named in code as `glyphs::glyph("name")`, which is checked at compile time against the font (`DS-31`). Outline names only; a `-filled` name does not compile (`DS-32`).
 - The main loop never blocks on I/O (`NFR-01`). A missing or crashing peer never crashes the shell (`NFR-04`).
 - Warnings are errors; tests run clean under ASan and UBSan (`NFR-08`).
 

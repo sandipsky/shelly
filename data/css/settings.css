@@ -1,0 +1,22 @@
+/*
+ * The Settings window (SET-06). Only what is specific to this surface: everything
+ * inside the window is built from the shared components. Tokens only (DS-10).
+ */
+
+/* The compact custom title bar: the title and a close button. */
+.shelly-settings-titlebar {
+  all: unset;
+  min-height: var(--shelly-control-height-large);
+  padding: 0 var(--shelly-space-2) 0 var(--shelly-space-4);
+  border-bottom: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  background-color: var(--shelly-surface);
+  color: var(--shelly-on-surface);
+}
+
+.shelly-settings-title {
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-settings-content {
+  padding: var(--shelly-space-6);
+}

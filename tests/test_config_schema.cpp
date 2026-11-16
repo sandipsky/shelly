@@ -1,0 +1,445 @@
+#include "core/config/docgen.hpp"
+#include "core/config/schema.hpp"
+#include "core/config/snapshot.hpp"
+
+#include <algorithm>
+#include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <set>
+#include <string>
+
+using namespace shelly::config;
+
+namespace {
+
+  const Setting& setting(std::string_view key) {
+    const Setting* found = Schema::instance().find(key);
+    REQUIRE(found != nullptr);
+    return *found;
+  }
+
+  Checked check(std::string_view key, Value value) { return check_value(setting(key), std::move(value)); }
+
+  using Outcome = Checked::Outcome;
+
+} // namespace
+
+// ---- The table itself ---------------------------------------------------------------------------
+
+TEST_CASE("every key is declared exactly once", "[schema]") {
+  std::set<std::string> seen;
+  for (const Setting& entry : Schema::instance().settings()) {
+    INFO(entry.key);
+    CHECK(seen.insert(entry.key).second);
+  }
+}
+
+TEST_CASE("every setting is complete enough to build a row and a search entry", "[schema]") {
+  // CFG-02, SET-21: label, description, page and group for every setting.
+  for (const Setting& entry : Schema::instance().settings()) {
+    INFO(entry.key);
+    CHECK_FALSE(entry.label.empty());
+    CHECK_FALSE(entry.description.empty());
+    CHECK_FALSE(entry.group.empty());
+    CHECK_FALSE(entry.requirement.empty());
+    CHECK(entry.key.find('.') != std::string::npos); // Every setting lives in a table.
+    CHECK(entry.description.back() == '.');
+  }
+}
+
+TEST_CASE("every default passes its own validation", "[schema]") {
+  for (const Setting& entry : Schema::instance().settings()) {
+    INFO(entry.key);
+    const Checked checked = check_value(entry, entry.fallback);
+    CHECK(checked.outcome == Outcome::Ok);
+    CHECK(checked.value == entry.fallback);
+  }
+}
+
+TEST_CASE("conditions refer to real settings and real values", "[schema]") {
+  // SET-11: "shown only when" and "disabled because" depend on other settings.
+  for (const Setting& entry : Schema::instance().settings()) {
+    for (const std::optional<Condition>* condition : {&entry.visible_when, &entry.enabled_when}) {
+      if (!condition->has_value()) {
+        continue;
+      }
+      INFO(entry.key << " depends on " << (*condition)->key);
+      const Setting* other = Schema::instance().find((*condition)->key);
+      REQUIRE(other != nullptr);
+      REQUIRE_FALSE((*condition)->values.empty());
+      for (const std::string& value : (*condition)->values) {
+        INFO(value);
+        if (other->type == Type::Enum) {
+          CHECK(std::ranges::any_of(other->choices, [&](const Choice& choice) { return choice.value == value; }));
+        } else {
+          REQUIRE(other->type == Type::Bool);
+          CHECK((value == "true" || value == "false"));
+        }
+      }
+    }
+    // A row disabled by a condition must say why (SET-11).
+    if (entry.enabled_when) {
+      INFO(entry.key);
+      CHECK_FALSE(entry.enabled_when->reason.empty());
+    }
+  }
+}
+
+TEST_CASE("choices are distinct and labelled", "[schema]") {
+  for (const Setting& entry : Schema::instance().settings()) {
+    INFO(entry.key);
+    std::set<std::string> values;
+    for (const Choice& choice : entry.choices) {
+      CHECK(values.insert(choice.value).second);
+      CHECK_FALSE(choice.label.empty());
+    }
+    std::set<std::int64_t> numbers;
+    for (const IntChoice& choice : entry.int_choices) {
+      CHECK(numbers.insert(choice.value).second);
+      CHECK_FALSE(choice.label.empty());
+    }
+    if (entry.type == Type::Enum) {
+      CHECK_FALSE(entry.choices.empty());
+    }
+  }
+}
+
+TEST_CASE("tables and settings are told apart", "[schema]") {
+  const Schema& schema = Schema::instance();
+  CHECK(schema.is_table("bar"));
+  CHECK(schema.is_table("widget"));
+  CHECK(schema.is_table("widget.clock"));
+  CHECK(schema.is_table("power.battery"));
+  CHECK_FALSE(schema.is_table("bar.thickness"));
+  CHECK_FALSE(schema.is_table("ba"));
+  CHECK_FALSE(schema.is_table("nonsense"));
+
+  CHECK(schema.find("bar.thickness") != nullptr);
+  CHECK(schema.find("bar") == nullptr);
+  CHECK(schema.find("bar.thicknes") == nullptr);
+  CHECK(schema.index_of("bar.thickness").has_value());
+}
+
+// ---- Appendix A ---------------------------------------------------------------------------------
+
+TEST_CASE("the defaults are those of Appendix A", "[schema]") {
+  const Snapshot defaults;
+
+  CHECK(defaults.get_string("appearance.font_family").empty());
+  CHECK(defaults.get_int("appearance.system_font_size") == 0);
+
+  CHECK(defaults.get_int("bar.thickness") == 34);
+  CHECK(defaults.get_string("bar.position") == "top");
+  CHECK(defaults.get_number("bar.background_opacity") == 1.0);
+  CHECK(defaults.get_string("bar.color") == "#0B0B0E");
+  CHECK(defaults.get_int("bar.font_size") == 13);
+  CHECK(defaults.get_int("bar.font_weight") == 500);
+  CHECK(defaults.get_string("bar.autohide") == "off");
+
+  CHECK(defaults.get_string("widget.launcher.display") == "icon");
+  CHECK(defaults.get_string("widget.launcher.icon").empty());
+  CHECK(defaults.get_string("widget.launcher.text") == "Apps");
+  CHECK_FALSE(defaults.get_bool("widget.launcher.bold"));
+  CHECK_FALSE(defaults.get_bool("widget.wallpaper.open_near_widget"));
+  CHECK(defaults.get_string("widget.active_window.display") == "both");
+  CHECK(defaults.get_string("widget.active_window.empty_text").empty());
+  CHECK(defaults.get_string("widget.weather.unit") == "celsius");
+
+  CHECK(defaults.get_string("widget.workspaces.type") == "fixed");
+  CHECK(defaults.get_int("widget.workspaces.count") == 6);
+  CHECK(defaults.get_bool("widget.workspaces.show_labels"));
+  CHECK_FALSE(defaults.get_bool("widget.workspaces.scroll_wrap"));
+  CHECK(defaults.get_string("widget.workspaces.style") == "minimal");
+  CHECK(defaults.get_string("widget.workspaces.focused_color") == "primary");
+  CHECK(defaults.get_string("widget.workspaces.occupied_color") == "secondary");
+  CHECK(defaults.get_string("widget.workspaces.empty_color") == "secondary");
+  CHECK(defaults.get_string("widget.workspaces.urgent_color") == "error");
+
+  CHECK(defaults.get_bool("widget.cpu.show_percentage"));
+  CHECK(defaults.get_bool("widget.ram.show_percentage"));
+  CHECK_FALSE(defaults.get_bool("widget.network.show_label"));
+  CHECK(defaults.get_bool("widget.battery.show_percentage"));
+  CHECK_FALSE(defaults.get_bool("widget.audio.show_percentage"));
+  CHECK(defaults.get_int("widget.clock.font_weight") == 0);
+
+  CHECK(defaults.get_list("widget.session.actions") == StringList{"lock", "logout", "suspend", "reboot", "shutdown"});
+  CHECK(defaults.get_list("widget.session.hidden_actions").empty());
+  CHECK(defaults.get_string("widget.session.display") == "grid");
+  CHECK(defaults.get_string("widget.session.grid_rows") == "single");
+  CHECK_FALSE(defaults.get_bool("widget.session.open_near_widget"));
+
+  CHECK(defaults.get_string("launcher.display") == "list");
+
+  CHECK(defaults.get_string("location.name").empty());
+  CHECK_FALSE(defaults.is_set("location.latitude"));
+  CHECK_FALSE(defaults.is_set("location.longitude"));
+  CHECK_FALSE(defaults.get_bool("location.custom_schedule"));
+  CHECK(defaults.get_string("location.sunset") == "20:30");
+  CHECK(defaults.get_string("location.sunrise") == "07:30");
+
+  CHECK(defaults.get_int("power.battery.screen_off_after") == 300);
+  CHECK(defaults.get_int("power.battery.suspend_after") == 900);
+  CHECK(defaults.get_int("power.plugged_in.screen_off_after") == 600);
+  CHECK(defaults.get_int("power.plugged_in.suspend_after") == 0);
+}
+
+TEST_CASE("the default bar layout is Appendix B", "[schema]") {
+  const Snapshot defaults;
+  CHECK(defaults.get_list("bar.start") == StringList{"launcher", "workspaces", "active_window"});
+  CHECK(defaults.get_list("bar.center") == StringList{"clock"});
+  CHECK(
+      defaults.get_list("bar.end")
+      == StringList{
+          "weather", "cpu", "ram", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery",
+          "notifications", "session"
+      }
+  );
+
+  // Weather, CPU and RAM start hidden; everything else is shown.
+  for (const WidgetInfo& widget : kWidgets) {
+    INFO(widget.id);
+    const bool hidden = widget.id == "weather" || widget.id == "cpu" || widget.id == "ram";
+    CHECK(defaults.get_bool("widget." + std::string{widget.id} + ".visible") == !hidden);
+  }
+}
+
+TEST_CASE("there are exactly fifteen widgets", "[schema]") {
+  // WGT-01.
+  CHECK(kWidgets.size() == 15);
+  std::set<std::string_view> ids;
+  for (const WidgetInfo& widget : kWidgets) {
+    INFO(widget.id);
+    CHECK(ids.insert(widget.id).second);
+    CHECK(find_widget(widget.id) == &widget);
+    CHECK(Schema::instance().find("widget." + std::string{widget.id} + ".visible") != nullptr);
+  }
+  CHECK(find_widget("tray") == nullptr); // A non-goal (1.3).
+}
+
+TEST_CASE("the defaults already satisfy the cross-key rules", "[schema]") {
+  Snapshot snapshot;
+  std::vector<Problem> problems;
+  normalize(snapshot, &problems);
+  CHECK(problems.empty());
+  CHECK(snapshot == Snapshot{});
+}
+
+// ---- check_value --------------------------------------------------------------------------------
+
+TEST_CASE("integers are clamped to their range", "[schema][validation]") {
+  // CFG-03, BAR-01: 24 to 64.
+  CHECK(check("bar.thickness", std::int64_t{34}).outcome == Outcome::Ok);
+  CHECK(check("bar.thickness", std::int64_t{24}).outcome == Outcome::Ok);
+  CHECK(check("bar.thickness", std::int64_t{64}).outcome == Outcome::Ok);
+
+  const Checked high = check("bar.thickness", std::int64_t{100});
+  CHECK(high.outcome == Outcome::Adjusted);
+  CHECK(high.value == Value{std::int64_t{64}});
+  CHECK(high.message == "100 is above the maximum 64; using 64");
+
+  const Checked low = check("bar.thickness", std::int64_t{-5});
+  CHECK(low.outcome == Outcome::Adjusted);
+  CHECK(low.value == Value{std::int64_t{24}});
+  CHECK(low.message == "-5 is below the minimum 24; using 24");
+}
+
+TEST_CASE("zero means 'leave as it is' for the system font size", "[schema][validation]") {
+  // APP-02: 8 to 20 pt, or 0.
+  CHECK(check("appearance.system_font_size", std::int64_t{0}).outcome == Outcome::Ok);
+  CHECK(check("appearance.system_font_size", std::int64_t{11}).outcome == Outcome::Ok);
+  CHECK(check("appearance.system_font_size", std::int64_t{3}).value == Value{std::int64_t{8}});
+  CHECK(check("appearance.system_font_size", std::int64_t{40}).value == Value{std::int64_t{20}});
+}
+
+TEST_CASE("an integer restricted to a list takes only those values", "[schema][validation]") {
+  // BAR-06.
+  for (const std::int64_t weight : {400, 500, 600, 700}) {
+    CHECK(check("bar.font_weight", weight).outcome == Outcome::Ok);
+  }
+  const Checked odd = check("bar.font_weight", std::int64_t{450});
+  CHECK(odd.outcome == Outcome::Rejected);
+  CHECK(odd.value == Value{std::int64_t{500}});
+  CHECK(odd.message == "450 is not one of 400, 500, 600, 700; using the default 500");
+
+  // CLK-02 adds 0 for "inherit from bar".
+  CHECK(check("widget.clock.font_weight", std::int64_t{0}).outcome == Outcome::Ok);
+  CHECK(check("bar.font_weight", std::int64_t{0}).outcome == Outcome::Rejected);
+
+  // PWR-01: the timeout list, in seconds.
+  CHECK(check("power.battery.screen_off_after", std::int64_t{0}).outcome == Outcome::Ok);
+  CHECK(check("power.battery.screen_off_after", std::int64_t{7200}).outcome == Outcome::Ok);
+  CHECK(check("power.battery.screen_off_after", std::int64_t{240}).outcome == Outcome::Rejected);
+}
+
+TEST_CASE("numbers are clamped and accept whole numbers", "[schema][validation]") {
+  // BAR-03.
+  CHECK(check("bar.background_opacity", 0.5).outcome == Outcome::Ok);
+  CHECK(check("bar.background_opacity", std::int64_t{1}).value == Value{1.0});
+  CHECK(check("bar.background_opacity", std::int64_t{0}).value == Value{0.0});
+
+  const Checked high = check("bar.background_opacity", 1.5);
+  CHECK(high.outcome == Outcome::Adjusted);
+  CHECK(high.value == Value{1.0});
+  CHECK(high.message == "1.5 is above the maximum 1; using 1");
+
+  CHECK(check("bar.background_opacity", -0.25).value == Value{0.0});
+  CHECK(check("bar.background_opacity", std::nan("")).outcome == Outcome::Rejected);
+}
+
+TEST_CASE("a wrong type falls back to the default and says so", "[schema][validation]") {
+  const Checked text_for_number = check("bar.thickness", std::string{"tall"});
+  CHECK(text_for_number.outcome == Outcome::Rejected);
+  CHECK(text_for_number.value == Value{std::int64_t{34}});
+  CHECK(text_for_number.message == "expected an integer, got a string; using the default 34");
+
+  CHECK(check("bar.thickness", 34.0).outcome == Outcome::Rejected); // A fraction is not a pixel count.
+  CHECK(check("widget.launcher.bold", std::string{"yes"}).outcome == Outcome::Rejected);
+  CHECK(check("widget.launcher.bold", std::int64_t{1}).outcome == Outcome::Rejected);
+  CHECK(check("widget.launcher.text", true).outcome == Outcome::Rejected);
+  CHECK(check("bar.start", std::string{"launcher"}).outcome == Outcome::Rejected);
+  CHECK(check("bar.position", StringList{"top"}).outcome == Outcome::Rejected);
+}
+
+TEST_CASE("choices take only their listed values", "[schema][validation]") {
+  // BAR-02.
+  for (const char* position : {"top", "bottom", "left", "right"}) {
+    CHECK(check("bar.position", std::string{position}).outcome == Outcome::Ok);
+  }
+  const Checked wrong = check("bar.position", std::string{"middle"});
+  CHECK(wrong.outcome == Outcome::Rejected);
+  CHECK(wrong.value == Value{std::string{"top"}});
+  CHECK(
+      wrong.message == "\"middle\" is not one of \"top\", \"bottom\", \"left\", \"right\"; using the default \"top\""
+  );
+
+  CHECK(check("bar.position", std::string{"Top"}).outcome == Outcome::Rejected); // Values are lower case.
+
+  // WS-15: roles and GNOME accents, nothing else.
+  CHECK(check("widget.workspaces.focused_color", std::string{"tertiary"}).outcome == Outcome::Ok);
+  CHECK(check("widget.workspaces.focused_color", std::string{"gnome:purple"}).outcome == Outcome::Ok);
+  CHECK(check("widget.workspaces.focused_color", std::string{"on_primary"}).outcome == Outcome::Rejected);
+  CHECK(check("widget.workspaces.focused_color", std::string{"#ff0000"}).outcome == Outcome::Rejected);
+}
+
+TEST_CASE("colours and times are checked for form", "[schema][validation]") {
+  CHECK(check("bar.color", std::string{"#1A1B26"}).outcome == Outcome::Ok);
+  CHECK(check("bar.color", std::string{"#abc"}).outcome == Outcome::Ok);
+  CHECK(check("bar.color", std::string{"black"}).outcome == Outcome::Rejected);
+  CHECK(check("bar.color", std::string{"#1A1B2680"}).outcome == Outcome::Rejected);
+  CHECK(check("bar.color", std::string{"black"}).value == Value{std::string{"#0B0B0E"}});
+
+  for (const char* time : {"00:00", "07:30", "20:30", "23:59"}) {
+    INFO(time);
+    CHECK(check("location.sunset", std::string{time}).outcome == Outcome::Ok);
+  }
+  for (const char* time : {"24:00", "12:60", "7:30", "07:3", "0730", "07:30:00", "noon", ""}) {
+    INFO(time);
+    CHECK(check("location.sunset", std::string{time}).outcome == Outcome::Rejected);
+  }
+}
+
+TEST_CASE("lists drop what does not belong and keep the rest", "[schema][validation]") {
+  const Checked cleaned = check("bar.start", StringList{"launcher", "tray", "clock", "launcher"});
+  CHECK(cleaned.outcome == Outcome::Adjusted);
+  CHECK(cleaned.value == Value{StringList{"launcher", "clock"}});
+  CHECK(cleaned.message.find("\"tray\" is not a valid entry") != std::string::npos);
+  CHECK(cleaned.message.find("\"launcher\" is listed twice") != std::string::npos);
+
+  CHECK(check("bar.center", StringList{}).outcome == Outcome::Ok); // A lane may be empty.
+  CHECK(check("widget.session.hidden_actions", StringList{"suspend"}).outcome == Outcome::Ok);
+  CHECK(check("widget.session.hidden_actions", StringList{"hibernate"}).outcome == Outcome::Adjusted);
+}
+
+TEST_CASE("only optional settings may be unset", "[schema][validation]") {
+  CHECK(check("location.latitude", std::monostate{}).outcome == Outcome::Ok);
+  CHECK(check("location.latitude", 27.7).outcome == Outcome::Ok);
+  CHECK(check("location.latitude", 120.0).value == Value{90.0});
+  CHECK(check("location.longitude", -200.0).value == Value{-180.0});
+  CHECK(check("bar.thickness", std::monostate{}).outcome == Outcome::Rejected);
+
+  // An unusable value for an optional setting leaves it unset rather than inventing one.
+  const Checked wrong = check("location.latitude", std::string{"north"});
+  CHECK(wrong.outcome == Outcome::Rejected);
+  CHECK(std::holds_alternative<std::monostate>(wrong.value));
+  CHECK(wrong.message == "expected a number, got a string; leaving it unset");
+}
+
+// ---- Presentation -------------------------------------------------------------------------------
+
+TEST_CASE("values print as TOML", "[schema]") {
+  CHECK(to_toml_literal(Value{true}) == "true");
+  CHECK(to_toml_literal(Value{false}) == "false");
+  CHECK(to_toml_literal(Value{std::int64_t{34}}) == "34");
+  CHECK(to_toml_literal(Value{1.0}) == "1.0");
+  CHECK(to_toml_literal(Value{0.25}) == "0.25");
+  CHECK(to_toml_literal(Value{std::string{"top"}}) == "\"top\"");
+  CHECK(to_toml_literal(Value{std::string{"say \"hi\" \\ bye"}}) == "\"say \\\"hi\\\" \\\\ bye\"");
+  CHECK(to_toml_literal(Value{StringList{"a", "b"}}) == "[\"a\", \"b\"]");
+  CHECK(to_toml_literal(Value{StringList{}}) == "[]");
+  CHECK(to_toml_literal(Value{std::monostate{}}).empty());
+}
+
+TEST_CASE("settings know where they live in the Settings app", "[schema]") {
+  // SET-22: search results show the location; SET-34: widget settings are sub-pages.
+  CHECK(setting("bar.thickness").location() == "Bar");
+  CHECK(setting("appearance.font_family").location() == "Appearance");
+  CHECK(setting("widget.workspaces.count").location() == "Bar › Widgets › Workspaces");
+  CHECK(setting("power.battery.suspend_after").location() == "Power");
+  CHECK(setting("location.sunset").location() == "Night Light");
+  CHECK(setting("launcher.display").location() == "Launcher");
+
+  // The nine pages of SET-03, in order.
+  CHECK(kPages.size() == 9);
+  CHECK(page_title(kPages[0]) == "Appearance");
+  CHECK(page_title(kPages[1]) == "Bar");
+  CHECK(page_title(kPages[4]) == "Lock Screen");
+  CHECK(page_title(kPages[8]) == "Night Light");
+}
+
+TEST_CASE("conditions are evaluated against a snapshot", "[schema]") {
+  Snapshot snapshot;
+
+  // WS-02: the count is shown only for the fixed type.
+  const Condition& count_visible = *setting("widget.workspaces.count").visible_when;
+  CHECK(snapshot.holds(count_visible));
+  snapshot.set("widget.workspaces.type", std::string{"dynamic"});
+  CHECK_FALSE(snapshot.holds(count_visible));
+
+  // WS-13: Minimal forces labels on, so the switch is disabled in that style (the default).
+  const Condition& labels_enabled = *setting("widget.workspaces.show_labels").enabled_when;
+  CHECK_FALSE(snapshot.holds(labels_enabled));
+  snapshot.set("widget.workspaces.style", std::string{"pills"});
+  CHECK(snapshot.holds(labels_enabled));
+
+  // NET-02: no label on a vertical bar.
+  const Condition& label_enabled = *setting("widget.network.show_label").enabled_when;
+  CHECK(snapshot.holds(label_enabled));
+  snapshot.set("bar.position", std::string{"left"});
+  CHECK_FALSE(snapshot.holds(label_enabled));
+
+  // NL-06: the times are shown only for a custom schedule. The condition is on a boolean.
+  const Condition& times_visible = *setting("location.sunset").visible_when;
+  CHECK_FALSE(snapshot.holds(times_visible));
+  snapshot.set("location.custom_schedule", true);
+  CHECK(snapshot.holds(times_visible));
+}
+
+TEST_CASE("the generated reference covers every setting", "[schema][docs]") {
+  // CFG-02: docs/CONFIG.md is generated from the schema.
+  const std::string reference = generate_reference();
+  for (const Setting& entry : Schema::instance().settings()) {
+    INFO(entry.key);
+    CHECK(reference.find("`" + entry.key + "`") != std::string::npos);
+  }
+  CHECK(reference.find("## Bar") != std::string::npos);
+  CHECK(reference.find("## Power") != std::string::npos);
+  // Pages without settings yet are left out rather than shown empty.
+  CHECK(reference.find("## Wallpaper") == std::string::npos);
+}
+
+TEST_CASE("the generated default config loads back as the defaults", "[schema][docs]") {
+  const LoadResult result = load_text(generate_default_config());
+  CHECK(result.parsed);
+  CHECK(result.problems.empty());
+  CHECK(result.snapshot == Snapshot{});
+}
