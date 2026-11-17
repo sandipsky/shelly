@@ -10,8 +10,8 @@
 
 namespace shelly::ui::bar {
 
-  WidgetHost::WidgetHost(std::unique_ptr<BarWidget> widget, config::Store& config)
-      : Gtk::Box(Gtk::Orientation::HORIZONTAL, 0), widget_(std::move(widget)), config_(config),
+  WidgetHost::WidgetHost(std::unique_ptr<BarWidget> widget, config::Store& config, ui::PanelManager& panels)
+      : Gtk::Box(Gtk::Orientation::HORIZONTAL, 0), widget_(std::move(widget)), config_(config), panels_(panels),
         visible_key_(std::format("widget.{}.visible", widget_->id())) {
     add_css_class("shelly-bar-widget");
     add_css_class(std::format("shelly-bar-widget-{}", widget_->id()));
@@ -73,6 +73,7 @@ namespace shelly::ui::bar {
 
     connections_.push_back(widget_->signal_changed().connect([this] { refresh(); }));
     connections_.push_back(config_.connect(visible_key_, [this] { refresh(); }));
+    connections_.push_back(panels_.signal_changed().connect([this] { refresh(); }));
     refresh();
   }
 
@@ -86,7 +87,8 @@ namespace shelly::ui::bar {
     // WGT-01: shown or hidden by its flag. WGT-03: no space while there is nothing to show.
     set_visible(config_.snapshot().get_bool(visible_key_) && widget_->available());
 
-    if (widget_->tooltip().empty()) {
+    // Bar tooltips stay away while a popup is open (D74): they would cover it.
+    if (widget_->tooltip().empty() || panels_.is_open()) {
       clear_tooltip(*this);
     } else {
       set_tooltip(*this, widget_->tooltip());

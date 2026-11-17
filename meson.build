@@ -58,6 +58,12 @@ wayland_scanner = find_program('wayland-scanner', native: true)
 # JSON for the Hyprland and niri IPC, as in the reference (docs/DECISIONS.md, D59).
 json_dep = dependency('nlohmann_json', version: '>= 3.9', include_type: 'system')
 threads_dep = dependency('threads')
+# Audio (AUD-04): WirePlumber's client library and its mixer-api and default-nodes-api
+# modules, as in the reference (docs/DECISIONS.md, D127). It brings libpipewire with it.
+wireplumber_dep = dependency('wireplumber-0.5', include_type: 'system')
+# Weather and the place search (WX-01, WX-03): HTTP on the main loop (D2). HTTPS needs
+# glib-networking at run time.
+soup_dep = dependency('libsoup-3.0', include_type: 'system')
 
 # ---- Owner-supplied assets ------------------------------------------------------------
 #

@@ -11,6 +11,8 @@ Two companion documents sit beside it; the requirements win where they disagree:
 
 ## Status
 
+**M3 (Status widgets) is built; its exit criterion is verified against fake daemons only.** The panel manager (one panel at a time, near-widget placement, click shield, Escape), the CPU, RAM, Network (Wi-Fi panel, secret agent), Audio (Output and Input popup), Battery (battery, brightness, power profile, refresh rate, health), Bluetooth (panel, pairing agent) and Weather widgets, their services, the location search in Settings and the widget editor's availability hints. Checked in a headless sway against python-dbusmock's UPower, NetworkManager, BlueZ and power-profiles-daemon, a real PipeWire with null devices and the real Open-Meteo; not on real hardware, real daemons or the three target compositors (V6). The M3 decisions are D122 to D143; the owner's questions Q18 to Q30. Unit tests and the running shell are clean under ASan and UBSan.
+
 **M2 (Settings app) is built.** The window with its sidebar, search, the Appearance page (font family and size, applied to GSettings by the shell), the Bar page with the widget editor, and the sub-pages of Workspaces, Active window and Clock. Every built setting is editable live and searchable; this was checked in a headless sway with the shell running, not on the three target compositors. The tree builds clean and 165 test cases pass, also under ASan and UBSan, and the Settings app ran clean under ASan. The M2 decisions are D86 to D112 in `docs/DECISIONS.md`. The owner answered every open question of M1 and M2 on 2026-11-17 (D113 to D121); what is still unverified is in `docs/OPEN_QUESTIONS.md` (V1 to V5).
 
 Settings shows a setting only once its feature is built: each schema entry names its milestone, and `kBuiltMilestone` in `src/core/config/schema.hpp` says how far the build is. **Raise it when a milestone is finished**, and give a new setting's prefix its milestone in `milestone_of()` (`schema.cpp`).
@@ -19,7 +21,7 @@ Settings shows a setting only once its feature is built: each schema entry names
 
 M0 (Foundations) is complete and the owner agreed `docs/design/DESIGN.md` (D38).
 
-Not yet: the other twelve widgets (M3 to M6), panels and the panel manager (M3), auto-hide On and Smart (M9).
+Not yet: Launcher, Session, Clipboard and the calendar (M4), Notifications and the OSD (M5), Wallpaper (M6), auto-hide On and Smart (M9). The OSD on volume and brightness scroll waits for M5; the services already announce the changes.
 
 Read `docs/DECISIONS.md` before changing how something already built works, `docs/parity/REFERENCE.md` before reading the reference, and the feature's `docs/parity/<feature>.md` before touching a `[REF]` feature.
 
@@ -50,6 +52,8 @@ shelly msg <launcher|clipboard|session|wallpaper> toggle
 shelly msg lock
 shelly msg settings
 ```
+
+M3 needs, beyond M2: `libwireplumber-0.5-dev` (PipeWire), `libsoup-3.0-dev` and glib-networking at run time (weather). For manual tests without hardware, python3-dbusmock fakes UPower, NetworkManager, BlueZ and power-profiles-daemon on a private system bus (`docs/TESTING.md`, M3).
 
 Running from the build tree (`BLD-02`): the executables are `build/src/shelly`, `build/src/shelly-settings` and the dev-only `build/src/shelly-gallery`. They find their CSS, font and icon through `SHELLY_DATA_DIR`, which `meson devenv` sets to `build/data`:
 
@@ -97,7 +101,8 @@ core/        config, tokens, glyphs, utilities (no GTK widgets, unit-testable)
 - Every setting is declared once in the schema table in `src/core/config/schema.cpp`. Validation, Settings search, reset-to-default and `docs/CONFIG.md` are generated from it (`CFG-02`). Every setting applies live (`CFG-06`): read values from `config::Store::snapshot()` and subscribe with `Store::connect(key, …)`; change them with `Store::set()`.
 - All colours, sizes, radii and durations come from the tokens in `data/css/tokens.css`, mirrored in `core/` as `shelly::tokens`. No hard-coded values (`DS-10`): `components.css` has no literal colour, size or duration. Shared components are built once in `ui/components/` and reused, including in Settings (`DS-20`).
 - The compositor is reached only through `compositor::Backend` (`src/compositor/backend.hpp`). Each backend's protocol logic is a pure model (`*_model.cpp`, unit-tested from text) driven by a thin asynchronous driver (`*_backend.cpp`); `compositor/ipc/unix_socket.*` does the socket I/O on the main loop.
-- Bar widgets subclass `ui::bar::BarWidget` and are built in `ui/bar/widget_factory.cpp`; `WidgetHost` applies visibility, hover, tooltip and gestures for all of them.
+- Bar widgets subclass `ui::bar::BarWidget` and are built in `ui/bar/widget_factory.cpp`; `WidgetHost` applies visibility, hover, tooltip and gestures for all of them. A widget opens its popup with `BarWidget::toggle_panel()`; `ui::PanelManager` (`ui/panels/`) owns every panel's lifetime and placement (`DS-42`).
+- Services that talk to system daemons use `services/dbus.hpp`: `dbus::Proxy` and `dbus::ObjectManager` cache properties and follow the name owner (`ARCH-13`); calls are asynchronous and dropped once their owner is destroyed. A service that polls or reads files does it only while a widget watches (`NFR-02`) and on a `SerialWorker` (`NFR-01`).
 - Settings pages are generated from the schema (`settings/settings_page.cpp`): a setting's `control` picks its row (`settings/setting_row.cpp`); `Control::Custom` settings live in a bespoke editor (the widget editor). A new feature's settings appear once its milestone is built; give them a `group` and, for a widget, the widget's name as `subpage`.
 - Custom `Gtk::Widget` containers must unparent their children when GTK disposes them (connect `signal_destroy`), not only in the C++ destructor: GTK finalizes a managed widget before gtkmm runs it (D110).
 - Glyphs are named in code as `glyphs::glyph("name")`, which is checked at compile time against the font (`DS-31`). Outline names only; a `-filled` name does not compile (`DS-32`).

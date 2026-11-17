@@ -1,5 +1,7 @@
 #pragma once
 
+#include "compositor/output_management.hpp"
+
 #include <memory>
 #include <optional>
 #include <sigc++/signal.h>
@@ -51,8 +53,8 @@ namespace shelly::compositor {
     bool maximize = false;      // toggle_maximize() maximizes; otherwise it falls back to fullscreen (AW-06).
     bool close = false;         // close_active_window() works.
 
-    // Declared for ARCH-11; implemented with their consumers in later milestones.
-    bool output_modes = false; // Output list with modes, and setting a refresh rate (BAT-03, M3).
+    // Declared for ARCH-11; implemented with their consumers in later milestones. The
+    // output list with its modes is the same for every backend: see Backend::outputs().
     bool output_power = false; // Screens on and off (PWR-11, M8).
     bool log_out = false;      // Ending the session (SES-06, M4).
     bool overview = false;     // Overview state (BAR-15, M9).
@@ -95,6 +97,16 @@ namespace shelly::compositor {
 
     virtual void close_active_window() = 0;
 
+    // ARCH-11: the outputs with their modes, and switching one to another of its modes
+    // (BAT-03 row 4). The same for every backend, through wlr-output-management (D129):
+    // empty when the compositor does not offer it.
+    [[nodiscard]] const std::vector<Output>& outputs() const;
+    // A temporary change, never written to the compositor's configuration (BAT-03).
+    void set_output_mode(const std::string& output, std::size_t mode);
+    [[nodiscard]] sigc::signal<void()>& signal_outputs_changed() { return signal_outputs_changed_; }
+    // For create_backend().
+    void attach_output_management(std::unique_ptr<OutputManagement> outputs);
+
     [[nodiscard]] sigc::signal<void()>& signal_workspaces_changed() { return signal_workspaces_changed_; }
     [[nodiscard]] sigc::signal<void()>& signal_active_window_changed() { return signal_active_window_changed_; }
     // connected() or capabilities() changed.
@@ -106,6 +118,10 @@ namespace shelly::compositor {
     sigc::signal<void()> signal_workspaces_changed_;
     sigc::signal<void()> signal_active_window_changed_;
     sigc::signal<void()> signal_availability_changed_;
+
+  private:
+    std::unique_ptr<OutputManagement> outputs_;
+    sigc::signal<void()> signal_outputs_changed_;
   };
 
   // Which backend the environment calls for (ARCH-12).

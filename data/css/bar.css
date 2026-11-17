@@ -221,3 +221,17 @@ window.shelly-bar {
   outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
   outline-offset: var(--shelly-focus-ring-offset);
 }
+
+/* ---- Audio (AUD-01 to AUD-04) -------------------------------------------------- */
+
+/* Muted: glyph and percentage in the error colour, the reference's mute colour. */
+.shelly-bar-widget-pill.shelly-audio.muted {
+  color: var(--shelly-error);
+}
+
+/* ---- Battery (BAT-01 to BAT-05) ------------------------------------------------ */
+
+/* BAT-04: at or under the low threshold, off mains, glyph and percentage warn. */
+.shelly-bar-widget-pill.shelly-battery.low {
+  color: var(--shelly-error);
+}

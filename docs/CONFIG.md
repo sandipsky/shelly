@@ -89,9 +89,9 @@ implementation are added as those features land.
 |---|---|---|---|---|---|---|
 | `widget.weather.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the Weather widget is shown on the bar. | `WGT-01` |
 | `widget.weather.unit` | Weather › Temperature unit | choice | `"celsius"` | `"celsius"`, `"fahrenheit"` | Unit for the temperature on the bar and in the tooltip. | `WX-02` |
-| `location.name` | Weather › Location | string | `""` | Any text | Place used for weather and for sunrise and sunset. Chosen with the location search. | `WX-01` |
-| `location.latitude` | Weather › Latitude | number | Not set | -90.0 to 90.0 | Latitude of the chosen place in degrees. Written by the location search. | `WX-04` |
-| `location.longitude` | Weather › Longitude | number | Not set | -180.0 to 180.0 | Longitude of the chosen place in degrees. Written by the location search. | `WX-04` |
+| `location.name` | Location › Location | string | `""` | Any text | Place used for weather and for sunrise and sunset. Chosen with the location search. | `WX-01` |
+| `location.latitude` | Location › Latitude | number | Not set | -90.0 to 90.0 | Latitude of the chosen place in degrees. Written by the location search. | `WX-04` |
+| `location.longitude` | Location › Longitude | number | Not set | -180.0 to 180.0 | Longitude of the chosen place in degrees. Written by the location search. | `WX-04` |
 
 ### Bar › Widgets › CPU
 
@@ -132,6 +132,9 @@ implementation are added as those features land.
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.bluetooth.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Bluetooth widget is shown on the bar. | `WGT-01` |
+| `widget.bluetooth.show_label` | Display › Show label | boolean | `false` | `true`, `false` | Show the name of the connected device next to the glyph. Editable only when `bar.position` is `top` or `bottom`. | `BTW-01` |
+| `widget.bluetooth.connect_when_enabled` | General › Connect devices when Bluetooth turns on | boolean | `false` | `true`, `false` | Connect paired, trusted devices when Bluetooth turns on, at start-up, and after resume. | `BTW-01` |
+| `widget.bluetooth.connection_notifications` | General › Device connection notifications | boolean | `false` | `true`, `false` | Show a notification when a device connects or disconnects on its own, or when a connection you start fails. | `BTW-01` |
 
 ### Bar › Widgets › Audio
 
@@ -266,6 +269,9 @@ show_label = false
 
 [widget.bluetooth]
 visible = true
+show_label = false
+connect_when_enabled = false
+connection_notifications = false
 
 [widget.audio]
 visible = true

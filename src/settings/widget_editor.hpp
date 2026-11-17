@@ -48,12 +48,14 @@ namespace shelly::settings {
       Gtk::Widget* body; // Glyph and name: dimmed while the widget is hidden.
       ui::IconButton* gear;
       ui::IconButton* eye;
+      Gtk::Label* hint; // WGT-03: why the widget shows nothing here; null for unbuilt widgets.
     };
 
     void rebuild();
     void rebuild_if_changed();
     Gtk::Widget& make_row(const config::WidgetInfo& widget);
     void refresh_visibility(const config::WidgetInfo& widget);
+    void refresh_hints();
     void schedule_commit();
     void commit();
     void move_to_neighbor(std::size_t lane, const std::string& id, int direction);

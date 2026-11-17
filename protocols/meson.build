@@ -10,6 +10,7 @@ wayland_protocols_dir = wayland_protocols_dep.get_variable('pkgdatadir')
 protocol_xmls = {
   'ext-workspace-v1': wayland_protocols_dir / 'staging' / 'ext-workspace' / 'ext-workspace-v1.xml',
   'wlr-foreign-toplevel-management-unstable-v1': meson.current_source_dir() / 'wlr-foreign-toplevel-management-unstable-v1.xml',
+  'wlr-output-management-unstable-v1': meson.current_source_dir() / 'wlr-output-management-unstable-v1.xml',
 }
 
 protocol_headers = []

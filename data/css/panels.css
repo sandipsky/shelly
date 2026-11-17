@@ -1,0 +1,89 @@
+/*
+ * Popups and panels (DS-42) and what they contain. Only what is specific to these
+ * surfaces; tokens only (DS-10). The panel body itself is the shared Panel component
+ * (components.css).
+ */
+
+/* The panel's layer surface is larger than the panel by the room its shadow needs, and
+   that room is transparent. */
+window.shelly-panel-surface {
+  background-color: transparent;
+}
+
+/* The click shield (D8) looks transparent, but a surface that draws nothing at all gets
+   no pointer input: it carries a fill too faint to see (D122). Behind a centred panel it
+   is the scrim. */
+window.shelly-panel-shield {
+  background-color: var(--shelly-shield-fill);
+}
+
+window.shelly-panel-shield.scrim {
+  background-color: var(--shelly-scrim);
+}
+
+/* DS-05: popups fade in and slide 8 px away from the side they open from; closing runs
+   the same way back. With GTK's animations off this is instant. */
+.shelly-panel-surface .shelly-panel-frame > * {
+  transition: opacity var(--shelly-motion-popup) var(--shelly-motion-ease),
+              transform var(--shelly-motion-popup) var(--shelly-motion-ease);
+}
+
+.shelly-panel-surface.concealed .shelly-panel-frame > * {
+  opacity: 0;
+}
+
+.shelly-panel-surface.concealed.from-top .shelly-panel-frame > * {
+  transform: translateY(calc(-1 * var(--shelly-motion-popup-slide)));
+}
+
+.shelly-panel-surface.concealed.from-bottom .shelly-panel-frame > * {
+  transform: translateY(var(--shelly-motion-popup-slide));
+}
+
+.shelly-panel-surface.concealed.from-left .shelly-panel-frame > * {
+  transform: translateX(calc(-1 * var(--shelly-motion-popup-slide)));
+}
+
+.shelly-panel-surface.concealed.from-right .shelly-panel-frame > * {
+  transform: translateX(var(--shelly-motion-popup-slide));
+}
+
+/* Popups near a widget share one width (DESIGN.md: 320 to 360). */
+.shelly-popup {
+  min-width: var(--shelly-popup-width);
+}
+
+/* ---- Audio popup (AUD-03) ------------------------------------------------------ */
+
+.shelly-audio-popup .shelly-panel-content {
+  border-spacing: var(--shelly-space-4);
+}
+
+/* A mute button whose device is muted shows it in the error colour. */
+.shelly-icon-button.muted,
+.shelly-icon-button.muted:hover {
+  color: var(--shelly-error);
+}
+
+/* ---- Battery popup (BAT-03) ---------------------------------------------------- */
+
+/* The level bar turns to the error colour when the battery runs low while discharging. */
+progressbar.shelly-progress.low > trough > progress {
+  background-color: var(--shelly-error);
+}
+
+.shelly-battery-popup .shelly-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---- Wi-Fi panel (NET-03) ------------------------------------------------------ */
+
+.shelly-wifi-header {
+  padding: var(--shelly-space-2) var(--shelly-space-3);
+}
+
+.shelly-wifi-panel .shelly-card .shelly-scroll-area,
+.shelly-wifi-empty {
+  padding: var(--shelly-space-2) var(--shelly-space-3);
+}

@@ -38,6 +38,7 @@
 
   --shelly-shadow: #000000;
   --shelly-scrim: rgba(0, 0, 0, 0.5);
+  --shelly-shield-fill: rgba(0, 0, 0, 0.004); /* invisible, but enough to take clicks (D122) */
 
   /* GNOME accents (Appendix C), offered in the workspace colour dropdowns (WS-15). */
   --shelly-gnome-blue: #3584E4;
@@ -130,6 +131,10 @@
   /* ---- Active window (docs/parity/active-window.md). ---- */
   --shelly-active-window-min-width: 80px;    /* the reference's min_length, on horizontal bars */
 
+  /* ---- Popups and panels (DS-42, docs/design/DESIGN.md). ---- */
+  --shelly-popup-width: 336px;            /* popups near a widget: 320 to 360 */
+  --shelly-popup-list-max-height: 360px;  /* a list in a popup scrolls beyond this */
+
   /* ---- Motion. One ease-out curve for everything. ---- */
   --shelly-motion-hover: 120ms;   /* hover and press */
   --shelly-motion-popup: 180ms;   /* popup open and close */
@@ -137,6 +142,7 @@
   --shelly-motion-page: 240ms;    /* page transitions */
   --shelly-motion-highlight: 1600ms; /* how long a row found by search stays highlighted (SET-23) */
   --shelly-motion-popup-slide: 8px;
+  --shelly-motion-spinner: 1000ms; /* one turn of the spinner glyph */
   --shelly-motion-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* ---- Elevation: the one shadow, for floating surfaces only. ---- */

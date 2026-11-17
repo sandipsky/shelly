@@ -1,0 +1,337 @@
+// The audio service: ported from the reference's src/pipewire/pipewire_service.cpp and
+// src/pipewire/wireplumber_mixer.cpp. Copyright (c) 2026 noctalia-dev, MIT licence
+// (THIRD_PARTY_NOTICES.md). Reduced to WirePlumber's client library (D127).
+
+#include "services/audio_service.hpp"
+
+#include "core/audio.hpp"
+#include "core/log.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <glibmm/main.h>
+#include <wp/wp.h>
+
+namespace shelly::services {
+
+  namespace {
+
+    constexpr log::Domain kLog{"audio"};
+
+    constexpr unsigned int kReconnectInitialMs = 250;
+    constexpr unsigned int kReconnectMaxMs = 5000;
+    constexpr guint kInvalidId = 0xffffffffU; // SPA_ID_INVALID
+    constexpr int kScaleCubic = 1;            // wp_mixer_api_volume_scale: SCALE_CUBIC
+    // A level change smaller than this is not worth a write (the reference's epsilon).
+    constexpr double kLevelEpsilon = 0.0001;
+
+    void init_wireplumber() {
+      static const bool done = [] {
+        wp_init(static_cast<WpInitFlags>(WP_INIT_PIPEWIRE | WP_INIT_SPA_TYPES));
+        return true;
+      }();
+      (void)done;
+    }
+
+    std::string property_of(WpPipewireObject* object, const char* key) {
+      const gchar* value = wp_pipewire_object_get_property(object, key);
+      return value != nullptr ? value : "";
+    }
+
+    void emit_mixer_write(WpPlugin* mixer, guint id, const char* key, GVariant* value) {
+      GVariantBuilder builder;
+      g_variant_builder_init(&builder, G_VARIANT_TYPE_VARDICT);
+      g_variant_builder_add(&builder, "{sv}", key, value);
+      GVariant* variant = g_variant_ref_sink(g_variant_builder_end(&builder));
+      gboolean ok = FALSE;
+      g_signal_emit_by_name(mixer, "set-volume", id, variant, &ok);
+      g_variant_unref(variant);
+      if (ok == FALSE) {
+        kLog.debug("mixer-api refused to set {} on node {}", key, id);
+      }
+    }
+
+  } // namespace
+
+  // What an asynchronous WirePlumber completion needs to find its way back, or to notice
+  // that the service, or the connection it was started on, is gone.
+  struct AudioService::Pending {
+    AudioService* self;
+    std::weak_ptr<bool> alive;
+    unsigned int generation;
+    bool mixer; // Which module: mixer-api or default-nodes-api.
+  };
+
+  AudioService::AudioService() : reconnect_delay_ms_(kReconnectInitialMs), alive_(std::make_shared<bool>(true)) {
+    init_wireplumber();
+    connect();
+  }
+
+  AudioService::~AudioService() {
+    reconnect_.disconnect();
+    alive_.reset();
+    disconnect(false);
+  }
+
+  void AudioService::connect() {
+    // module.rt off, as in the reference: a realtime portal that reports a limit of 0
+    // would otherwise get the shell killed (docs/parity/audio.md, "Objects and keys").
+    core_ =
+        wp_core_new(nullptr, nullptr, wp_properties_new("module.rt", "false", "application.name", "Shelly", nullptr));
+    if (core_ == nullptr) {
+      schedule_reconnect();
+      return;
+    }
+    const auto on_disconnected = +[](WpCore*, gpointer data) {
+      auto* self = static_cast<AudioService*>(data);
+      // Not from inside the core's own signal: tear down on the next turn of the loop.
+      std::weak_ptr<bool> alive = self->alive_;
+      const unsigned int generation = self->generation_;
+      Glib::signal_idle().connect_once([self, alive, generation] {
+        if (!alive.expired() && self->generation_ == generation) {
+          kLog.info("PipeWire went away; reconnecting");
+          self->disconnect(true);
+        }
+      });
+    };
+    handlers_.emplace_back(core_, g_signal_connect(core_, "disconnected", G_CALLBACK(on_disconnected), this));
+
+    if (wp_core_connect(core_) == FALSE) {
+      kLog.debug("PipeWire is not running; trying again in {} ms", reconnect_delay_ms_);
+      disconnect(true);
+      return;
+    }
+    reconnect_delay_ms_ = kReconnectInitialMs;
+
+    // The nodes, for their names. FEATURES_MINIMAL includes the info with node.description.
+    nodes_ = wp_object_manager_new();
+    wp_object_manager_add_interest(nodes_, WP_TYPE_NODE, nullptr);
+    wp_object_manager_request_object_features(nodes_, WP_TYPE_NODE, WP_PIPEWIRE_OBJECT_FEATURES_MINIMAL);
+    const auto on_nodes =
+        +[](WpObjectManager*, gpointer, gpointer data) { static_cast<AudioService*>(data)->refresh(); };
+    handlers_.emplace_back(nodes_, g_signal_connect(nodes_, "object-added", G_CALLBACK(on_nodes), this));
+    handlers_.emplace_back(nodes_, g_signal_connect(nodes_, "object-removed", G_CALLBACK(on_nodes), this));
+    wp_core_install_object_manager(core_, nodes_);
+
+    const auto on_loaded = +[](GObject* source, GAsyncResult* result, gpointer data) {
+      std::unique_ptr<Pending> pending{static_cast<Pending*>(data)};
+      GError* error = nullptr;
+      const bool ok = wp_core_load_component_finish(WP_CORE(source), result, &error) != FALSE;
+      if (!ok) {
+        kLog.warning(
+            "cannot load WirePlumber's {}: {}", pending->mixer ? "mixer-api" : "default-nodes-api",
+            error != nullptr ? error->message : "unknown error"
+        );
+      }
+      g_clear_error(&error);
+      if (pending->alive.expired() || pending->self->generation_ != pending->generation) {
+        return;
+      }
+      pending->self->on_component_loaded(pending->mixer, ok);
+    };
+    wp_core_load_component(
+        core_, "libwireplumber-module-mixer-api", "module", nullptr, nullptr, nullptr, on_loaded,
+        new Pending{this, alive_, generation_, true}
+    );
+    wp_core_load_component(
+        core_, "libwireplumber-module-default-nodes-api", "module", nullptr, nullptr, nullptr, on_loaded,
+        new Pending{this, alive_, generation_, false}
+    );
+  }
+
+  void AudioService::on_component_loaded(bool mixer, bool ok) {
+    if (!ok) {
+      return; // Logged; stays unavailable until the next reconnect.
+    }
+    WpPlugin* plugin = wp_plugin_find(core_, mixer ? "mixer-api" : "default-nodes-api");
+    if (plugin == nullptr) {
+      kLog.warning_once("plugin", "a WirePlumber module loaded but its plugin is missing");
+      return;
+    }
+    (mixer ? mixer_ : defaults_) = plugin;
+    const auto on_activated = +[](GObject* source, GAsyncResult* result, gpointer data) {
+      std::unique_ptr<Pending> pending{static_cast<Pending*>(data)};
+      GError* error = nullptr;
+      const bool activated = wp_object_activate_finish(WP_OBJECT(source), result, &error) != FALSE;
+      if (!activated) {
+        kLog.warning("cannot activate a WirePlumber plugin: {}", error != nullptr ? error->message : "unknown error");
+      }
+      g_clear_error(&error);
+      if (pending->alive.expired() || pending->self->generation_ != pending->generation) {
+        return;
+      }
+      pending->self->on_plugin_activated(pending->mixer, activated);
+    };
+    wp_object_activate(
+        WP_OBJECT(plugin), WP_PLUGIN_FEATURE_ENABLED, nullptr, on_activated,
+        new Pending{this, alive_, generation_, mixer}
+    );
+  }
+
+  void AudioService::on_plugin_activated(bool mixer, bool ok) {
+    if (!ok) {
+      return;
+    }
+    if (mixer) {
+      // The perceptual scale the reference shows and writes (its default is linear).
+      g_object_set(mixer_, "scale", kScaleCubic, nullptr);
+      const auto on_mixer = +[](WpPlugin*, guint, gpointer data) { static_cast<AudioService*>(data)->refresh(); };
+      handlers_.emplace_back(mixer_, g_signal_connect(mixer_, "changed", G_CALLBACK(on_mixer), this));
+      mixer_ready_ = true;
+    } else {
+      const auto on_defaults = +[](WpPlugin*, gpointer data) { static_cast<AudioService*>(data)->refresh(); };
+      handlers_.emplace_back(defaults_, g_signal_connect(defaults_, "changed", G_CALLBACK(on_defaults), this));
+      defaults_ready_ = true;
+    }
+    if (mixer_ready_ && defaults_ready_) {
+      kLog.debug("connected to PipeWire through WirePlumber");
+      ready_ = true;
+      refresh();
+      signal_changed_.emit();
+    }
+  }
+
+  void AudioService::disconnect(bool reconnect) {
+    ++generation_;
+    for (const auto& [instance, handler] : handlers_) {
+      g_signal_handler_disconnect(instance, handler);
+    }
+    handlers_.clear();
+    g_clear_object(&mixer_);
+    g_clear_object(&defaults_);
+    g_clear_object(&nodes_);
+    if (core_ != nullptr) {
+      if (wp_core_is_connected(core_) != FALSE) {
+        wp_core_disconnect(core_);
+      }
+      g_clear_object(&core_);
+    }
+    const bool was_shown = ready_;
+    mixer_ready_ = false;
+    defaults_ready_ = false;
+    ready_ = false;
+    output_ = {};
+    input_ = {};
+    if (reconnect) {
+      schedule_reconnect();
+    }
+    if (was_shown && alive_) {
+      signal_changed_.emit();
+    }
+  }
+
+  void AudioService::schedule_reconnect() {
+    reconnect_.disconnect();
+    const unsigned int delay = reconnect_delay_ms_;
+    reconnect_delay_ms_ = std::min(reconnect_delay_ms_ * 2, kReconnectMaxMs);
+    reconnect_ = Glib::signal_timeout().connect(
+        [this] {
+          if (core_ != nullptr) {
+            disconnect(false);
+          }
+          connect();
+          return false;
+        },
+        delay
+    );
+  }
+
+  AudioDevice AudioService::read_default(const char* media_class) const {
+    AudioDevice device;
+    guint id = kInvalidId;
+    g_signal_emit_by_name(defaults_, "get-default-node", media_class, &id);
+    if (id == kInvalidId) {
+      return device;
+    }
+    auto* node = static_cast<WpPipewireObject*>(wp_object_manager_lookup(
+        nodes_, WP_TYPE_NODE, WP_CONSTRAINT_TYPE_PW_GLOBAL_PROPERTY, "object.id", "=u", id, nullptr
+    ));
+    if (node == nullptr) {
+      return device;
+    }
+    device.id = id;
+    device.label = audio::device_label(
+        property_of(node, "node.description"), property_of(node, "node.nick"), property_of(node, "node.name")
+    );
+    g_object_unref(node);
+
+    // The level is unknown until the mixer has it: no made-up 100 % meanwhile.
+    GVariant* volume = nullptr;
+    g_signal_emit_by_name(mixer_, "get-volume", id, &volume);
+    if (volume == nullptr) {
+      return device;
+    }
+    gdouble level = 0.0;
+    gboolean muted = FALSE;
+    const bool has_level = g_variant_lookup(volume, "volume", "d", &level) != FALSE;
+    g_variant_lookup(volume, "mute", "b", &muted);
+    g_variant_unref(volume);
+    if (!has_level) {
+      return device;
+    }
+    device.present = true;
+    device.level = std::max(0.0, level);
+    device.muted = muted != FALSE;
+    return device;
+  }
+
+  void AudioService::refresh() {
+    if (!ready_) {
+      return;
+    }
+    AudioDevice output = read_default("Audio/Sink");
+    AudioDevice input = read_default("Audio/Source");
+    if (output == output_ && input == input_) {
+      return;
+    }
+    output_ = std::move(output);
+    input_ = std::move(input);
+    signal_changed_.emit();
+  }
+
+  void AudioService::set_level(Direction direction, double level) {
+    AudioDevice& device = direction == Direction::Output ? output_ : input_;
+    if (!ready_ || !device.present) {
+      return;
+    }
+    level = std::clamp(level, 0.0, 1.0); // AUD-02: never above 100 % from Shelly.
+    if (std::abs(device.level - level) < kLevelEpsilon) {
+      return;
+    }
+    emit_mixer_write(mixer_, device.id, "volume", g_variant_new_double(level));
+    device.level = level; // Optimistic; the mixer's echo confirms it.
+    signal_changed_.emit();
+    signal_preview_.emit(direction);
+  }
+
+  void AudioService::set_muted(Direction direction, bool muted) {
+    AudioDevice& device = direction == Direction::Output ? output_ : input_;
+    if (!ready_ || !device.present || device.muted == muted) {
+      return;
+    }
+    emit_mixer_write(mixer_, device.id, "mute", g_variant_new_boolean(muted ? TRUE : FALSE));
+    device.muted = muted;
+    signal_changed_.emit();
+    signal_preview_.emit(direction);
+  }
+
+  void AudioService::scroll_output(int steps) {
+    if (steps == 0 || !ready_ || !output_.present) {
+      return;
+    }
+    // Quick steps the same way build on the level the last one asked for, so the echo of
+    // a write still on its way cannot undo the next notch. Every notch counts (DS-43).
+    const std::int64_t now = g_get_monotonic_time() / 1000;
+    const int direction = steps > 0 ? 1 : -1;
+    const bool held = direction == scroll_direction_ && now - scroll_at_ms_ <= audio::kScrollHoldMs;
+    const double base = held ? scroll_target_ : output_.level;
+    const double target = audio::scroll_target(base, steps);
+    scroll_direction_ = direction;
+    scroll_at_ms_ = now;
+    scroll_target_ = target;
+    if (target != base) {
+      set_level(Direction::Output, target);
+    }
+  }
+
+} // namespace shelly::services

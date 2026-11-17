@@ -21,6 +21,7 @@
 #include "ui/components/scroll_area.hpp"
 #include "ui/components/segmented.hpp"
 #include "ui/components/slider.hpp"
+#include "ui/components/spinner.hpp"
 #include "ui/components/stepper.hpp"
 #include "ui/components/stylesheet.hpp"
 #include "ui/components/swatch.hpp"
@@ -487,6 +488,15 @@ namespace shelly::gallery {
       line->append(caption);
       line->append(*Gtk::make_managed<ProgressBar>(fraction));
       progress.append(*line);
+    }
+
+    Gtk::Box& spinners =
+        section(column, "Spinner", "Something under way: a scan, a connection. Still without animations.");
+    Gtk::Box& spinner_samples = strip(spinners);
+    for (const auto& [size, name] : {std::pair{IconSize::Small, "Small"}, std::pair{IconSize::Panel, "Panel"}}) {
+      auto* spinner = Gtk::make_managed<Spinner>(size);
+      spinner->set_spinning(true);
+      sample(spinner_samples, *spinner, name);
     }
 
     Gtk::Box& chips = section(column, "Chip", "Labels a state. Colour only where it signals state (DS-02).");

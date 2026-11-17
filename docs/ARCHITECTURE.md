@@ -7,7 +7,7 @@ Statements here are of two kinds:
 - **Required** — taken from the requirements, cited by ID.
 - **Proposed** — a design choice made here to fill a gap. Marked "(proposed)". Each one must be confirmed against the Noctalia reference during M0 and recorded in `docs/DECISIONS.md`, or replaced.
 
-This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98).
+This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98). Since M3 the panel manager (§7.3) and the status services (§6) exist as D122 to D143 describe: system daemons are read through a shared GDBus layer (`services/dbus.hpp`) whose proxies and object managers follow their peer's name owner; audio runs on WirePlumber's client library on GTK's own main context, with no PipeWire thread (§8 is corrected); output modes come from `wlr-output-management` for every backend (D129). Settings also uses services for the place search and for the widget editor's availability hints (D139, D140).
 
 ## 1. System overview
 
@@ -142,11 +142,11 @@ Each service is a main-thread object holding state, emitting change signals and 
 
 | Service | Peer or protocol | Used by |
 |---|---|---|
-| Audio | PipeWire | Audio widget and popup, OSD |
+| Audio | PipeWire, through WirePlumber's `mixer-api` and `default-nodes-api` (D127) | Audio widget and popup, OSD |
 | Battery | UPower | Battery widget and popup, idle (power source) |
-| Brightness | As in the reference | Battery widget scroll and popup, OSD |
+| Brightness | sysfs backlight per output, logind `SetBrightness` (D128) | Battery widget scroll and popup, OSD |
 | Power profile | power-profiles-daemon (optional) | Battery popup, OSD |
-| Network | NetworkManager | Network widget |
+| Network | NetworkManager, read through its ObjectManager; secret agent for Wi-Fi (D132) | Network widget, Wi-Fi panel |
 | Bluetooth | BlueZ | Bluetooth widget and panel, OSD |
 | System monitor | As in the reference | CPU and RAM widgets |
 | Weather | Open-Meteo over HTTP | Weather widget |
@@ -231,7 +231,7 @@ A single panel manager owns popup and panel lifetime and enforces `DS-42`:
 - The bar stays revealed while its panel is open.
 - Keyboard focus is taken only when the panel has text input or keyboard navigation.
 
-Open point: layer surfaces do not receive clicks that land outside them, so "click outside closes" needs a deliberate mechanism. Check how the reference does it during M0 and record the choice before M1.
+Built in M3 (D8, D122 to D124). A panel is a layer surface on the `overlay` layer (`shelly-panel`), anchored to its bar's edge with an exclusive zone of 0 and centred on its widget. A click outside it lands on a "click shield": one near-invisible layer surface per output on the `top` layer (`shelly-panel-shield`), anchored to all edges with an exclusive zone of 0, so it keeps off the space the bars reserve and a click on a bar reaches the bar. Each panel's content is built when it opens and destroyed when it closes. Panels take the keyboard while open, since every one has controls that need it (`NFR-06`).
 
 ### 7.4 Shader surfaces
 
@@ -273,9 +273,9 @@ SettingsWindow
 |---|---|
 | Main (GLib main loop) | All GTK, all service state, Wayland protocol handling, GDBus async callbacks, timers |
 | Worker threads or async I/O | PAM, image decoding and thumbnailing, folder scans, HTTP, libqalculate evaluation if it can be slow |
-| PipeWire | Its own loop as in the reference; state is marshalled to the main loop |
+| PipeWire | No thread of its own: WirePlumber's `WpCore` runs on the main context, as the reference also dispatches PipeWire on its main thread (D127) |
 
-Service state is only touched on the main thread. Workers hand results back through the main context. (proposed, to be aligned with what the ported reference code needs)
+Service state is only touched on the main thread. Workers hand results back through the main context (`post_to_main_context`). Since M3 the workers are: the system monitor's `/proc` reads, backlight discovery and the sysfs fallback write, rfkill, and the weather cache (each a `SerialWorker`).
 
 ## 9. IPC
 

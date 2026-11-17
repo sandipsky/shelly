@@ -3,6 +3,7 @@
 #include "core/glyphs.hpp"
 #include "core/tokens.hpp"
 #include "settings/layout.hpp"
+#include "settings/location_picker.hpp"
 #include "settings/pages.hpp"
 #include "settings/setting_row.hpp"
 #include "settings/widget_editor.hpp"
@@ -130,6 +131,15 @@ namespace shelly::settings {
         continue;
       }
 
+      if (location_.page == config::Page::Bar && location_.subpage == "Weather" && group == "Location") {
+        // WX-01: the place is chosen by searching, not typed as coordinates.
+        auto* picker = Gtk::make_managed<LocationPicker>(context_);
+        location_picker_ = picker;
+        content_->append(*picker);
+        any = true;
+        continue;
+      }
+
       ui::Card* card = nullptr;
       for (const config::Setting& setting : all) {
         if (!here(setting) || setting.group != group || setting.control == config::Control::Custom) {
@@ -169,6 +179,9 @@ namespace shelly::settings {
         }
       }
       return row;
+    }
+    if (location_picker_ != nullptr && key.starts_with("location.")) {
+      return location_picker_;
     }
     return editor_ != nullptr ? editor_->row_for(key) : nullptr;
   }

@@ -5,6 +5,26 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 
+## Questions raised in M3
+
+Each was built as the parity file proposed; the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q18 | Keep the reference's colour tint on CPU and RAM (towards the error colour from 50 % CPU and 60 % RAM, full at 90 %), or drop it for a calmer bar? | Kept, no settings (D126) |
+| Q19 | Battery and brightness values the reference makes settings (`[battery] warning_threshold`, `[brightness] minimum_brightness`): constants, or keys on the Battery sub-page? Note that a minimum of 0 lets the slider and scroll turn some panels fully dark. | Constants: low at 10 %, minimum 0 (D128) |
+| Q20 | Brightness of external monitors through DDC/CI (ddcutil, not in §8; off by default in the reference)? | Dropped: no brightness row for external monitors (D128) |
+| Q21 | On a laptop with an external monitor, the external bar's Battery popup has no brightness row and its scroll does nothing. Fall back to the internal panel instead? | Each bar acts on its own output only (D128) |
+| Q22 | Low-battery notifications (the reference warns at 10, 5 and 2 %)? No requirement asks for them; they would come with toasts in M5. | None (D128) |
+| Q23 | More than five refresh rates do not fit the popup as a segmented control. A dropdown then? | Dropdown above five (D130) |
+| Q24 | With no Wi-Fi device and nothing connected, show `ethernet-off` rather than the reference's `wifi-question`? | `ethernet-off` (D131) |
+| Q25 | A password or pairing request from NetworkManager or BlueZ: open the panel at the widget on the focused output, and refuse the request when no Network or Bluetooth widget is shown? | As asked (D133) |
+| Q26 | Bluetooth tooltip wording: "Bluetooth on, 2 devices connected", then one line per device with its battery? | As asked (D135) |
+| Q27 | Drop Bluetooth's `glyph_position`, `peek`, `peek_delay_ms`, `hide_when_adapter_off` and `hide_when_no_connected_device`? `REF-11` keeps reference options, but Shelly has no peek, and a hidden Bluetooth widget leaves no way back to the panel. | Dropped (D136) |
+| Q28 | Keep the reference panel's Discoverable switch, per-device Auto-reconnect, address and signal level, which `BTW-01` does not name? | Kept (D136) |
+| Q29 | Weather details: the cloud glyph alone before the first data; plain tooltip lines rather than the reference's two-column table; mph with Fahrenheit; the reference's descriptions verbatim ("Drizzle" for rain, "Cloudy" for partly cloudy)? | As asked (D137) |
+| Q30 | Open-Meteo's licence (CC BY 4.0) asks for a credit where its data is shown. A caption on the Weather sub-page ("Weather data by Open-Meteo.com, places by GeoNames") and the notices file: enough? | As asked (D139) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -14,11 +34,14 @@ Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 
 | V3 | **`DS-04` for the clock** | Tabular figures only. A format with day or month names still changes width (D84). |
 | V4 | **M2's exit criterion: "every setting that exists so far is editable live and searchable".** | Met in a headless sway session with the shell running on the generic backend (`docs/TESTING.md`, M2): every control type was used from Settings and the bar followed within a second (height, colour, lanes by drag and by keyboard, font family and size through to GSettings). Not every key was changed from Settings one by one; the bar's response to each key was checked in M1 by editing the file, and Settings writes the same file. A unit test checks that every built setting is searchable. Not tried on Hyprland, niri or Mango; Settings itself does not depend on the compositor, but the bar's live response does (V1). |
 | V5 | **The remembered window size when tiled or maximized** (D105) | Checked with a floating window in sway only. |
+| V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 
 ## Work left over (not questions)
 
 | # | Topic | State |
 |---|---|---|
 | T1 | Row descriptions on two lines (D37) | Two-line wrapping is seen on the Settings pages (Bar › Colour; most rows at the 720 px minimum width). No description has been long enough to reach the ellipsis and its tooltip at any width tried. |
-| T2 | Check `docs/parity/network.md` against the local checkout | Still to do, with the network service (M3, task 3.4). |
+| T2 | Check `docs/parity/network.md` against the local checkout | Done (2026-11-17). |
+| T3 | Bluetooth device batteries reported only through UPower | Not ported yet: the panel shows BlueZ's `Battery1` only (D136). |
+| T4 | Volume, brightness and power-profile OSD on scroll (`AUD-02`, `BAT-02`) | The services announce their changes; the OSD itself comes with M5. |
 | P1 | Linux environment | WSL (Ubuntu 26.04), headless sway. Hyprland, niri and MangoWM are not installed; see V1. |

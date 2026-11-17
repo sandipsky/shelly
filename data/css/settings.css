@@ -150,3 +150,10 @@
 .shelly-settings-dimmed {
   opacity: var(--shelly-disabled-opacity);
 }
+
+/* ---- Location search (WX-01) --------------------------------------------------- */
+
+/* Inside the card, the search lines up with the rows above it. */
+.shelly-location-search {
+  padding: var(--shelly-space-2) var(--shelly-space-4) var(--shelly-space-3);
+}

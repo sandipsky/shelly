@@ -1,0 +1,47 @@
+#pragma once
+
+#include "core/config/store.hpp"
+#include "services/dbus.hpp"
+
+#include <optional>
+#include <sigc++/connection.h>
+#include <sigc++/signal.h>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace shelly::settings {
+
+  // Whether a built widget can show anything on this system, for the widget editor's
+  // "not available" hint (WGT-03, SET-15). Settings runs apart from the shell, so it asks
+  // the system itself, cheaply, rather than the shell (D111):
+  //
+  //   cpu, ram    the /proc file the system monitor reads
+  //   audio       PipeWire's socket
+  //   bluetooth   an adapter in BlueZ's object tree
+  //   weather     a place set in [location]
+  //
+  // Network and Battery stay on the bar without their services (NET-04, BAT-05), so
+  // they never get a hint.
+  class WidgetAvailability {
+  public:
+    explicit WidgetAvailability(config::Store& store);
+    ~WidgetAvailability();
+    WidgetAvailability(const WidgetAvailability&) = delete;
+    WidgetAvailability& operator=(const WidgetAvailability&) = delete;
+
+    // Why the widget cannot show anything, or nothing when it can.
+    [[nodiscard]] std::optional<std::string> reason(std::string_view id) const;
+
+    [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
+
+  private:
+    config::Store& store_;
+    dbus::ObjectManager bluez_;
+    bool proc_stat_ = true;
+    bool proc_meminfo_ = true;
+    std::vector<sigc::connection> connections_;
+    sigc::signal<void()> signal_changed_;
+  };
+
+} // namespace shelly::settings

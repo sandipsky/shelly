@@ -114,6 +114,13 @@ Added in M2:
 | **Font dropdown** | The Dropdown's button, the family drawn in its own face. Its menu: a Text field with a search glyph, then a list of families, each in its own face, at most eight rows high and 288 wide. | Typing filters; Enter picks the first match; Down moves into the list. The list is virtual, so hundreds of families cost only the visible rows (`APP-01`, D97). |
 | **Colour button** | A Text field holding the hex value, with a 24 px swatch button at its start. The swatch opens a menu of 18 swatches in two rows: the surface ramp, the two text colours, Primary, Tertiary, then the GNOME accents. The current colour wears a ring. | A malformed value marks the field in the error colour and is not used (`BAR-04`, D96). |
 
+Added in M3:
+
+| Component | Anatomy and size | States and behaviour |
+|---|---|---|
+| **Spinner** | The Tabler `loader-2` glyph at a glyph size, `on_surface_variant` | Turns once a second (`--shelly-motion-spinner`); stands still with GTK's animations off (D142) |
+| **Pick list** | A list of rows (`.shelly-device-list`, `.shelly-network-list`): at least 32 high, padding 4 8, radius 8; optional heading rows with a Chip | Hover and pressed state layers, the focus ring drawn inside; used for networks, devices and places |
+
 Also from M2: a Text field has an error state (border in `error`, the reason as tooltip); the Scroll area scrolls while a drag nears its top or bottom edge (D108); a Row can be disabled with a note that shows over its whole width (D94). What M0 left unfinished here (auto-scroll, type-to-search, the colour button) is done.
 
 ## 4. Surfaces
@@ -167,7 +174,7 @@ A Panel aligned to its widget along the bar, 8 px from the bar's edge, clamped t
                          └─────────────────────┘
 ```
 
-Battery popup rows in this order: battery, brightness, power profile, refresh rate, health (`BAT-03`). Audio popup: Output and Input rows, each a device name, a draggable level with its percentage, and a mute button (`AUD-03`). Calendar: a month grid with today marked and month navigation in the header (`CLK-04`). Notifications: header with a Do Not Disturb switch and "Clear all", then a scroll area of entries, or an empty state (`NTW-02`). Bluetooth: header with the adapter switch, then devices as rows with a chip for "Connected" and battery level (`BTW-01`).
+Battery popup rows in this order: battery, brightness, power profile, refresh rate, health (`BAT-03`). Each row hides when it has nothing to show; the popup is titled "Power" on a machine without a battery. Section headings use the Card title style. Popups are `--shelly-popup-width` (336) at least; a list in one scrolls past `--shelly-popup-list-max-height` (360). Audio popup: Output and Input rows, each a device name, a draggable level with its percentage, and a mute button (`AUD-03`). Calendar: a month grid with today marked and month navigation in the header (`CLK-04`). Notifications: header with a Do Not Disturb switch and "Clear all", then a scroll area of entries, or an empty state (`NTW-02`). Bluetooth: header with a spinner, rescan and the adapter switch; a Discoverable row; then devices in Cards headed Connected, Paired and Available (the heading says "Connected", so no chip for it), each a pick-list row with its type glyph, name, battery and signal Chips, and its actions; a row opens to show Auto-reconnect and the address (`BTW-01`, D136). Wi-Fi: a Current Connection card, the password card while one is asked for, then a Wi-Fi card with spinner, rescan and switch over the networks (`NET-03`). The surface around a panel is transparent room for its shadow; the click shield under it is invisible (D122).
 
 ### Centred panel
 

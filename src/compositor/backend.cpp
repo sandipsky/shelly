@@ -58,39 +58,70 @@ namespace shelly::compositor {
     return Kind::Generic;
   }
 
-  std::unique_ptr<Backend> create_backend() {
-    const Kind kind = detect([](const char* name) -> const char* { return std::getenv(name); });
+  const std::vector<Output>& Backend::outputs() const {
+    static const std::vector<Output> kNone;
+    return outputs_ ? outputs_->outputs() : kNone;
+  }
 
-    switch (kind) {
-    case Kind::Niri:
-      kLog.debug("compositor: niri, socket {}", std::getenv("NIRI_SOCKET"));
-      return std::make_unique<NiriBackend>(std::getenv("NIRI_SOCKET"));
-
-    case Kind::Hyprland:
-      if (std::optional<HyprlandBackend::Paths> paths = HyprlandBackend::find_paths()) {
-        kLog.debug("compositor: hyprland, sockets {} and {}", paths->requests, paths->events);
-        return std::make_unique<HyprlandBackend>(std::move(*paths), std::make_unique<GenericBackend>(gdk_wl_display()));
-      }
-      kLog.warning(
-          "HYPRLAND_INSTANCE_SIGNATURE is set but Hyprland's socket directory is missing; "
-          "using the generic Wayland protocols"
-      );
-      break;
-
-    case Kind::Mango:
-      if (std::optional<std::string> socket = MangoBackend::find_socket()) {
-        kLog.debug("compositor: mango, socket {}", *socket);
-        return std::make_unique<MangoBackend>(std::move(*socket));
-      }
-      kLog.warning("MANGO_INSTANCE_SIGNATURE is not a usable socket; using the generic Wayland protocols");
-      break;
-
-    case Kind::Generic:
-      kLog.debug("compositor: none recognised; using the generic Wayland protocols");
-      break;
+  void Backend::set_output_mode(const std::string& output, std::size_t mode) {
+    if (outputs_) {
+      outputs_->set_mode(output, mode);
     }
-    // ARCH-12: other compositors, and a recognised one whose IPC is missing.
-    return std::make_unique<GenericBackend>(gdk_wl_display());
+  }
+
+  void Backend::attach_output_management(std::unique_ptr<OutputManagement> outputs) {
+    outputs_ = std::move(outputs);
+    if (outputs_) {
+      outputs_->signal_changed().connect([this] { signal_outputs_changed_.emit(); });
+    }
+  }
+
+  namespace {
+
+    std::unique_ptr<Backend> create_for_environment() {
+      const Kind kind = detect([](const char* name) -> const char* { return std::getenv(name); });
+
+      switch (kind) {
+      case Kind::Niri:
+        kLog.debug("compositor: niri, socket {}", std::getenv("NIRI_SOCKET"));
+        return std::make_unique<NiriBackend>(std::getenv("NIRI_SOCKET"));
+
+      case Kind::Hyprland:
+        if (std::optional<HyprlandBackend::Paths> paths = HyprlandBackend::find_paths()) {
+          kLog.debug("compositor: hyprland, sockets {} and {}", paths->requests, paths->events);
+          return std::make_unique<HyprlandBackend>(
+              std::move(*paths), std::make_unique<GenericBackend>(gdk_wl_display())
+          );
+        }
+        kLog.warning(
+            "HYPRLAND_INSTANCE_SIGNATURE is set but Hyprland's socket directory is missing; "
+            "using the generic Wayland protocols"
+        );
+        break;
+
+      case Kind::Mango:
+        if (std::optional<std::string> socket = MangoBackend::find_socket()) {
+          kLog.debug("compositor: mango, socket {}", *socket);
+          return std::make_unique<MangoBackend>(std::move(*socket));
+        }
+        kLog.warning("MANGO_INSTANCE_SIGNATURE is not a usable socket; using the generic Wayland protocols");
+        break;
+
+      case Kind::Generic:
+        kLog.debug("compositor: none recognised; using the generic Wayland protocols");
+        break;
+      }
+      // ARCH-12: other compositors, and a recognised one whose IPC is missing.
+      return std::make_unique<GenericBackend>(gdk_wl_display());
+    }
+
+  } // namespace
+
+  std::unique_ptr<Backend> create_backend() {
+    std::unique_ptr<Backend> backend = create_for_environment();
+    // Outputs and modes are the same for every compositor (D129).
+    backend->attach_output_management(std::make_unique<OutputManagement>(gdk_wl_display()));
+    return backend;
   }
 
 } // namespace shelly::compositor

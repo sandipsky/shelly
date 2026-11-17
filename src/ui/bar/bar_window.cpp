@@ -85,7 +85,11 @@ namespace shelly::ui::bar {
   }
 
   BarWindow::~BarWindow() {
-    unset_child(); // Before the lanes and their boxes go.
+    // Before the lanes and their boxes go. A bar is a managed window: when GTK destroys
+    // it on close(), gtkmm has already let go of the GtkWindow by the time this runs.
+    if (gobj() != nullptr) {
+      unset_child();
+    }
     for (sigc::connection& connection : connections_) {
       connection.disconnect();
     }
@@ -123,7 +127,7 @@ namespace shelly::ui::bar {
       if (!widget) {
         continue; // Not built yet; it arrives with its milestone.
       }
-      lane.append(*Gtk::make_managed<WidgetHost>(std::move(widget), services_.config));
+      lane.append(*Gtk::make_managed<WidgetHost>(std::move(widget), services_.config, services_.panels));
     }
   }
 

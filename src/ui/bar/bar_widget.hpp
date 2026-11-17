@@ -3,8 +3,18 @@
 #include "compositor/backend.hpp"
 #include "core/config/store.hpp"
 #include "services/app_index.hpp"
+#include "services/audio_service.hpp"
+#include "services/bluetooth_service.hpp"
+#include "services/brightness_service.hpp"
+#include "services/network_service.hpp"
+#include "services/power_profiles_service.hpp"
+#include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
+#include "services/upower_service.hpp"
+#include "services/weather_service.hpp"
+#include "ui/panels/panel_manager.hpp"
 
+#include <functional>
 #include <glibmm/ustring.h>
 #include <gtkmm/box.h>
 #include <sigc++/connection.h>
@@ -26,6 +36,15 @@ namespace shelly::ui::bar {
     compositor::Backend& compositor;
     services::TimeService& time;
     services::AppIndex& apps;
+    ui::PanelManager& panels;
+    services::SystemMonitor& sysmon;
+    services::AudioService& audio;
+    services::UPowerService& upower;
+    services::PowerProfilesService& power_profiles;
+    services::BrightnessService& brightness;
+    services::NetworkService& network;
+    services::BluetoothService& bluetooth;
+    services::WeatherService& weather;
   };
 
   // What a bar widget is given when it is built. A bar is rebuilt when its position
@@ -86,6 +105,15 @@ namespace shelly::ui::bar {
 
     void set_available(bool available);
     void set_widget_tooltip(const Glib::ustring& tooltip);
+
+    // DS-42, DS-44: opens this widget's popup, or closes it when it is open. `build`
+    // returns the popup's body as a managed widget; it runs each time the popup opens.
+    void toggle_panel(
+        const std::string& panel_id, std::function<Gtk::Widget*()> build,
+        ui::PanelPlacement placement = ui::PanelPlacement::NearWidget
+    );
+    // Whether this widget's popup `panel_id` is open.
+    [[nodiscard]] bool panel_open(const std::string& panel_id) const;
 
     // Calls `slot` whenever the setting changes, for as long as the widget lives.
     void watch(const std::string& key, sigc::slot<void()> slot);

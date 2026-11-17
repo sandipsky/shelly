@@ -3,14 +3,25 @@
 #include "core/log.hpp"
 #include "core/paths.hpp"
 #include "services/app_index.hpp"
+#include "services/audio_service.hpp"
+#include "services/bluetooth_service.hpp"
+#include "services/brightness_service.hpp"
+#include "services/network_service.hpp"
+#include "services/power_profiles_service.hpp"
 #include "services/system_font.hpp"
+#include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
+#include "services/upower_service.hpp"
+#include "services/weather_service.hpp"
 #include "shelly_build_config.hpp"
 #include "ui/bar/bar_manager.hpp"
 #include "ui/components/stylesheet.hpp"
+#include "ui/panels/panel_manager.hpp"
 
 #include <filesystem>
 #include <format>
+#include <gdkmm/display.h>
+#include <gdkmm/monitor.h>
 #include <glibmm/miscutils.h>
 #include <glibmm/spawn.h>
 #include <gtk4-layer-shell.h>
@@ -70,6 +81,7 @@ namespace shelly {
 
     ui::install_stylesheet();
     ui::add_stylesheet("bar.css");
+    ui::add_stylesheet("panels.css");
 
     // 1.4: the compositor must support wlr-layer-shell. A false answer here also shows up
     // when gtk4-layer-shell was linked after libwayland-client (ARCH-20).
@@ -143,11 +155,70 @@ namespace shelly {
     // MON-01: one bar per output.
     time_ = std::make_unique<services::TimeService>();
     apps_ = std::make_unique<services::AppIndex>();
-    bars_ = std::make_unique<ui::bar::BarManager>(*this, ui::bar::Services{*config_, *compositor_, *time_, *apps_});
+    sysmon_ = std::make_unique<services::SystemMonitor>();
+    audio_ = std::make_unique<services::AudioService>();
+    upower_ = std::make_unique<services::UPowerService>();
+    power_profiles_ = std::make_unique<services::PowerProfilesService>();
+    brightness_ = std::make_unique<services::BrightnessService>();
+    // Brightness follows the outputs: each backlight is matched to the output it lights.
+    if (const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default()) {
+      display->get_monitors()->signal_items_changed().connect([this](guint, guint, guint) { sync_outputs(); });
+    }
+    sync_outputs();
+    network_ = std::make_unique<services::NetworkService>();
+    bluetooth_ = std::make_unique<services::BluetoothService>();
+    const auto follow_connect_pass = [this] {
+      bluetooth_->set_connect_when_enabled(config_->snapshot().get_bool("widget.bluetooth.connect_when_enabled"));
+    };
+    follow_connect_pass();
+    config_->connect("widget.bluetooth.connect_when_enabled", follow_connect_pass);
+
+    // WX-04: the place is the shared [location]; both coordinates make a place.
+    weather_ = std::make_unique<services::WeatherService>(paths::cache_dir() / "weather.json");
+    const auto follow_location = [this] {
+      const config::Snapshot& snapshot = config_->snapshot();
+      if (!snapshot.is_set("location.latitude") || !snapshot.is_set("location.longitude")) {
+        weather_->set_location(std::nullopt);
+        return;
+      }
+      weather_->set_location(
+          services::WeatherService::Location{
+              snapshot.get_string("location.name"), snapshot.get_number("location.latitude"),
+              snapshot.get_number("location.longitude")
+          }
+      );
+    };
+    follow_location();
+    for (const char* key : {"location.name", "location.latitude", "location.longitude"}) {
+      config_->connect(key, follow_location);
+    }
+    // DS-42. Hyprland delivers pointer events to a layer surface only when it may take
+    // the keyboard, so the click shields ask for it there (D8).
+    panels_ = std::make_unique<ui::PanelManager>(*this, compositor_->name() == "hyprland");
+    bars_ = std::make_unique<ui::bar::BarManager>(
+        *this,
+        ui::bar::Services{
+            *config_, *compositor_, *time_, *apps_, *panels_, *sysmon_, *audio_, *upower_, *power_profiles_,
+            *brightness_, *network_, *bluetooth_, *weather_
+        }
+    );
 
     // The shell outlives its surfaces: with every output unplugged there is no bar,
     // and the process must still be there when one comes back.
     hold();
+  }
+
+  void ShellApplication::sync_outputs() {
+    std::vector<std::string> connectors;
+    if (const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default()) {
+      const Glib::RefPtr<Gio::ListModel> monitors = display->get_monitors();
+      for (guint i = 0; i < monitors->get_n_items(); ++i) {
+        if (auto monitor = std::dynamic_pointer_cast<Gdk::Monitor>(monitors->get_object(i))) {
+          connectors.push_back(monitor->get_connector().raw());
+        }
+      }
+    }
+    brightness_->set_outputs(std::move(connectors));
   }
 
   // Declared here, where the types of the members are complete.

@@ -8,7 +8,7 @@ How Shelly is tested, and what has and has not been checked (`TEST-02`). Updated
 
 | Test | Covers |
 |---|---|
-| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written |
+| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written. From M3 (`[sysmon]`, `[audio]`, `[battery]`, `[network]`, `[bluetooth]`, `[weather]`): `/proc` parsing and the CPU delta, audio glyphs and the scroll target, battery glyphs, thresholds, times, health, brightness steps and refresh-rate lists, Wi-Fi security, merging and texts, Bluetooth kinds, order, tooltips and service names, and Open-Meteo's forecast and place-search responses with unit conversion (`TEST-01`) |
 | `command-line` | `shelly --version`, `--check-config` with line numbers, argument errors, `msg` without a running shell |
 | `link-order` | `ARCH-20`: gtk4-layer-shell before libwayland-client in the `shelly` binary |
 | `config-doc-is-current` | `docs/CONFIG.md` matches the schema |
@@ -84,6 +84,30 @@ In a headless sway session, with the shell running beside Settings where the che
 | AddressSanitizer and UBSan on the running app (`NFR-08`) | ASan build: search, sub-pages, edits, close | Pass after D110 (it found a use-after-free in `Dropdown` and children left on custom containers) |
 | 1.25×, 1.5×, 2× scale (`DS-53`) | — | **Not checked** |
 
+## What was checked by hand in M3
+
+In a headless sway session with the services faked: python-dbusmock's UPower, NetworkManager, BlueZ and power-profiles-daemon templates on a private system bus (`DBUS_SYSTEM_BUS_ADDRESS`), a real PipeWire and WirePlumber with two null devices ("Test Speakers", "Test Microphone"), and the real Open-Meteo over the network. A virtual pointer, `wtype` and grim as in M2. The scripts are described at the end of this section.
+
+| Check | How | Result |
+|---|---|---|
+| CPU and RAM: glyph and percentage, live, width reserved (`CPU-01`, `RAM-01`, `SYS-01`, `SYS-02`, `DS-04`) | Shown in the End lane | Pass: values every 2 s; the neighbours did not move between 1 % and 13 % |
+| Weather: glyph and temperature from Open-Meteo; a new place applies at once (`WX-01`–`WX-05`) | Berlin, then Munich picked in Settings | Pass: 5 °C, then 10 °C with the rain glyph; one request per place; cache written with mode 0600 |
+| Network: glyph, label, panel near the widget, groups and order, lock marks (`NET-01`, `NET-03`) | NetworkManager mock with four access points, one active | Pass: "HomeNet" on the bar, the active network first, then "Available" in signal-level order |
+| Network right click turns Wi-Fi off (D57) | Mock | Pass: `wifi-off` (the mock keeps the connection up; a real NetworkManager drops it) |
+| NetworkManager restarting while the panel is open (`ARCH-13`, `NFR-04`) | Mock killed and started again with other networks | Pass: the panel showed the new instance's networks; no crash, clean under ASan |
+| Audio: level and mute from PipeWire, scroll, popup with Output and Input (`AUD-01`–`AUD-03`) | PipeWire null sink | Pass: two wheel notches took 100 % to 90 %; popup rows with device names, levels and mute buttons |
+| Battery: glyph, percentage, popup with the battery row and power profiles (`BAT-01`, `BAT-03`) | UPower and power-profiles-daemon mocks | Pass: 67 %, "3 h 10 min remaining", three profiles; brightness and refresh-rate rows hidden (no backlight; sway's headless output has one mode) |
+| Bluetooth: glyph connected, panel groups, signal chip, actions (`BTW-01`, `BTW-02`) | BlueZ mock: a connected headset, a mouse in range | Pass: `bluetooth-connected`; "Connected" and "Available" groups |
+| One panel at a time; the widget keeps its tint; a second click, Escape and a click outside close it (`DS-42`, `DS-40`) | All four popups in turn | Pass after D122 (the shield took no clicks while it drew nothing) |
+| Near-widget placement, 8 px from the bar and from the screen's end (`DS-42`) | Right end of a top bar; bottom of a left bar | Pass after the far-side shadow room was capped |
+| Vertical bar: numbers without the sign, `5°`, no network label (`BAR-12`, `NET-02`) | Position Left and Right | Pass |
+| Settings: sub-pages for the M3 widgets, location search, credit (`WGT-05`, `WX-01`) | "Munich" typed, first result picked | Pass: ten results from Open-Meteo; one write of three keys |
+| Sanitizers on the running shell (`NFR-08`) | ASan build through every popup, two position changes and a NetworkManager restart | Pass after D143 (a `Gtk-CRITICAL` on position changes, from M1) |
+
+**Not checked:** a real NetworkManager (connecting, a wrong password, the secret agent, 802.1X), a real BlueZ (pairing and its prompts, scanning), a real battery and backlight (brightness scroll and slider, `SetBrightness`), refresh rates on a monitor with several (no compositor here offers more than one mode), power-profile switching against the real daemon, two monitors, fractional scale, and every one of the three target compositors (V1, V6). The mocks answer as their templates do, which is not always as the daemons do: NetworkManager's mock has no AgentManager and no `PrimaryConnection`; BlueZ's keeps an agent registered after its client leaves.
+
+**How the M3 session is set up.** `dbus-daemon --session --fork --print-address` gives a private bus, exported as `DBUS_SYSTEM_BUS_ADDRESS`; `python3 -m dbusmock --system -t upower` (and `networkmanager`, `bluez5`, `upower_power_profiles_daemon`) runs each template on it, and their `org.freedesktop.DBus.Mock` (BlueZ: `org.bluez.Mock`) methods add a battery, a Wi-Fi device with access points, an adapter with devices. Inside `dbus-run-session`, `pipewire` and `wireplumber` run with `XDG_RUNTIME_DIR` set, and `pw-cli create-node adapter '{ factory.name=support.null-audio-sink … }'` makes the test devices. NetworkManager's mock needs `AddProperty` for `PrimaryConnection` and `ActiveAccessPoint`, and a hand-emitted `PropertiesChanged` for the shell to see them.
+
 ## Verifying M1 on a real machine
 
 For a Linux machine running Hyprland, niri or MangoWM. Nothing needs installing system-wide: Shelly runs from its build directory.
@@ -130,6 +154,16 @@ On each compositor, top bar first, then `position = "left"`:
 ### 4a. Settings (M2)
 
 With the shell running, start `meson devenv -C build ./src/shelly-settings`, or `shelly msg settings`. Change Bar › Height, Colour, Position and the widget lanes, and the bar should follow within a second. Appearance › Font family should also change the font of GTK applications.
+
+### 4b. Status widgets (M3)
+
+Show CPU, RAM and Weather (Settings › Bar › Widgets, the eyes), choose a place on the Weather sub-page, then:
+
+1. **Network** (`NET-01`–`NET-05`): the glyph follows the connection; left click opens the Wi-Fi panel; join a network with a password, type a wrong one once; forget it; right click turns Wi-Fi off and on.
+2. **Audio** (`AUD-01`–`AUD-04`): the wheel changes the volume a notch at a time and stops at 100 %; the popup's levels and mute buttons follow `wpctl` and pavucontrol and drive them.
+3. **Battery** (`BAT-01`–`BAT-05`): on a laptop the level and time; the wheel changes the brightness of that monitor; the popup's brightness slider, power profiles, refresh rates (on a monitor with several) and health.
+4. **Bluetooth** (`BTW-01`, `BTW-02`): switch the adapter, scan, pair a device (any PIN or code prompt shows in the panel), connect, disconnect, forget.
+5. Every panel: a second click on its widget, Escape and a click elsewhere close it; only one is open at a time.
 
 ### 5. What to send back
 

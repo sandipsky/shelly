@@ -452,6 +452,29 @@ namespace shelly::config {
           "Show the Wi-Fi network name, or \"Ethernet\", next to the glyph.", {"ssid", "name", "wifi"}
       ));
 
+      // Bluetooth: the reference's widget label and its [bluetooth] keys, moved under the
+      // widget since Shelly has no Services page (docs/parity/bluetooth.md, point 1).
+      Setting bluetooth_label = boolean("widget.bluetooth.show_label", false, "BTW-01");
+      bluetooth_label.enabled_when =
+          when("bar.position", {"top", "bottom"}, "The label is not shown on a vertical bar.");
+      out.push_back(describe(
+          std::move(bluetooth_label), page, "Bluetooth", "Display", "Show label",
+          "Show the name of the connected device next to the glyph.", {"name", "device", "headphones"}
+      ));
+      out.push_back(describe(
+          boolean("widget.bluetooth.connect_when_enabled", false, "BTW-01"), page, "Bluetooth", "General",
+          "Connect devices when Bluetooth turns on",
+          "Connect paired, trusted devices when Bluetooth turns on, at start-up, and after resume.",
+          {"auto connect", "reconnect", "paired"}
+      ));
+      out.push_back(describe(
+          boolean("widget.bluetooth.connection_notifications", false, "BTW-01"), page, "Bluetooth", "General",
+          "Device connection notifications",
+          "Show a notification when a device connects or disconnects on its own, or when a connection you start "
+          "fails.",
+          {"notify", "toast", "connected", "disconnected"}
+      ));
+
       // Clock. The four format keys are the reference's (CLK-01, docs/parity/clock.md).
       out.push_back(describe(
           text("widget.clock.format", "{:%H:%M}", "CLK-01"), page, "Clock", "Format", "Format",
@@ -533,16 +556,16 @@ namespace shelly::config {
       Setting name = text("location.name", "", "WX-01");
       name.control = Control::Custom;
       out.push_back(describe(
-          std::move(name), Page::Bar, "Weather", "Weather", "Location",
+          std::move(name), Page::Bar, "Weather", "Location", "Location",
           "Place used for weather and for sunrise and sunset. Chosen with the location search.",
           {"city", "place", "town", "coordinates"}
       ));
       out.push_back(describe(
-          optional_number("location.latitude", -90.0, 90.0, "WX-04"), Page::Bar, "Weather", "Weather", "Latitude",
+          optional_number("location.latitude", -90.0, 90.0, "WX-04"), Page::Bar, "Weather", "Location", "Latitude",
           "Latitude of the chosen place in degrees. Written by the location search.", {"coordinates"}
       ));
       out.push_back(describe(
-          optional_number("location.longitude", -180.0, 180.0, "WX-04"), Page::Bar, "Weather", "Weather", "Longitude",
+          optional_number("location.longitude", -180.0, 180.0, "WX-04"), Page::Bar, "Weather", "Location", "Longitude",
           "Longitude of the chosen place in degrees. Written by the location search.", {"coordinates"}
       ));
 
@@ -622,6 +645,8 @@ namespace shelly::config {
           {"widget.cpu.", 3},
           {"widget.ram.", 3},
           {"widget.network.", 3},
+          {"widget.bluetooth.connection_notifications", 5}, // Needs toasts (M5).
+          {"widget.bluetooth.", 3},
           {"widget.battery.", 3},
           {"widget.audio.", 3},
           {"widget.launcher.", 4},

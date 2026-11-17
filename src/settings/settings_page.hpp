@@ -46,6 +46,7 @@ namespace shelly::settings {
     Gtk::Box* content_ = nullptr; // Managed, inside the clamp inside scroll_.
     std::map<std::string, SettingRow*, std::less<>> rows_;
     WidgetEditor* editor_ = nullptr;
+    Gtk::Widget* location_picker_ = nullptr; // On the Weather sub-page: edits location.*.
 
     Gtk::Widget* highlighted_ = nullptr;
     sigc::connection highlighted_destroyed_;

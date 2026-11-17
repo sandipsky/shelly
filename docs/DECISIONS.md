@@ -200,6 +200,72 @@ The owner answered the open questions of M1 (Q9 to Q13) and M2 (Q14 to Q17). Two
 | D120 | **The shell writes the system font only when Appearance › Font family or Font size changes.** It keeps the configured values it last applied in `$XDG_STATE_HOME/shelly/system-font.ini` (mode 0600, written off the main loop). At start-up it applies them only when `config.toml` differs from that record, so a change made while the shell was stopped still takes effect (as the `SET-14` banner promises) and a font chosen in another tool since is left alone. Without the GSettings schema nothing is applied or recorded. | Owner's answer to Q16. | Amends D98; `APP-01`–`APP-04`, `SET-14` |
 | D121 | **The bar colour keeps its palette and hex field**, no full picker (D96 confirmed). | Owner's answer to Q17. | `BAR-04` |
 
+## M3 — Status widgets
+
+Taken while building the panel manager, the CPU, RAM, Network, Audio, Battery, Bluetooth and Weather widgets, their services and popups. Most settle points the parity files (`docs/parity/system-monitor.md`, `audio.md`, `battery.md`, `bluetooth.md`, `network.md`, `weather.md`) proposed for the porter. Each is cheap to reverse; the ones that need the owner's look are listed in `docs/OPEN_QUESTIONS.md` (Q18 to Q30).
+
+### Panels
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D122 | **The click shield (D8) is one layer surface per output on the `top` layer, anchored to all edges, with an exclusive zone of 0**, so it keeps off the space bars reserve and a click on a bar still reaches the bar. It has its own namespace, `shelly-panel-shield`, and a fill too faint to see (`--shelly-shield-fill`, 0.4 % black): GTK gives a surface that draws nothing no pointer input, which a test in headless sway showed. On Hyprland it asks for exclusive keyboard interactivity, as the reference does. No input regions are needed while auto-hide is Off; On and Smart (M9) reserve no space and will need the bar left out of the shield. | `DS-42`. A namespace of its own keeps a user's compositor rule for `shelly-panel` (blur, say) off the whole screen. | `DS-42`, `ARCH-25` |
+| D123 | **A panel is a layer surface on the `overlay` layer, anchored to its bar's edge with an exclusive zone of 0, centred on its widget along the bar and clamped 8 px from the screen's ends**; the surface includes room for the shadow, cut short at the screen edge so the compositor never moves it. Every M3 panel takes the keyboard while open (exclusive), because each holds controls that need keyboard navigation (`NFR-06`); Escape and a press outside the panel close it. The content is built when the panel opens and destroyed when it closes, so a closed panel watches nothing (`NFR-02`). It fades and slides 8 px away from the bar (`DS-05`), instantly with GTK's animations off. | `DS-42`, `MON-03`; the reference also centres on the anchor and clamps. | `DS-42`, `DS-05` |
+| D124 | **While a panel is open its widget keeps the hover tint (`.open`) and bar tooltips are not shown.** A panel closes with its widget (bar rebuilt, widget hidden) or with its output. | Completes D72 and D74. | `DS-40`, `DS-41` |
+
+### CPU and RAM
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D125 | **Bar percentages read "23 %" with a space; on a vertical bar the number alone.** The label reserves the width of "100 %" (or "100") in tabular figures, and before the first value it is an empty slot of that width, not "0 %". Shared by CPU, RAM, Audio and Battery. | `DS-04`; the tooltips of §6.3 write "23 %"; "100 %" does not fit a vertical bar. | `DS-04`, `BAR-12` |
+| D126 | **CPU and RAM are sampled every 2 s, fixed, and only while a CPU or RAM widget is shown**; the files are read on a worker thread. A file that cannot be read makes its widget unavailable (`WGT-03`). The reference's colour tint is kept as fixed behaviour: glyph and value move towards the error colour from 50 % CPU and 60 % RAM, fully at 90 % (owner: Q18). | `SYS-01`, `NFR-01`, `NFR-02`; the reference samples always. | `CPU-01`, `RAM-01`, `SYS-01`, `SYS-02` |
+
+### Audio
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D127 | **Audio goes through WirePlumber's client library alone** (`wireplumber-0.5`): one `WpCore` on GTK's own main context, an object manager for the node names, `default-nodes-api` for the default sink and source, and `mixer-api` (cubic scale) for every level and mute, as the reference and `wpctl` do. The reference's second, raw libpipewire connection is not ported; the mute shown is `mixer-api`'s, which reads the active route where one is used (route mute and the `monitorMute` of route-less virtual sources are not tracked separately). The widget hides until both modules are active; with no default sink it shows `volume-off` and "No output device". Scroll: 5 % a step, never above 100 %; up never lowers a level set above 100 % elsewhere; every notch counts (no 50 ms floor); steps within 800 ms build on the last target. No right-click mute (`DS-44`). Tooltip "{device} · {n} %" or "{device} · Muted"; muted glyph and percentage in the error colour. The popup's levels run 0 to 100 % and write at most every 16 ms. There is no PipeWire thread: `docs/ARCHITECTURE.md` §8 is corrected. | `AUD-04`; §8 allows a dependency the ported code needs. One connection on the main loop needs no fd glue and no marshalling. | `AUD-01`–`AUD-04`, `NFR-01`, `NFR-04` |
+
+### Battery, brightness, power profile, refresh rate
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D128 | **The reference's battery and brightness values are constants, not keys**: low at 10 % (error colour off mains), the popup's level bar warns at 20 %, minimum brightness 0 (owner: Q19). No DDC/CI: external monitors get no brightness row (owner: Q20). Brightness acts on the bar's own output (owner: Q21). No low-battery notifications (owner: Q22). Health is UPower's `Capacity`, else the reference's `EnergyFull / EnergyFullDesign`. The wording is `BAT-03`'s ("Fully charged", "3 h 10 min remaining"). power-profiles-daemon is read under `org.freedesktop.UPower.PowerProfiles` only and never started. Brightness is written through logind's `SetBrightness` on `/org/freedesktop/login1/session/auto`, falling back to sysfs; changes by other programs are seen by watching the `brightness` file, as the reference does; a scroll step always moves at least one raw step. With UPower not running the glyph is `battery-exclamation`, not the mains plug. Peripheral batteries never stand in for the system battery (`BAT-05`). | `BAT-04` brings the reference's values; Appendix A has no `[battery]` or `[brightness]`. | `BAT-01`–`BAT-05` |
+| D129 | **Refresh rates come from `wlr-output-management`, for every backend**: one client in `compositor/`, bound on GDK's connection, behind `Backend::outputs()` and `set_output_mode()` (`ARCH-11`). The reference has no such code. A change is temporary by the protocol's design, as `BAT-03` asks. `Capabilities::output_modes` is gone: an empty output list means unavailable. The row lists the distinct rates at the current size, in whole hertz unless two would read alike ("59.94 Hz"). | `BAT-03` row 4, `ARCH-11`. Untried on Hyprland, niri and Mango (V6). | `BAT-03`, `ARCH-11`, `ARCH-21` |
+| D130 | **More than five refresh rates are offered in a dropdown** instead of a segmented control (owner: Q23). | The popup is 320 to 360 px wide. | `BAT-03` |
+
+### Network
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D131 | **With no Wi-Fi device and nothing connected the Network glyph is `ethernet-off`**, not the reference's `wifi-question` (owner: Q24). Without NetworkManager the tooltip says "Network service unavailable" and how to fix it, and the click does nothing (`NET-04`). | A wired-only desktop with its cable out has no Wi-Fi problem. | `NET-04` |
+| D132 | **NetworkManager is read through its ObjectManager** (`/org/freedesktop`): every object and property is cached and kept current by its signals, and the state is worked out from the cache with the reference's rules for which connection it describes. Saved profiles are read once each and again on `Updated`. Everything else follows the reference: a new network's profile stays in memory until the connection works, then goes to disk (`Update2`), and is deleted when it fails; failures show at the top of the panel (D54). The secret agent registers as `io.shelly.Shell` without VPN capability, answers `CancelGetSecrets` only for the request it names, stores nothing on `SaveSecrets`, and ignores Connect on an empty field. SSIDs are compared as bytes and shown made valid UTF-8. rfkill runs on a worker. | `NFR-01`; the same result as the reference's device walks with far less traffic (`docs/parity/network.md`, points 9 to 18). | `NET-01`–`NET-05` |
+| D133 | **A password or pairing request from NetworkManager or BlueZ opens its panel at the widget on the focused output's bar**, or any bar's when no output has focus. With no shown widget the request is refused at once, so the daemon can ask elsewhere (owner: Q25). | The reference opens its control center, which Shelly does not have. | `NET-03`, `BTW-01` |
+
+### Bluetooth
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D134 | **A device's kind comes from BlueZ's `Icon`, else its Class of Device read by the Bluetooth assigned numbers**; the reference's fallback misreads the peripheral minor class (a gamepad as a mouse). | `docs/parity/bluetooth.md`, point 12. | `BTW-01` |
+| D135 | **The tooltip names the state and the connected count** ("Bluetooth on, 2 devices connected"), then a line per connected device with its battery (owner: Q26). | §6.3; the reference shows none while nothing is connected. | `WGT-04` |
+| D136 | **Bluetooth keeps `show_label` (hidden on vertical bars, as `NET-02`) and the reference's `[bluetooth]` keys under `[widget.bluetooth]`**: `connect_when_enabled` from M3, `connection_notifications` once toasts exist (M5). `glyph_position`, `peek`, `peek_delay_ms`, `hide_when_adapter_off` and `hide_when_no_connected_device` are dropped (owner: Q27). The panel keeps the reference's Discoverable switch, per-device Auto-reconnect (`Trusted`) and address in an opening row, and the signal level (owner: Q28). Only the adopted adapter's devices are listed. The pairing agent is registered again whenever BlueZ returns (`ARCH-13`). A device's battery comes from BlueZ only; the reference's UPower fallback is not ported yet. | `docs/parity/bluetooth.md`, points 1 to 4, 6, 11 and 13. | `BTW-01`, `BTW-02` |
+
+### Weather
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D137 | **Weather is fetched only while the widget is shown and both coordinates are set**, every 30 minutes, at once after a resume (logind `PrepareForSleep`), with the reference's retry (30 s doubling to 5 minutes). The request leaves out the hourly data and asks for two days. A new place cancels the request in flight and drops the old data and cache; a cleared place deletes the cache. The cache (`$XDG_CACHE_HOME/shelly/weather.json`, mode 0600) is Open-Meteo's answer with its place and time, used at start-up only for the same place. Before the first data the bar shows the cloud glyph alone, the tooltip "Fetching weather…" or the reference's error text (owner: Q29). The tooltip is the place, then the reference's rows as plain lines, then "Updated 14:05" when the data is not this cycle's. Fahrenheit also means mph; the reference's descriptions are kept verbatim ("Drizzle" for rain) (owner: Q29). | `WX-03`, `WX-05`, `NFR-02`, `NFR-05`; `docs/parity/weather.md`, points 1 to 18. | `WX-01`–`WX-05` |
+| D138 | **New dependencies: `wireplumber-0.5` (audio, D127) and `libsoup-3.0` (HTTP, D2)**; HTTPS needs glib-networking at run time. python3-dbusmock is used for manual test sessions only, not by the build. | §8 asks to record each addition. | §8 |
+| D139 | **Places are looked up only from Settings, while the user types** (400 ms after the last key, two characters at least), through Open-Meteo's geocoding; the shell sends nothing until coordinates are set. The stored name is "name, admin1, country" without repeats. The Weather sub-page carries the credit "Weather data by Open-Meteo.com, places by GeoNames" (owner: Q30). | `REF-20`, `NFR-05`; Open-Meteo's data is CC BY 4.0. | `WX-01`, `NFR-05` |
+
+### Settings and components
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D140 | **The widget editor's "not available" hint comes from cheap probes in Settings itself**: `/proc` readable for CPU and RAM, PipeWire's socket for Audio, an adapter in BlueZ's object tree for Bluetooth, a place for Weather. Network and Battery never get one (`NET-04`, `BAT-05`). | `WGT-03`; Settings does not ask the shell (D111). | `WGT-03`, `SET-15` |
+| D141 | **`kBuiltMilestone` is 3**: the M3 widgets' sub-pages and keys show in Settings; `location.*` is a group "Location" on the Weather sub-page, edited by the search. | D86; `docs/parity/weather.md`, point 13. | `WGT-05`, `REF-12` |
+| D142 | **A Spinner component**: the Tabler `loader-2` glyph turning once a second (`--shelly-motion-spinner`), still with GTK's animations off. | The Wi-Fi and Bluetooth panels need one; GTK's spinner draws from the icon theme (`DS-21`, `DS-30`). | `DS-20` |
+| D143 | **A bar window lets go of its child only while GTK still has it**: a managed window destroyed on `close()` has already been released when its C++ destructor runs. | A `Gtk-CRITICAL` on every change of bar position, found while testing M3 (M1 code). | `NFR-08`, D110 |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.
@@ -213,4 +279,6 @@ The list in §8 of the requirements, adjusted to what is actually used. Update w
 | Catch2 ≥ 3 (tests only) | M0 | Unit tests (D1) |
 | Python 3 (build only) | M0 | `tools/gen_glyphs.py`, `tools/gen_tokens.py`, `tools/stage_data.py`; Meson already needs it |
 | gtk4-wayland, wayland-client, wayland-scanner, wayland-protocols ≥ 1.39 | M1 | Extra protocols on GDK's connection (`ARCH-21`) |
-| nlohmann/json ≥ 3.9 (header-only) | M1 | Compositor IPC (D59) |
+| nlohmann/json ≥ 3.9 (header-only) | M1 | Compositor IPC (D59); Open-Meteo responses (M3) |
+| wireplumber-0.5 (brings libpipewire-0.3) | M3 | Audio: default devices, levels and mute (D127) |
+| libsoup-3.0; glib-networking at run time | M3 | Weather and the place search over HTTPS (D2, D138) |

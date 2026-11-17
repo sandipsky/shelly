@@ -45,6 +45,10 @@ generated_headers = [build_config_h, glyph_table_h, tokens_h]
 # ---- shelly-core --------------------------------------------------------------------------
 
 core_sources = files(
+  'core/audio.cpp',
+  'core/battery.cpp',
+  'core/bluetooth.cpp',
+  'core/bluetooth_uuid.cpp',
   'core/color.cpp',
   'core/config/docgen.cpp',
   'core/config/schema.cpp',
@@ -55,10 +59,13 @@ core_sources = files(
   'core/glyphs.cpp',
   'core/ipc.cpp',
   'core/log.cpp',
+  'core/network.cpp',
   'core/main_context.cpp',
   'core/paths.cpp',
   'core/serial_worker.cpp',
+  'core/sysmon.cpp',
   'core/time_format.cpp',
+  'core/weather.cpp',
   'core/window_state.cpp',
 )
 
@@ -67,7 +74,7 @@ core_lib = static_library(
   core_sources,
   generated_headers,
   include_directories: src_inc,
-  dependencies: [giomm_dep, toml_dep, threads_dep],
+  dependencies: [giomm_dep, toml_dep, threads_dep, json_dep],
 )
 
 core_dep = declare_dependency(
@@ -97,6 +104,7 @@ components_sources = files(
   'ui/components/scroll_area.cpp',
   'ui/components/segmented.cpp',
   'ui/components/slider.cpp',
+  'ui/components/spinner.cpp',
   'ui/components/stepper.cpp',
   'ui/components/stylesheet.cpp',
   'ui/components/swatch.cpp',
@@ -134,6 +142,7 @@ compositor_sources = files(
   'compositor/mango/mango_model.cpp',
   'compositor/niri/niri_backend.cpp',
   'compositor/niri/niri_model.cpp',
+  'compositor/output_management.cpp',
   'compositor/workspace_model.cpp',
 )
 
@@ -158,21 +167,32 @@ compositor_dep = declare_dependency(
 services_sources = files(
   'services/app_identity.cpp',
   'services/app_index.cpp',
+  'services/audio_service.cpp',
+  'services/bluetooth_service.cpp',
+  'services/brightness_service.cpp',
+  'services/dbus.cpp',
+  'services/http_client.cpp',
+  'services/network_service.cpp',
+  'services/power_profiles_service.cpp',
+  'services/rfkill.cpp',
   'services/system_font.cpp',
+  'services/system_monitor.cpp',
   'services/time_service.cpp',
+  'services/upower_service.cpp',
+  'services/weather_service.cpp',
 )
 
 services_lib = static_library(
   'shelly-services',
   services_sources,
   include_directories: src_inc,
-  dependencies: [core_dep, compositor_dep],
+  dependencies: [core_dep, compositor_dep, wireplumber_dep, soup_dep, json_dep],
 )
 
 services_dep = declare_dependency(
   link_with: services_lib,
   include_directories: src_inc,
-  dependencies: [core_dep, compositor_dep],
+  dependencies: [core_dep, compositor_dep, wireplumber_dep, soup_dep],
 )
 
 # ---- The shell's own UI: bar, widgets ---------------------------------------------------------
@@ -181,11 +201,21 @@ shell_ui_sources = files(
   'ui/bar/bar_lanes.cpp',
   'ui/bar/bar_manager.cpp',
   'ui/bar/bar_widget.cpp',
+  'ui/bar/percent_label.cpp',
   'ui/bar/bar_window.cpp',
   'ui/bar/widget_factory.cpp',
   'ui/bar/widget_host.cpp',
+  'ui/panels/panel_manager.cpp',
   'ui/widgets/active_window/active_window_widget.cpp',
+  'ui/widgets/audio/audio_widget.cpp',
+  'ui/widgets/battery/battery_widget.cpp',
+  'ui/widgets/bluetooth/bluetooth_panel.cpp',
+  'ui/widgets/bluetooth/bluetooth_widget.cpp',
   'ui/widgets/clock/clock_widget.cpp',
+  'ui/widgets/network/network_widget.cpp',
+  'ui/widgets/network/wifi_panel.cpp',
+  'ui/widgets/sysmon/sysmon_widget.cpp',
+  'ui/widgets/weather/weather_widget.cpp',
   'ui/widgets/workspaces/workspaces_widget.cpp',
 )
 
@@ -206,7 +236,9 @@ shelly_exe = executable(
 shelly_settings_exe = executable(
   'shelly-settings',
   'settings_main.cpp',
+  'settings/availability.cpp',
   'settings/layout.cpp',
+  'settings/location_picker.cpp',
   'settings/setting_row.cpp',
   'settings/settings_application.cpp',
   'settings/settings_page.cpp',

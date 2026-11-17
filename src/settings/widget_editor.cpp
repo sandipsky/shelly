@@ -90,6 +90,7 @@ namespace shelly::settings {
         refresh_visibility(widget);
       }));
     }
+    connections_.push_back(context_.availability.signal_changed().connect([this] { refresh_hints(); }));
     rebuild();
   }
 
@@ -134,6 +135,7 @@ namespace shelly::settings {
         }
       }
     }
+    refresh_hints();
   }
 
   // A change from elsewhere (a hand edit, a reset) rebuilds the lists. Our own writes
@@ -163,6 +165,7 @@ namespace shelly::settings {
     name->set_xalign(0.0F);
     name->set_ellipsize(Pango::EllipsizeMode::END);
     text->append(*name);
+    Gtk::Label* availability_hint = nullptr;
     if (!widget.is_built()) {
       // WGT-03: the widget cannot show anything yet.
       auto* hint = Gtk::make_managed<Gtk::Label>("Not available yet");
@@ -171,11 +174,19 @@ namespace shelly::settings {
       hint->set_ellipsize(Pango::EllipsizeMode::END);
       ui::set_tooltip(*hint, std::format("{} arrives with milestone M{}.", widget.name, widget.milestone));
       text->append(*hint);
+    } else {
+      // WGT-03: built, but nothing to show on this system (no adapter, no place).
+      availability_hint = Gtk::make_managed<Gtk::Label>();
+      availability_hint->add_css_class("shelly-settings-widget-hint");
+      availability_hint->set_xalign(0.0F);
+      availability_hint->set_ellipsize(Pango::EllipsizeMode::END);
+      availability_hint->set_visible(false);
+      text->append(*availability_hint);
     }
     body->append(*text);
     row->append(*body);
 
-    RowView view{body, nullptr, nullptr};
+    RowView view{body, nullptr, nullptr, availability_hint};
     if (has_settings(widget)) {
       view.gear = Gtk::make_managed<ui::IconButton>(
           glyph("settings"), std::format("Configure {}", widget.name), ui::IconButton::Size::Small
@@ -195,6 +206,20 @@ namespace shelly::settings {
 
     rows_.insert_or_assign(std::string{widget.id}, view);
     return *row;
+  }
+
+  void WidgetEditor::refresh_hints() {
+    for (const auto& [id, view] : rows_) {
+      if (view.hint == nullptr) {
+        continue;
+      }
+      const std::optional<std::string> reason = context_.availability.reason(id);
+      view.hint->set_text(reason.value_or(""));
+      view.hint->set_visible(reason.has_value());
+      if (reason) {
+        ui::set_tooltip(*view.hint, *reason);
+      }
+    }
   }
 
   void WidgetEditor::refresh_visibility(const config::WidgetInfo& widget) {

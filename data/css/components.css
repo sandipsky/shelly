@@ -833,3 +833,75 @@ separator.shelly-separator {
   min-height: var(--shelly-border-width);
   background-color: var(--shelly-outline-variant);
 }
+
+/* ---- Spinner ------------------------------------------------------------------- */
+
+@keyframes shelly-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.shelly-spinner {
+  color: var(--shelly-on-surface-variant);
+  animation: shelly-spin var(--shelly-motion-spinner) linear infinite;
+}
+
+/* ---- Pick lists and status text ---------------------------------------------- */
+
+/* A failure or a refused value: one line or a few, in the error colour (D54). */
+.shelly-error-text {
+  color: var(--shelly-error);
+  font-size: var(--shelly-font-size-caption);
+}
+
+.shelly-strong {
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-accent {
+  color: var(--shelly-primary);
+}
+
+/* An icon button for an action that removes something (disconnect, forget). */
+.shelly-icon-button.destructive,
+.shelly-icon-button.destructive:hover {
+  color: var(--shelly-error);
+}
+
+/* Lists of things to pick: networks, devices, places. No stock list styling (DS-21). */
+.shelly-network-list,
+.shelly-device-list {
+  all: unset;
+}
+
+.shelly-network-list > row,
+.shelly-device-list > row {
+  all: unset;
+  min-height: var(--shelly-control-height);
+  padding: var(--shelly-space-1) var(--shelly-space-2);
+  border-radius: var(--shelly-radius-md);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-network-list > row.heading,
+.shelly-device-list > row.heading {
+  min-height: 0;
+  padding-top: var(--shelly-space-2);
+}
+
+.shelly-network-list > row:hover:not(.heading),
+.shelly-device-list > row:hover:not(.heading) {
+  background-color: alpha(currentColor, var(--shelly-state-hover));
+}
+
+.shelly-network-list > row:active:not(.heading),
+.shelly-device-list > row:active:not(.heading) {
+  background-color: alpha(currentColor, var(--shelly-state-pressed));
+}
+
+.shelly-network-list > row:focus-visible,
+.shelly-device-list > row:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: calc(-1 * var(--shelly-focus-ring-width));
+}

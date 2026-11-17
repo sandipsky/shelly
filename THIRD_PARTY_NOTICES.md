@@ -84,7 +84,14 @@ What Shelly takes from it. Every ported file carries a notice in its header poin
 | `src/compositor/niri/niri_model.cpp` | `src/compositors/niri/niri_workspace_backend.cpp` | Ported: parsing of niri's events (M1) |
 | `src/compositor/mango/mango_model.cpp` | `src/compositors/mango/mango_workspace_backend.cpp` | Ported: Mango's monitor and tag model (M1) |
 | `src/core/scroll.hpp` | `lib/ui/input_area.cpp` | Thresholds only: touchpad steps (M1) |
+| `src/core/sysmon.cpp` | `src/system/cpu_stat.cpp`, `src/system/system_monitor_service.cpp` | Ported: the CPU delta, `/proc/meminfo`, the ZFS cache, the tint ramp (M3) |
+| `src/core/audio.cpp`, `src/services/audio_service.cpp` | `src/pipewire/audio_glyphs.cpp`, `pipewire_service.cpp`, `wireplumber_mixer.cpp` | Ported: glyphs, scroll step, WirePlumber mixer use (M3) |
+| `src/core/battery.cpp`, `src/services/upower_service.cpp`, `power_profiles_service.cpp`, `brightness_service.cpp` | `src/dbus/upower/upower_service.cpp`, `src/dbus/power/power_profiles_service.cpp`, `src/system/brightness_service.cpp` | Ported: battery glyphs, thresholds and selection, profiles, backlight discovery and writes (M3) |
+| `src/core/network.cpp`, `src/services/network_service.cpp`, `src/services/rfkill.cpp` | `src/dbus/network/network_display.cpp`, `network_manager_security.h`, `network_manager_service.cpp`, `network_secret_agent.cpp`, `src/system/rfkill_helper.cpp` | Ported: glyphs, security, merging, connection and secret-agent logic, failure texts, rfkill (M3) |
+| `src/core/bluetooth.cpp`, `src/core/bluetooth_uuid.cpp`, `src/services/bluetooth_service.cpp` | `src/dbus/bluetooth/bluetooth_service.cpp`, `bluetooth_agent.cpp`, `bluetooth_uuid_names.cpp`, `src/shell/control_center/tabs/bluetooth_tab.cpp` | Ported: classification, the service-name table, the agent, order (M3) |
+| `src/core/weather.cpp`, `src/services/weather_service.cpp` | `src/system/weather_service.cpp`, `src/shell/bar/widgets/weather_widget.cpp` | Ported: weather codes, glyphs, conversions, parsing, refresh and retry (M3) |
 | `protocols/wlr-foreign-toplevel-management-unstable-v1.xml` | `protocols/` | Copied unchanged; see below |
+| `protocols/wlr-output-management-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M3) |
 
 ## Wayland protocol XML
 
@@ -106,7 +113,32 @@ purpose.  It is provided "as is" without express or implied
 warranty.
 ```
 
+`protocols/wlr-output-management-unstable-v1.xml` is the wlroots protocol, copied from the reference's `protocols/` directory unchanged. Its own notice, which the file keeps:
+
+```
+Copyright © 2019 Purism SPC
+
+Permission to use, copy, modify, distribute, and sell this
+software and its documentation for any purpose is hereby granted
+without fee, provided that the above copyright notice appear in
+all copies and that both that copyright notice and this permission
+notice appear in supporting documentation, and that the name of
+the copyright holders not be used in advertising or publicity
+pertaining to distribution of the software without specific,
+written prior permission.  The copyright holders make no
+representations about the suitability of this software for any
+purpose.  It is provided "as is" without express or implied
+warranty.
+```
+
 The ext-* protocols are not copied: they come from the system's wayland-protocols at build time.
+
+## Data services
+
+| Service | Used for | Terms |
+|---|---|---|
+| [Open-Meteo](https://open-meteo.com/) forecast API | The Weather widget (`WX-03`) | Data under CC BY 4.0; credited on the Weather sub-page (D139) |
+| Open-Meteo geocoding API, with data from [GeoNames](https://www.geonames.org/) | The location search in Settings (`WX-01`) | GeoNames data under CC BY 4.0; credited on the same line |
 
 ## Linked at build time, not bundled
 
@@ -120,4 +152,6 @@ Shelly links these as system libraries. They are not distributed with Shelly's s
 | Fontconfig | Registering the icon font privately | MIT-style (Fontconfig licence) |
 | Catch2 (tests only) | Unit tests | BSL-1.0 |
 | wayland-client, wayland-protocols, wayland-scanner | Extra Wayland protocols | MIT |
-| nlohmann/json (header-only) | Compositor IPC | MIT |
+| nlohmann/json (header-only) | Compositor IPC, Open-Meteo responses | MIT |
+| WirePlumber (libwireplumber-0.5), PipeWire | Audio | MIT |
+| libsoup 3 | HTTP for weather and the place search | LGPL-2.0-or-later |

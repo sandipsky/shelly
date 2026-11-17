@@ -41,7 +41,8 @@ namespace shelly::settings {
     void restore_size();
     void save_size() const;
 
-    Context context_; // First: the pages hold on to it.
+    WidgetAvailability availability_; // Before the context, which refers to it.
+    Context context_;                 // Before the pages: they hold on to it.
     Sidebar sidebar_;
     Gtk::Stack stack_;
     std::vector<SettingsPage*> pages_; // Managed, inside stack_.

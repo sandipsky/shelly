@@ -52,4 +52,45 @@ namespace shelly::ui::bar {
 
   void BarWidget::keep(sigc::connection connection) { connections_.push_back(std::move(connection)); }
 
+  namespace {
+
+    Gtk::PositionType position_of(Edge edge) {
+      switch (edge) {
+      case Edge::Top:
+        return Gtk::PositionType::TOP;
+      case Edge::Bottom:
+        return Gtk::PositionType::BOTTOM;
+      case Edge::Left:
+        return Gtk::PositionType::LEFT;
+      case Edge::Right:
+        return Gtk::PositionType::RIGHT;
+      }
+      return Gtk::PositionType::TOP;
+    }
+
+  } // namespace
+
+  void BarWidget::toggle_panel(
+      const std::string& panel_id, std::function<Gtk::Widget*()> build, ui::PanelPlacement placement
+  ) {
+    // The host spans the bar's thickness and carries the hover tint, so it is the anchor
+    // (DS-40: it keeps the tint while the popup is open).
+    Gtk::Widget* anchor = get_parent() != nullptr ? get_parent() : this;
+    services().panels.toggle(
+        ui::PanelRequest{
+            .id = panel_id,
+            .anchor = anchor,
+            .monitor = {},
+            .bar_edge = position_of(context_.edge),
+            .placement = placement,
+            .build = std::move(build),
+        }
+    );
+  }
+
+  bool BarWidget::panel_open(const std::string& panel_id) const {
+    const Gtk::Widget* anchor = get_parent() != nullptr ? get_parent() : this;
+    return services().panels.is_open(panel_id, anchor);
+  }
+
 } // namespace shelly::ui::bar

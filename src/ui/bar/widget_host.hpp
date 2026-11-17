@@ -21,7 +21,7 @@ namespace shelly::ui::bar {
   //   scroll       one wheel notch is one step; touchpad swipes are accumulated (DS-43)
   class WidgetHost : public Gtk::Box {
   public:
-    WidgetHost(std::unique_ptr<BarWidget> widget, config::Store& config);
+    WidgetHost(std::unique_ptr<BarWidget> widget, config::Store& config, ui::PanelManager& panels);
     ~WidgetHost() override;
 
     [[nodiscard]] BarWidget& widget() { return *widget_; }
@@ -31,6 +31,7 @@ namespace shelly::ui::bar {
 
     std::unique_ptr<BarWidget> widget_;
     config::Store& config_;
+    ui::PanelManager& panels_;
     std::string visible_key_;
     ScrollStepper scroll_;
     std::vector<sigc::connection> connections_;
