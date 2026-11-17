@@ -67,7 +67,12 @@ namespace shelly::ui {
     button_.signal_toggled().connect(sigc::mem_fun(*this, &Dropdown::on_toggled));
   }
 
-  Dropdown::~Dropdown() { popover_.unparent(); }
+  Dropdown::~Dropdown() {
+    // Members go in reverse order, so items_ is gone before the popover and its list
+    // are disposed; the list must not call back into the header function then.
+    list_.unset_header_func();
+    popover_.unparent();
+  }
 
   void Dropdown::set_items(std::vector<Item> items) {
     const std::string previous = selected();

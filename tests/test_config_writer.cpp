@@ -117,6 +117,20 @@ TEST_CASE("every value type survives a write", "[config][writer]") {
   CHECK(loaded.snapshot.get_list("widget.session.hidden_actions") == StringList{"suspend", "reboot"});
 }
 
+TEST_CASE("numbers are written the way a person would write them", "[config][writer]") {
+  // A slider at 90 % stores 1.0 - 0.1; the file says 0.9, not 0.90000000000000002.
+  const TempDir dir;
+  const fs::path file = dir.path() / "config.toml";
+  REQUIRE(set(file, "bar.background_opacity", 1.0 - 0.1).ok);
+  REQUIRE(set(file, "location.longitude", 85.324).ok);
+
+  const std::string text = read_file(file);
+  INFO(text);
+  CHECK(text.find("background_opacity = 0.9\n") != std::string::npos);
+  CHECK(text.find("longitude = 85.324\n") != std::string::npos);
+  CHECK(load_file(file).snapshot.get_number("bar.background_opacity") == 0.9);
+}
+
 TEST_CASE("keys the schema does not know are kept", "[config][writer]") {
   // Settings of features that have not landed yet, or of a newer Shelly, must not be lost.
   const TempDir dir;

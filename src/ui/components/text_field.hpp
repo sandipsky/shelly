@@ -19,6 +19,10 @@ namespace shelly::ui {
     [[nodiscard]] Glib::ustring text() const;
     void set_placeholder(const Glib::ustring& placeholder);
 
+    // Marks the text as not usable, with the reason as a tooltip; an empty message clears
+    // the mark. The next edit clears it too.
+    void set_error(const Glib::ustring& message);
+
     // Emitted on every edit: for search fields and filters.
     [[nodiscard]] sigc::signal<void(const Glib::ustring&)>& signal_changed() { return signal_changed_; }
 

@@ -110,6 +110,11 @@
   --shelly-swatch-size: 12px;
   --shelly-scrollbar-width: 6px;
   --shelly-drop-line-width: 2px;
+  --shelly-field-width: 224px;          /* text fields at the end of a settings row */
+
+  /* ---- Settings window (SET-02, docs/design/DESIGN.md). ---- */
+  --shelly-settings-sidebar-width: 240px;
+  --shelly-settings-content-max-width: 720px; /* pages centre at this width in wider windows */
 
   /* ---- Bar (docs/parity/bar.md). ---- */
   --shelly-bar-pill-padding: 6px;       /* the hover pill reaches this far past a widget's content */
@@ -122,11 +127,15 @@
   --shelly-workspace-radius-rectangular: 4px;
   --shelly-workspace-empty-opacity: 0.55;    /* the empty colour is drawn at this strength */
 
+  /* ---- Active window (docs/parity/active-window.md). ---- */
+  --shelly-active-window-min-width: 80px;    /* the reference's min_length, on horizontal bars */
+
   /* ---- Motion. One ease-out curve for everything. ---- */
   --shelly-motion-hover: 120ms;   /* hover and press */
   --shelly-motion-popup: 180ms;   /* popup open and close */
   --shelly-motion-bar: 200ms;     /* bar auto-hide slide */
   --shelly-motion-page: 240ms;    /* page transitions */
+  --shelly-motion-highlight: 1600ms; /* how long a row found by search stays highlighted (SET-23) */
   --shelly-motion-popup-slide: 8px;
   --shelly-motion-ease: cubic-bezier(0.2, 0, 0, 1);
 

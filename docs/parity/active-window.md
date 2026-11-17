@@ -307,7 +307,7 @@ Points that need a decision are marked **Decide**; they belong in `docs/OPEN_QUE
 |---|---|
 | 1, 2 (clicks) | D63: per compositor; untried on the real compositors (V2) |
 | 3 (fallback glyph) | D80: `app-window` |
-| 4, 5, 6 (minimum and maximum) | D80: no minimum; the title is cut at 34 characters; to confirm (Q12) |
+| 4, 5, 6 (minimum and maximum) | D80: the title is cut at 34 characters. D116 (owner, 2026-11-17): the reference's 80 px minimum on horizontal bars, while the widget shows something |
 | 9, 10 (`NoDisplay`, desktop ids) | D81: applications come from GIO, `NoDisplay` ones included |
 | 14 (global focus) | D80 |
 | 16 (rotated title) | `AW-05`, with `ui::RotatedBin` |

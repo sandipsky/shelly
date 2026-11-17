@@ -107,6 +107,13 @@ window.shelly-bar {
   -gtk-icon-size: var(--shelly-bar-glyph-scale);
 }
 
+/* Never narrower than the reference's minimum while it shows something, so neighbours
+   stay put when a short title appears (D116). With nothing to show it is hidden and
+   takes no space (AW-07). Horizontal bars only, as in the reference. */
+.shelly-bar.horizontal .shelly-active-window {
+  min-width: var(--shelly-active-window-min-width);
+}
+
 /* ---- Workspaces (WS-01 to WS-18) ----------------------------------------------- */
 
 /*

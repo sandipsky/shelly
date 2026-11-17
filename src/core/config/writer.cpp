@@ -259,8 +259,13 @@ namespace shelly::config {
       }
     }
 
+    // Floats with six significant digits: a slider's 0.9 is written as 0.9, not as
+    // 0.90000000000000002 (toml++ as packaged prints 17 digits otherwise). Six digits keep
+    // every float Shelly has: opacities, and coordinates to about 10 m.
     std::ostringstream serialized;
-    serialized << root << '\n';
+    serialized
+        << toml::toml_formatter{root, toml::toml_formatter::default_flags | toml::format_flags::relaxed_float_precision}
+        << '\n';
     const std::string text = serialized.str();
 
     // Same directory as the target, so the rename stays on one filesystem and is atomic.

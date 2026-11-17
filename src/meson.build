@@ -48,6 +48,7 @@ core_sources = files(
   'core/color.cpp',
   'core/config/docgen.cpp',
   'core/config/schema.cpp',
+  'core/config/search.cpp',
   'core/config/snapshot.cpp',
   'core/config/store.cpp',
   'core/config/writer.cpp',
@@ -58,6 +59,7 @@ core_sources = files(
   'core/paths.cpp',
   'core/serial_worker.cpp',
   'core/time_format.cpp',
+  'core/window_state.cpp',
 )
 
 core_lib = static_library(
@@ -81,8 +83,10 @@ components_sources = files(
   'ui/components/button.cpp',
   'ui/components/card.cpp',
   'ui/components/chip.cpp',
+  'ui/components/color_button.cpp',
   'ui/components/dropdown.cpp',
   'ui/components/empty_state.cpp',
+  'ui/components/font_dropdown.cpp',
   'ui/components/icon.cpp',
   'ui/components/icon_button.cpp',
   'ui/components/panel.cpp',
@@ -154,6 +158,7 @@ compositor_dep = declare_dependency(
 services_sources = files(
   'services/app_identity.cpp',
   'services/app_index.cpp',
+  'services/system_font.cpp',
   'services/time_service.cpp',
 )
 
@@ -196,12 +201,20 @@ shelly_exe = executable(
   install: true,
 )
 
+# The Settings app links the services library for the system font (APP-04). It has no
+# layer surfaces, so the gtk4-layer-shell link order (ARCH-20) does not concern it.
 shelly_settings_exe = executable(
   'shelly-settings',
   'settings_main.cpp',
+  'settings/layout.cpp',
+  'settings/setting_row.cpp',
   'settings/settings_application.cpp',
+  'settings/settings_page.cpp',
   'settings/settings_window.cpp',
-  dependencies: [components_dep, core_dep, gtkmm_dep],
+  'settings/shell_presence.cpp',
+  'settings/sidebar.cpp',
+  'settings/widget_editor.cpp',
+  dependencies: [services_dep, components_dep, core_dep, gtkmm_dep],
   install: true,
 )
 

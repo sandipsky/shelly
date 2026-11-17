@@ -8,7 +8,7 @@ How Shelly is tested, and what has and has not been checked (`TEST-02`). Updated
 
 | Test | Covers |
 |---|---|
-| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs |
+| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written |
 | `command-line` | `shelly --version`, `--check-config` with line numbers, argument errors, `msg` without a running shell |
 | `link-order` | `ARCH-20`: gtk4-layer-shell before libwayland-client in the `shelly` binary |
 | `config-doc-is-current` | `docs/CONFIG.md` matches the schema |
@@ -52,6 +52,38 @@ In a headless sway session (`WLR_BACKENDS=headless`), with a virtual pointer for
 | Two monitors, hotplug (`MON-01`, `MON-02`) | — | **Not checked** |
 | Fractional scale (`DS-53`) | — | **Not checked** |
 
+## What was checked by hand in M2
+
+In a headless sway session, with the shell running beside Settings where the check needs it, keyboard input through `wtype`, a virtual pointer that can hold a button for drags, and screenshots with grim. Config and state went to a throw-away `XDG_CONFIG_HOME` and `XDG_STATE_HOME`; GSettings to its memory or keyfile backend.
+
+| Check | How | Result |
+|---|---|---|
+| Window: title bar, default and minimum size, nine sidebar entries with glyphs (`SET-01`–`SET-03`, `SET-06`) | 1280 × 800 and 720 × 480 outputs | Pass |
+| Size remembered (`SET-06`) | Floating window resized to 1000 × 700, closed, opened again | Pass: `settings-window.ini`, mode 0600, same size back. Tiled and maximized not tried |
+| Single instance; `shelly msg settings` focuses it (`SET-01`, `IPC-01`) | Second launch through the shell | Pass: exit 0, one window |
+| Pages built from the schema, groups as D29 (`SET-04`); later pages say which milestone brings them (D86) | Every page | Pass |
+| Every control writes and the bar follows (`SET-10`, `SET-36`, `CFG-06`) | Shell running; stepper (height), colour field and palette, slider (opacity 90 %), dropdown (Semibold), switch (scroll wraparound), colour dropdown, text field (tooltip format), eye (active window), segmented (position Left) | Pass: each key in `config.toml` within a second; the bar changed height, colour, weight, edge, and hid the window title |
+| Slider writes while dragged, last value lands (`SET-10`, D91) | Keyboard Page Down | Pass. A pointer drag of the slider was not tried |
+| Rejected value not written (D93) | Time zone `Mars/Base` | Pass: field marked, file unchanged |
+| Reset button (`SET-12`) | Rows changed from their default | Shown; resetting was not clicked through by hand (the store's reset is unit-tested) |
+| Shown only when, disabled with reason, forced value (`SET-11`, `WS-13`) | Type Dynamic; Show labels under Minimal | Pass: Number of workspaces hides, and its search result highlights Type; Show labels shows on, disabled, with the reason over its text and its switch |
+| Height reads "Width" on a vertical bar (`BAR-01`) | Position Left | Pass |
+| Shell-not-running banner (`SET-14`) | Settings with and without the shell | Pass: shown without, gone with |
+| Unreadable `config.toml` (D107) | Syntax error written while Settings runs | Pass: error banner with the line; pages read-only |
+| Search: results replace the list, location shown, Enter and click open the row, highlight, focus moves to it, Escape, no results (`SET-20`–`SET-24`) | Queries "work", "start", "show lab", "height", "zzz"; Ctrl+F | Pass |
+| A result on a sub-page and in the widget editor (`SET-23`, `SET-34`) | "work" → Workspaces sub-page; "start" → Start lane | Pass |
+| Widget editor: rows, gear on built widgets, eye, "Not available yet" (`SET-30`, `SET-31`, `SET-33`, `SET-35`, `WGT-03`) | Bar page | Pass |
+| Drag within and between lanes; drop line; lifted row; empty lane takes drops; auto-scroll at the edge (`SET-32`) | Virtual pointer | Pass after D109 |
+| Alt+arrows move rows (`SET-32`) | Clock with Alt+Left | Pass: moved to Start, one write |
+| Sub-page breadcrumb and back (`SET-34`) | Workspaces, Active window, Clock | Pass |
+| Font family: searchable, each family in its own face; family and size reach GSettings `font-name` through the shell (`APP-01`–`APP-04`, D98) | GSettings keyfile backend | Pass: `DejaVu Serif 11`, then `12`; Settings and the bar switched family |
+| System font written only on change (D120) | Keyfile backend: family set by hand, first start; `gsettings set` to another font, restart; family edited while stopped, start; size edited while running | Pass: applied; left alone; applied (`DejaVu Sans 10`); applied at once (`13`) |
+| Active window at least 80 px on a horizontal bar (D116) | `foot -T ab`, then Display Icon, then a left bar, with the clock right after it in Start | Pass: the clock stays in the same place for the short title and for the icon alone; no minimum on the left bar; with no window the widget takes no space |
+| Size row disabled without the GSettings schema (`APP-06`) | — | **Not checked**: the schema is installed here |
+| Keyboard throughout (`SET-13`) | Arrows in the sidebar, Tab into the page, Space on controls, Alt+Left back | Pass for the paths above; a full Tab walk of every page was not done |
+| AddressSanitizer and UBSan on the running app (`NFR-08`) | ASan build: search, sub-pages, edits, close | Pass after D110 (it found a use-after-free in `Dropdown` and children left on custom containers) |
+| 1.25×, 1.5×, 2× scale (`DS-53`) | — | **Not checked** |
+
 ## Verifying M1 on a real machine
 
 For a Linux machine running Hyprland, niri or MangoWM. Nothing needs installing system-wide: Shelly runs from its build directory.
@@ -94,6 +126,10 @@ On each compositor, top bar first, then `position = "left"`:
 3. **Clock** (`CLK-01`–`CLK-03`): the time, the date tooltip, `format = "{:%H:%M:%S}"` ticking every second.
 4. **Bar** (`BAR-01`–`BAR-17`): `thickness`, `color`, `background_opacity`, `font_size`, `font_weight` and `position` apply within a second, without restarting; windows do not go under the bar.
 5. With two monitors: one bar each, each showing its own workspaces; unplugging and plugging back.
+
+### 4a. Settings (M2)
+
+With the shell running, start `meson devenv -C build ./src/shelly-settings`, or `shelly msg settings`. Change Bar › Height, Colour, Position and the widget lanes, and the bar should follow within a second. Appearance › Font family should also change the font of GTK applications.
 
 ### 5. What to send back
 

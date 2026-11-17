@@ -18,8 +18,18 @@ namespace shelly::ui {
     void set_label(const Glib::ustring& label);
     void set_description(const Glib::ustring& description);
 
+    // A tooltip for the whole row, such as why it is disabled (SET-11). Shown wherever
+    // the row has no tooltip of its own: over a cut-off description that comes first,
+    // and the control's own tooltip wins over its control. Empty removes it.
+    void set_note(const Glib::ustring& note);
+
     // The control on the right. Replaces any previous one.
     void set_control(Gtk::Widget& control);
+
+    // Disables the control and dims the text (SET-11, SET-15). The row itself stays
+    // sensitive, so its note still shows when the pointer is over the text: GTK sends
+    // the pointer over an insensitive widget to its parent, which would have no tooltip.
+    void set_enabled(bool enabled);
 
     // A widget before the label: a glyph, a drag handle, an avatar.
     void set_leading(Gtk::Widget& leading);
@@ -28,6 +38,7 @@ namespace shelly::ui {
     Gtk::Box text_;
     Gtk::Label label_;
     Gtk::Label description_;
+    Glib::ustring note_;
     Gtk::Widget* control_ = nullptr;
     Gtk::Widget* leading_ = nullptr;
   };

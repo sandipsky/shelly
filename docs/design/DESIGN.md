@@ -2,7 +2,7 @@
 
 The design of Shelly's surfaces (`DS-51`): the final token values, a spec for each shared component, and a layout sketch for every surface.
 
-**Status: draft, waiting for the owner's agreement.** M1's UI work starts once this is agreed (`DS-51`, exit criterion of M0). The components described here exist and can be seen with `shelly-gallery`.
+**Status: agreed by the owner (D38).** Changes since are recorded in `docs/DECISIONS.md` and marked here. The components described here exist and can be seen with `shelly-gallery`.
 
 Where this document and `docs/requirements.md` disagree, the requirements win.
 
@@ -107,7 +107,14 @@ All in `src/ui/components/`, styled only by `data/css/components.css` (`DS-20`, 
 | **Empty state** | Centred: 40 px glyph, title (15, weight 600), one sentence. | |
 | **Scroll area** | Vertical; a 6 px overlay scrollbar that does not take width from the content. | Thumb brightens on hover. |
 
-**Not finished in M0**, and where it lands: the reorderable list does not yet scroll its container when a drag reaches the edge (`SET-32`; M2, with the widget editor). The Dropdown has no type-to-search, which the font family dropdown needs (`APP-01`; M2). The colour button with a hex field (`BAR-04`) is M2.
+Added in M2:
+
+| Component | Anatomy and size | States and behaviour |
+|---|---|---|
+| **Font dropdown** | The Dropdown's button, the family drawn in its own face. Its menu: a Text field with a search glyph, then a list of families, each in its own face, at most eight rows high and 288 wide. | Typing filters; Enter picks the first match; Down moves into the list. The list is virtual, so hundreds of families cost only the visible rows (`APP-01`, D97). |
+| **Colour button** | A Text field holding the hex value, with a 24 px swatch button at its start. The swatch opens a menu of 18 swatches in two rows: the surface ramp, the two text colours, Primary, Tertiary, then the GNOME accents. The current colour wears a ring. | A malformed value marks the field in the error colour and is not used (`BAR-04`, D96). |
+
+Also from M2: a Text field has an error state (border in `error`, the reason as tooltip); the Scroll area scrolls while a drag nears its top or bottom edge (D108); a Row can be disabled with a note that shows over its whole width (D94). What M0 left unfinished here (auto-scroll, type-to-search, the colour button) is done.
 
 ## 4. Surfaces
 
@@ -257,11 +264,16 @@ A normal window, 960 × 660 by default, 720 × 480 at least, with a 40 px title 
 │                    │  │ Opacity            ▬▬▬▬▬▬▬▬▬● 100 %   ││
 │                    │  └───────────────────────────────────────┘│
 │                    │  Widgets                                  │
-│                    │  [ Start ]   [ Center ]   [ End ]         │
+│                    │  Start                                    │
+│                    │  ┌───────────────────────────────────────┐│
+│                    │  │ ⠿ [▣] Launcher                   [eye]││
+│                    │  │ ⠿ [▣] Workspaces          [gear] [eye]││
+│                    │  └───────────────────────────────────────┘│
+│                    │  Center ...   End ...                     │
 └────────────────────┴───────────────────────────────────────────┘
 ```
 
-The widget editor is three Cards side by side, each a Reorderable list whose rows are: handle, glyph, name, gear, eye (`SET-31`). A hidden widget's row is dimmed with the eye-off glyph. A widget's settings open as a sub-page with a back button and the breadcrumb "Bar › Widgets › Workspaces" (`SET-34`). While searching, results replace the navigation list, each showing the setting's label over its location (`SET-22`). When the shell is not running, a quiet banner under the title bar says changes apply when Shelly starts (`SET-14`).
+The widget editor is three Cards, Start, Center and End, one under the other (D89: side by side, 216 px columns cut names short), each a Reorderable list whose rows are: handle, glyph, name, gear, eye (`SET-31`). A hidden widget's row is dimmed with the eye-off glyph. A widget's settings open as a sub-page with a back button and the breadcrumb "Bar › Widgets › Workspaces" (`SET-34`). While searching, results replace the navigation list, each showing the setting's label over its location (`SET-22`). When the shell is not running, a quiet banner under the title bar says changes apply when Shelly starts (`SET-14`); an unreadable `config.toml` gets an error banner and makes the pages read-only (D107). A page whose features are not built yet shows an Empty state naming the milestone that brings them (D86).
 
 Group names of the pages specified so far are in `docs/DECISIONS.md`, D29.
 

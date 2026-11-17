@@ -7,7 +7,7 @@ Statements here are of two kinds:
 - **Required** — taken from the requirements, cited by ID.
 - **Proposed** — a design choice made here to fill a gap. Marked "(proposed)". Each one must be confirmed against the Noctalia reference during M0 and recorded in `docs/DECISIONS.md`, or replaced.
 
-This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61).
+This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98).
 
 ## 1. System overview
 
@@ -162,7 +162,7 @@ Each service is a main-thread object holding state, emitting change signals and 
 | Session | logind, compositor backend | Session panel, lock screen, idle |
 | Authentication | PAM, service name `shelly` | Lock screen |
 | Accounts | AccountsService (optional), `~/.face`, GECOS | Lock screen |
-| System font (new) | GSettings `org.gnome.desktop.interface` | Appearance page |
+| System font (new) | GSettings `org.gnome.desktop.interface` | The shell applies Appearance › Font to it; the Appearance page reads it (D98) |
 
 Rules for every service:
 
@@ -263,7 +263,7 @@ SettingsWindow
                  └── sub-pages for widget settings, with back button and breadcrumb (SET-34)
 ```
 
-- Pages and rows are built from the schema wherever possible, so every setting is searchable by construction (`SET-21`). Custom editors exist for the widget editor (`SET-30` to `SET-36`), the session action list (`SES-01`) and pickers.
+- Pages and rows are built from the schema wherever possible, so every setting is searchable by construction (`SET-21`). Custom editors exist for the widget editor (`SET-30` to `SET-36`), the session action list (`SES-01`) and pickers. A setting appears once the milestone that builds its feature is reached (D86).
 - Changes apply immediately; sliders are debounced, text fields commit on Enter or focus loss (`SET-10`).
 - Same tokens and components as the shell (`SET-05`).
 

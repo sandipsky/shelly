@@ -3,6 +3,7 @@
 #include "core/color.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <format>
 #include <glib.h>
@@ -113,7 +114,11 @@ namespace shelly::config {
     }
 
     Condition when(std::string key, std::vector<std::string> values, std::string reason = {}) {
-      return Condition{std::move(key), std::move(values), std::move(reason)};
+      Condition condition;
+      condition.key = std::move(key);
+      condition.values = std::move(values);
+      condition.reason = std::move(reason);
+      return condition;
     }
 
     // ---- Shared choice lists ----------------------------------------------------------------
@@ -195,7 +200,8 @@ namespace shelly::config {
 
       out.push_back(describe(
           text("appearance.font_family", "", "APP-01"), page, "", "Fonts", "Font family",
-          "Font for every Shelly surface and for the system UI font. Empty leaves the system font as it is.",
+          "Font for every Shelly surface and for the system UI font. Until one is chosen, the system font stays as "
+          "it is.",
           {"typeface", "text", "system font"}
       ));
       out.back().control = Control::FontDropdown;
@@ -205,7 +211,8 @@ namespace shelly::config {
       size.unit = "pt";
       out.push_back(describe(
           std::move(size), page, "", "Fonts", "Font size",
-          "Size of the system UI font. Text inside Shelly is not affected. 0 leaves the system size as it is.",
+          "Size of the system UI font; text inside Shelly is not affected. Until one is chosen, the system size "
+          "stays as it is.",
           {"text size", "system font", "scale"}
       ));
     }
@@ -385,6 +392,7 @@ namespace shelly::config {
       Setting show_labels = boolean("widget.workspaces.show_labels", true, "WS-03");
       show_labels.enabled_when =
           when("widget.workspaces.style", {"pills", "circle", "rectangular"}, "Minimal style always shows labels.");
+      show_labels.enabled_when->forced = "true"; // WS-13: forced on while Minimal is selected.
       out.push_back(describe(
           std::move(show_labels), page, "Workspaces", "Appearance", "Show labels",
           "Show the workspace number on each indicator.", {"numbers", "names"}
@@ -447,7 +455,7 @@ namespace shelly::config {
       // Clock. The four format keys are the reference's (CLK-01, docs/parity/clock.md).
       out.push_back(describe(
           text("widget.clock.format", "{:%H:%M}", "CLK-01"), page, "Clock", "Format", "Format",
-          "What the clock shows, in strftime tokens such as %H:%M. A line break (\n) gives two lines.",
+          "What the clock shows, in strftime tokens such as %H:%M. A line break (\\n) gives two lines.",
           {"time", "date", "24 hour", "12 hour", "seconds", "strftime"}
       ));
       out.push_back(describe(
@@ -586,6 +594,52 @@ namespace shelly::config {
             {"idle", "timeout", "sleep", "dpms", "blank"}
         ));
       }
+    }
+
+    // ---- Milestones ----------------------------------------------------------------------------
+    //
+    // Which milestone builds each setting's feature (requirements §10, docs/IMPLEMENTATION_PLAN.md).
+    // Settings shows a setting only from that milestone on (kBuiltMilestone). The first
+    // matching prefix wins. Cheap to change; it goes away once M9 has built everything.
+
+    int milestone_of(const Setting& setting) {
+      // The eye of the widget editor (SET-33) exists for all fifteen widgets from M2.
+      if (setting.key.starts_with("widget.") && setting.key.ends_with(".visible")) {
+        return 2;
+      }
+      struct Prefix {
+        std::string_view prefix;
+        int milestone;
+      };
+      constexpr Prefix kPrefixes[] = {
+          {"appearance.", 2},
+          {"bar.autohide", 9}, // Off works since M1; On and Smart are M9 (BAR-14, BAR-15).
+          {"bar.", 1},
+          {"widget.workspaces.", 1},
+          {"widget.active_window.", 1},
+          {"widget.clock.", 1},
+          {"widget.weather.", 3},
+          {"widget.cpu.", 3},
+          {"widget.ram.", 3},
+          {"widget.network.", 3},
+          {"widget.battery.", 3},
+          {"widget.audio.", 3},
+          {"widget.launcher.", 4},
+          {"widget.session.", 4},
+          {"widget.wallpaper.", 6},
+          {"launcher.", 4},
+          {"location.name", 3},
+          {"location.latitude", 3},
+          {"location.longitude", 3},
+          {"location.", 8},
+          {"power.", 8},
+      };
+      for (const Prefix& entry : kPrefixes) {
+        if (setting.key.starts_with(entry.prefix)) {
+          return entry.milestone;
+        }
+      }
+      return 0; // Unknown: the schema test requires every setting to be listed above.
     }
 
     // ---- Validation helpers ------------------------------------------------------------------
@@ -994,6 +1048,41 @@ namespace shelly::config {
     return rejected(setting, "the value could not be checked");
   }
 
+  std::optional<Value> value_from_literal(const Setting& setting, std::string_view text) {
+    switch (setting.type) {
+    case Type::Bool:
+      if (text == "true" || text == "false") {
+        return Value{text == "true"};
+      }
+      return std::nullopt;
+    case Type::Int: {
+      std::int64_t number = 0;
+      const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
+      if (error != std::errc{} || end != text.data() + text.size()) {
+        return std::nullopt;
+      }
+      return Value{number};
+    }
+    case Type::Float: {
+      double number = 0.0;
+      const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), number);
+      if (error != std::errc{} || end != text.data() + text.size()) {
+        return std::nullopt;
+      }
+      return Value{number};
+    }
+    case Type::String:
+    case Type::Enum:
+    case Type::Color:
+    case Type::Time:
+    case Type::TimeZone:
+      return Value{std::string{text}};
+    case Type::List:
+      return std::nullopt;
+    }
+    return std::nullopt;
+  }
+
   std::string_view lane_key(Lane lane) {
     switch (lane) {
     case Lane::Start:
@@ -1035,6 +1124,9 @@ namespace shelly::config {
     add_launcher(settings_);
     add_location(settings_);
     add_power(settings_);
+    for (Setting& setting : settings_) {
+      setting.milestone = milestone_of(setting);
+    }
   }
 
   const Schema& Schema::instance() {

@@ -20,8 +20,8 @@ implementation are added as those features land.
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
-| `appearance.font_family` | Fonts › Font family | string | `""` | Any text | Font for every Shelly surface and for the system UI font. Empty leaves the system font as it is. | `APP-01` |
-| `appearance.system_font_size` | Fonts › Font size | integer | `0` | 8 to 20, or 0 | Size of the system UI font. Text inside Shelly is not affected. 0 leaves the system size as it is. | `APP-02` |
+| `appearance.font_family` | Fonts › Font family | string | `""` | Any text | Font for every Shelly surface and for the system UI font. Until one is chosen, the system font stays as it is. | `APP-01` |
+| `appearance.system_font_size` | Fonts › Font size | integer | `0` | 8 to 20, or 0 | Size of the system UI font; text inside Shelly is not affected. Until one is chosen, the system size stays as it is. | `APP-02` |
 
 ## Bar
 
@@ -77,8 +77,7 @@ implementation are added as those features land.
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.clock.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Clock widget is shown on the bar. | `WGT-01` |
-| `widget.clock.format` | Format › Format | string | `"{:%H:%M}"` | Any text | What the clock shows, in strftime tokens such as %H:%M. A line break (
-) gives two lines. | `CLK-01` |
+| `widget.clock.format` | Format › Format | string | `"{:%H:%M}"` | Any text | What the clock shows, in strftime tokens such as %H:%M. A line break (\n) gives two lines. | `CLK-01` |
 | `widget.clock.vertical_format` | Format › Format on a vertical bar | string | `""` | Any text | Used when the bar is at the left or right. Empty splits the format above at its colons and spaces. | `CLK-01` |
 | `widget.clock.tooltip_format` | Format › Tooltip format | string | `"{:%A, %B %d, %Y}"` | Any text | What the tooltip shows. Empty means no tooltip. | `CLK-01` |
 | `widget.clock.timezone` | Format › Time zone | time zone | `""` | A time zone name, or empty | A zone name such as Europe/Berlin, for a clock in another zone. Empty uses the system's zone. | `CLK-01` |

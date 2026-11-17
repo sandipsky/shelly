@@ -2,6 +2,7 @@
 
 #include "core/tokens.hpp"
 #include "ui/components/icon.hpp"
+#include "ui/components/tooltip.hpp"
 
 #include <gtkmm/eventcontrollerfocus.h>
 
@@ -21,6 +22,7 @@ namespace shelly::ui {
 
     entry_.signal_changed().connect([this] {
       if (!updating_) {
+        set_error({});
         signal_changed_.emit(entry_.get_text());
       }
     });
@@ -41,6 +43,16 @@ namespace shelly::ui {
   Glib::ustring TextField::text() const { return entry_.get_text(); }
 
   void TextField::set_placeholder(const Glib::ustring& placeholder) { entry_.set_placeholder_text(placeholder); }
+
+  void TextField::set_error(const Glib::ustring& message) {
+    if (message.empty()) {
+      remove_css_class("error");
+      clear_tooltip(*this);
+      return;
+    }
+    add_css_class("error");
+    set_tooltip(*this, message);
+  }
 
   void TextField::commit() {
     const Glib::ustring current = entry_.get_text();

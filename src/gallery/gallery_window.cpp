@@ -7,8 +7,10 @@
 #include "ui/components/button.hpp"
 #include "ui/components/card.hpp"
 #include "ui/components/chip.hpp"
+#include "ui/components/color_button.hpp"
 #include "ui/components/dropdown.hpp"
 #include "ui/components/empty_state.hpp"
+#include "ui/components/font_dropdown.hpp"
 #include "ui/components/icon.hpp"
 #include "ui/components/icon_button.hpp"
 #include "ui/components/panel.hpp"
@@ -443,7 +445,36 @@ namespace shelly::gallery {
     field_disabled->set_text("Disabled");
     field_disabled->set_sensitive(false);
     sample(more_fields, *field_disabled, "Disabled");
+    auto* field_error = Gtk::make_managed<TextField>();
+    field_error->set_text("Mars/Base");
+    field_error->set_error("\"Mars/Base\" is not a time zone this system knows.");
+    sample(more_fields, *field_error, "Error");
     more_fields.append(text("Click a field to see its focus ring.", "gallery-note"));
+
+    Gtk::Box& fonts = section(column, "Font dropdown", "Type to search; each family in its own face (APP-01).");
+    Gtk::Box& font_samples = strip(fonts);
+    auto* font = Gtk::make_managed<FontDropdown>();
+    font->set_family("DejaVu Serif");
+    sample(font_samples, *font, "Live");
+    auto* font_unknown = Gtk::make_managed<FontDropdown>();
+    sample(font_samples, *font_unknown, "No family");
+    auto* font_disabled = Gtk::make_managed<FontDropdown>();
+    font_disabled->set_family("DejaVu Sans");
+    font_disabled->set_sensitive(false);
+    sample(font_samples, *font_disabled, "Disabled");
+
+    Gtk::Box& colors = section(column, "Colour button", "A hex field; the swatch opens the palette (BAR-04).");
+    Gtk::Box& color_samples = strip(colors);
+    auto* color = Gtk::make_managed<ColorButton>();
+    color->set_color(tokens::surface);
+    sample(color_samples, *color, "Live");
+    auto* color_accent = Gtk::make_managed<ColorButton>();
+    color_accent->set_color(tokens::gnome_blue);
+    sample(color_samples, *color_accent, "Accent");
+    auto* color_disabled = Gtk::make_managed<ColorButton>();
+    color_disabled->set_color(tokens::surface_container);
+    color_disabled->set_sensitive(false);
+    sample(color_samples, *color_disabled, "Disabled");
   }
 
   void GalleryWindow::add_feedback(Gtk::Box& column) {

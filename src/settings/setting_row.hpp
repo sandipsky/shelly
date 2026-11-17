@@ -1,0 +1,63 @@
+#pragma once
+
+#include "core/config/schema.hpp"
+#include "settings/context.hpp"
+#include "ui/components/icon_button.hpp"
+#include "ui/components/row.hpp"
+
+#include <functional>
+#include <optional>
+#include <sigc++/connection.h>
+#include <string>
+#include <vector>
+
+namespace shelly::settings {
+
+  // One setting as a row (SET-04): its label and description, and the control the
+  // schema names for it, bound to the config store.
+  //
+  //   - A change applies at once (SET-10). Sliders write at most every
+  //     kSliderWriteIntervalMs while dragged, and their last value always lands; text
+  //     fields write on Enter or when focus leaves.
+  //   - Rows "shown only when" another setting has a value hide; rows that depend on
+  //     one are disabled with the reason as a tooltip (SET-11).
+  //   - A value that differs from the default shows a reset button (SET-12).
+  //   - A setting that cannot work on this system is disabled, its description
+  //     replaced by the reason (SET-15).
+  //   - Changes made elsewhere (the shell, a hand edit) show up at once (CFG-05).
+  class SettingRow : public ui::Row {
+  public:
+    static constexpr unsigned int kSliderWriteIntervalMs = 100;
+
+    SettingRow(Context& context, const config::Setting& setting);
+    ~SettingRow() override;
+
+    [[nodiscard]] const config::Setting& setting() const { return setting_; }
+
+    // Puts keyboard focus on the control (not the reset button before it). False when
+    // the control cannot take focus (the row is disabled).
+    bool focus_control();
+
+  private:
+    void build_control();
+    void connect_sources();
+    void refresh();
+    void write(config::Value value);
+    void write_soon(config::Value value);
+    void flush();
+    [[nodiscard]] config::Value shown_value() const;
+    [[nodiscard]] std::optional<std::string> unavailable_reason() const;
+
+    Context& context_;
+    const config::Setting& setting_;
+    Gtk::Box controls_;
+    ui::IconButton reset_;
+    Gtk::Widget* control_ = nullptr;
+    std::function<void(const config::Value&)> show_; // Puts a value into the control without writing it.
+    bool updating_ = false;
+    std::vector<sigc::connection> connections_;
+    sigc::connection throttle_;
+    std::optional<config::Value> pending_; // A slider value waiting for its write.
+  };
+
+} // namespace shelly::settings

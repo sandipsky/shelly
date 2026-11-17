@@ -85,6 +85,57 @@ TEST_CASE("conditions refer to real settings and real values", "[schema]") {
   }
 }
 
+TEST_CASE("a forced value fits its setting", "[schema]") {
+  // WS-13: Minimal style shows Show labels as on while it is disabled.
+  for (const Setting& entry : Schema::instance().settings()) {
+    if (entry.enabled_when && !entry.enabled_when->forced.empty()) {
+      INFO(entry.key);
+      const std::optional<Value> forced = value_from_literal(entry, entry.enabled_when->forced);
+      REQUIRE(forced.has_value());
+      CHECK(check_value(entry, *forced).outcome == Outcome::Ok);
+    }
+  }
+  const Setting& labels = setting("widget.workspaces.show_labels");
+  REQUIRE(labels.enabled_when.has_value());
+  CHECK(labels.enabled_when->forced == "true");
+}
+
+TEST_CASE("literals parse for each type", "[schema]") {
+  CHECK(value_from_literal(setting("bar.thickness"), "40") == Value{std::int64_t{40}});
+  CHECK_FALSE(value_from_literal(setting("bar.thickness"), "forty").has_value());
+  CHECK(value_from_literal(setting("widget.workspaces.show_labels"), "false") == Value{false});
+  CHECK_FALSE(value_from_literal(setting("widget.workspaces.show_labels"), "no").has_value());
+  CHECK(value_from_literal(setting("bar.position"), "left") == Value{std::string{"left"}});
+  CHECK(value_from_literal(setting("bar.background_opacity"), "0.5") == Value{0.5});
+}
+
+TEST_CASE("every setting and widget names the milestone that builds it", "[schema]") {
+  // Settings shows a setting only once its feature exists (kBuiltMilestone).
+  for (const Setting& entry : Schema::instance().settings()) {
+    INFO(entry.key);
+    CHECK(entry.milestone >= 1);
+    CHECK(entry.milestone <= 9);
+  }
+  for (const WidgetInfo& widget : kWidgets) {
+    INFO(widget.id);
+    CHECK(widget.milestone >= 1);
+    CHECK(widget.milestone <= 9);
+  }
+
+  // What M1 and M2 built is editable now; the rest is not shown yet.
+  CHECK(setting("appearance.font_family").is_built());
+  CHECK(setting("bar.thickness").is_built());
+  CHECK(setting("widget.clock.format").is_built());
+  CHECK(setting("widget.workspaces.style").is_built());
+  CHECK(setting("widget.active_window.display").is_built());
+  CHECK(setting("widget.network.visible").is_built()); // The eye exists for every widget (SET-33).
+  CHECK_FALSE(setting("bar.autohide").is_built());     // On and Smart are M9.
+  CHECK_FALSE(setting("widget.network.show_label").is_built());
+  CHECK_FALSE(setting("power.battery.suspend_after").is_built());
+  CHECK(find_widget("clock")->is_built());
+  CHECK_FALSE(find_widget("battery")->is_built());
+}
+
 TEST_CASE("choices are distinct and labelled", "[schema]") {
   for (const Setting& entry : Schema::instance().settings()) {
     INFO(entry.key);

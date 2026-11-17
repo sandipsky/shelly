@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/config/store.hpp"
+#include "services/system_font.hpp"
 
 #include <gtkmm/application.h>
 #include <memory>
@@ -24,6 +25,7 @@ namespace shelly::settings {
 
   private:
     std::unique_ptr<config::Store> config_;
+    std::unique_ptr<services::SystemFont> system_font_;
     SettingsWindow* window_ = nullptr;
   };
 

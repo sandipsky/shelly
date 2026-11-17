@@ -4,7 +4,12 @@
 
 namespace shelly::ui {
 
-  RotatedBin::RotatedBin() { add_css_class("shelly-rotated"); }
+  RotatedBin::RotatedBin() {
+    add_css_class("shelly-rotated");
+    // Managed, the bin is finalized by GTK before gtkmm runs its destructor, and GTK
+    // wants the child gone by then.
+    signal_destroy().connect([this] { unset_child(); });
+  }
 
   RotatedBin::~RotatedBin() { unset_child(); }
 

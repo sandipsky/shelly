@@ -81,7 +81,15 @@ namespace shelly::config {
     std::string key;
     std::vector<std::string> values;
     std::string reason; // Tooltip for a row that is disabled because the condition fails.
+    // For enabled_when only: the value the row shows while the condition fails, written
+    // like `values`. Empty shows the stored value. WS-13: Minimal style forces labels on.
+    std::string forced;
   };
+
+  // The milestone whose features are built (requirements §10). Until M9 not every
+  // feature exists; Settings shows a setting only once its feature does, and the widget
+  // editor marks widgets that are not there yet.
+  inline constexpr int kBuiltMilestone = 2;
 
   struct Setting {
     std::string key; // Dotted path in config.toml, for example "bar.thickness".
@@ -109,9 +117,13 @@ namespace shelly::config {
     std::optional<Condition> visible_when; // "Shown only when" (SET-11).
     std::optional<Condition> enabled_when; // Disabled with `reason` as a tooltip otherwise (SET-11).
     std::string requirement;               // Requirement ID, for example "BAR-01".
+    int milestone = 0;                     // Milestone that builds the feature (§10).
 
     // "Bar > Widgets > Workspaces", as search results show it (SET-22).
     [[nodiscard]] std::string location() const;
+
+    // Whether the feature exists yet, so Settings shows the setting (kBuiltMilestone).
+    [[nodiscard]] bool is_built() const { return milestone <= kBuiltMilestone; }
   };
 
   // The outcome of checking a candidate value against a setting.
@@ -130,6 +142,10 @@ namespace shelly::config {
   // Validates and clamps one value (CFG-03). Pure; used by the reader and the writer.
   [[nodiscard]] Checked check_value(const Setting& setting, Value candidate);
 
+  // Parses a value written as in Condition::values ("true", "6", "minimal") for this
+  // setting's type. Nothing when the text does not fit the type.
+  [[nodiscard]] std::optional<Value> value_from_literal(const Setting& setting, std::string_view text);
+
   // Lanes of the bar (BAR-11).
   enum class Lane { Start, Center, End };
 
@@ -141,25 +157,28 @@ namespace shelly::config {
     std::string_view name; // As shown in Settings.
     Lane default_lane;
     bool default_visible;
+    int milestone; // Milestone that builds the widget (§10).
+
+    [[nodiscard]] constexpr bool is_built() const { return milestone <= kBuiltMilestone; }
   };
 
   // WGT-01: exactly these fifteen, each in one lane. Order and visibility are Appendix B.
   inline constexpr std::array<WidgetInfo, 15> kWidgets = {{
-      {"launcher", "Launcher", Lane::Start, true},
-      {"workspaces", "Workspaces", Lane::Start, true},
-      {"active_window", "Active window", Lane::Start, true},
-      {"clock", "Clock", Lane::Center, true},
-      {"weather", "Weather", Lane::End, false},
-      {"cpu", "CPU", Lane::End, false},
-      {"ram", "RAM", Lane::End, false},
-      {"wallpaper", "Wallpaper", Lane::End, true},
-      {"clipboard", "Clipboard", Lane::End, true},
-      {"network", "Network", Lane::End, true},
-      {"bluetooth", "Bluetooth", Lane::End, true},
-      {"audio", "Audio", Lane::End, true},
-      {"battery", "Battery", Lane::End, true},
-      {"notifications", "Notifications", Lane::End, true},
-      {"session", "Session", Lane::End, true},
+      {"launcher", "Launcher", Lane::Start, true, 4},
+      {"workspaces", "Workspaces", Lane::Start, true, 1},
+      {"active_window", "Active window", Lane::Start, true, 1},
+      {"clock", "Clock", Lane::Center, true, 1},
+      {"weather", "Weather", Lane::End, false, 3},
+      {"cpu", "CPU", Lane::End, false, 3},
+      {"ram", "RAM", Lane::End, false, 3},
+      {"wallpaper", "Wallpaper", Lane::End, true, 6},
+      {"clipboard", "Clipboard", Lane::End, true, 4},
+      {"network", "Network", Lane::End, true, 3},
+      {"bluetooth", "Bluetooth", Lane::End, true, 3},
+      {"audio", "Audio", Lane::End, true, 3},
+      {"battery", "Battery", Lane::End, true, 3},
+      {"notifications", "Notifications", Lane::End, true, 5},
+      {"session", "Session", Lane::End, true, 4},
   }};
 
   [[nodiscard]] const WidgetInfo* find_widget(std::string_view id);

@@ -11,11 +11,15 @@ Two companion documents sit beside it; the requirements win where they disagree:
 
 ## Status
 
-**M1 (Bar core) is built; its exit criterion is not verified.** A bar per output with the three lanes, the widget host, and the Workspaces, Active window and Clock widgets; compositor backends for Hyprland, niri, Mango and a generic one. The tree builds clean and 146 test cases pass, also under ASan and UBSan. "A usable bar on Hyprland, niri and Mango" has **not** been checked: none of the three runs on this machine. The backends were tested against fake compositors and the bar in a headless sway (`docs/TESTING.md`). The M1 decisions are D59 to D85 in `docs/DECISIONS.md`; the ones for the owner to confirm, and what is unverified, are in `docs/OPEN_QUESTIONS.md`.
+**M2 (Settings app) is built.** The window with its sidebar, search, the Appearance page (font family and size, applied to GSettings by the shell), the Bar page with the widget editor, and the sub-pages of Workspaces, Active window and Clock. Every built setting is editable live and searchable; this was checked in a headless sway with the shell running, not on the three target compositors. The tree builds clean and 165 test cases pass, also under ASan and UBSan, and the Settings app ran clean under ASan. The M2 decisions are D86 to D112 in `docs/DECISIONS.md`. The owner answered every open question of M1 and M2 on 2026-11-17 (D113 to D121); what is still unverified is in `docs/OPEN_QUESTIONS.md` (V1 to V5).
+
+Settings shows a setting only once its feature is built: each schema entry names its milestone, and `kBuiltMilestone` in `src/core/config/schema.hpp` says how far the build is. **Raise it when a milestone is finished**, and give a new setting's prefix its milestone in `milestone_of()` (`schema.cpp`).
+
+**M1 (Bar core) is built; its exit criterion is not verified.** "A usable bar on Hyprland, niri and Mango" has **not** been checked: none of the three runs on this machine (V1). The backends were tested against fake compositors and the bar in a headless sway (`docs/TESTING.md`). M2 was started on the owner's request with this still open.
 
 M0 (Foundations) is complete and the owner agreed `docs/design/DESIGN.md` (D38).
 
-Not yet: the other twelve widgets (M3 to M6), the Settings pages (M2), panels and the panel manager (M3), auto-hide On and Smart (M9). Settings are edited in `config.toml` by hand until M2.
+Not yet: the other twelve widgets (M3 to M6), panels and the panel manager (M3), auto-hide On and Smart (M9).
 
 Read `docs/DECISIONS.md` before changing how something already built works, `docs/parity/REFERENCE.md` before reading the reference, and the feature's `docs/parity/<feature>.md` before touching a `[REF]` feature.
 
@@ -52,6 +56,7 @@ Running from the build tree (`BLD-02`): the executables are `build/src/shelly`, 
 ```sh
 meson devenv -C build ./src/shelly-gallery        # every component in every state (DS-52)
 meson devenv -C build ./src/shelly --verbose
+meson devenv -C build ./src/shelly-settings
 ```
 
 Tests are Catch2 3 (`tests/`, linking `shelly-core` only, no display needed).
@@ -93,6 +98,8 @@ core/        config, tokens, glyphs, utilities (no GTK widgets, unit-testable)
 - All colours, sizes, radii and durations come from the tokens in `data/css/tokens.css`, mirrored in `core/` as `shelly::tokens`. No hard-coded values (`DS-10`): `components.css` has no literal colour, size or duration. Shared components are built once in `ui/components/` and reused, including in Settings (`DS-20`).
 - The compositor is reached only through `compositor::Backend` (`src/compositor/backend.hpp`). Each backend's protocol logic is a pure model (`*_model.cpp`, unit-tested from text) driven by a thin asynchronous driver (`*_backend.cpp`); `compositor/ipc/unix_socket.*` does the socket I/O on the main loop.
 - Bar widgets subclass `ui::bar::BarWidget` and are built in `ui/bar/widget_factory.cpp`; `WidgetHost` applies visibility, hover, tooltip and gestures for all of them.
+- Settings pages are generated from the schema (`settings/settings_page.cpp`): a setting's `control` picks its row (`settings/setting_row.cpp`); `Control::Custom` settings live in a bespoke editor (the widget editor). A new feature's settings appear once its milestone is built; give them a `group` and, for a widget, the widget's name as `subpage`.
+- Custom `Gtk::Widget` containers must unparent their children when GTK disposes them (connect `signal_destroy`), not only in the C++ destructor: GTK finalizes a managed widget before gtkmm runs it (D110).
 - Glyphs are named in code as `glyphs::glyph("name")`, which is checked at compile time against the font (`DS-31`). Outline names only; a `-filled` name does not compile (`DS-32`).
 - The main loop never blocks on I/O (`NFR-01`). A missing or crashing peer never crashes the shell (`NFR-04`).
 - Warnings are errors; tests run clean under ASan and UBSan (`NFR-08`).

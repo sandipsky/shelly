@@ -476,6 +476,75 @@ popover.shelly-dropdown-popover > contents {
   color: var(--shelly-on-surface);
 }
 
+/* Text that cannot be used (an unknown time zone, a malformed colour). */
+.shelly-textfield.error,
+.shelly-textfield.error:focus-within {
+  border-color: var(--shelly-error);
+}
+
+.shelly-textfield.error:focus-within {
+  box-shadow: 0 0 0 calc(var(--shelly-focus-ring-width) - var(--shelly-border-width)) var(--shelly-error);
+}
+
+/* ---- Font dropdown (APP-01) ------------------------------------------------------ */
+
+/* The search field at the top of the menu; the list below it reuses the dropdown rows. */
+.shelly-dropdown-search {
+  margin-bottom: var(--shelly-space-1);
+}
+
+.shelly-dropdown-empty {
+  padding: var(--shelly-space-3);
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+/* ---- Colour button (BAR-04) ------------------------------------------------------ */
+
+/* The hex field starts with the swatch button, so it needs less padding there. */
+.shelly-color-button > .shelly-textfield {
+  padding-left: var(--shelly-space-1);
+}
+
+.shelly-color-swatch-button,
+.shelly-color-preset {
+  all: unset;
+  min-width: var(--shelly-control-height-small);
+  min-height: var(--shelly-control-height-small);
+  border-radius: var(--shelly-radius-sm);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-color-preset {
+  border-radius: var(--shelly-radius-full);
+}
+
+.shelly-color-swatch-button:hover,
+.shelly-color-preset:hover {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-hover));
+}
+
+.shelly-color-swatch-button:active,
+.shelly-color-swatch-button:checked,
+.shelly-color-preset:active {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-pressed));
+}
+
+.shelly-color-swatch-button:focus-visible,
+.shelly-color-preset:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: 0;
+}
+
+.shelly-color-swatch-button:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* The preset that is the current colour wears a ring. */
+.shelly-color-preset.selected {
+  box-shadow: inset 0 0 0 var(--shelly-focus-ring-width) var(--shelly-on-surface);
+}
+
 /* ---- Progress bar -------------------------------------------------------------- */
 
 progressbar.shelly-progress {
@@ -556,7 +625,8 @@ progressbar.shelly-progress:disabled {
   font-size: var(--shelly-font-size-caption);
 }
 
-.shelly-row:disabled > .shelly-row-text {
+.shelly-row:disabled > .shelly-row-text,
+.shelly-row.disabled > .shelly-row-text {
   opacity: var(--shelly-disabled-opacity);
 }
 

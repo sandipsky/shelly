@@ -3,6 +3,7 @@
 #include "core/log.hpp"
 #include "core/paths.hpp"
 #include "services/app_index.hpp"
+#include "services/system_font.hpp"
 #include "services/time_service.hpp"
 #include "shelly_build_config.hpp"
 #include "ui/bar/bar_manager.hpp"
@@ -92,6 +93,26 @@ namespace shelly {
     const auto apply_font = [this] { ui::set_font_family(config_->snapshot().get_string("appearance.font_family")); };
     apply_font();
     config_->connect("appearance.font_family", apply_font);
+
+    // APP-01, APP-02: the family is also the system UI font, and the size is that font's
+    // size. The shell applies them when they change, so a hand edit of config.toml takes
+    // effect too (CFG-05); "" and 0 leave the system's own value alone (APP-04). At
+    // start-up only a change made while the shell was stopped is applied, so a font
+    // chosen in another tool since then stays (D120).
+    system_font_ = std::make_unique<services::SystemFont>();
+    const std::filesystem::path font_record = paths::state_dir() / "system-font.ini";
+    const auto configured_font = [this] {
+      const config::Snapshot& snapshot = config_->snapshot();
+      return services::ConfiguredFont{
+          snapshot.get_string("appearance.font_family"), snapshot.get_int("appearance.system_font_size")
+      };
+    };
+    system_font_->follow_at_start(font_record, configured_font());
+    const auto follow_font = [this, font_record, configured_font] {
+      system_font_->follow(font_record, configured_font());
+    };
+    config_->connect("appearance.font_family", follow_font);
+    config_->connect("appearance.system_font_size", follow_font);
 
     // ARCH-12: the backend for this compositor, chosen from the environment.
     compositor_ = compositor::create_backend();

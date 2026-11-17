@@ -138,10 +138,13 @@ namespace shelly::ui {
     list_.add_css_class("shelly-reorderable-list");
     list_.set_selection_mode(Gtk::SelectionMode::NONE);
 
+    append(list_);
+
+    // The list's own placeholder does not come back once its last row is moved away, so
+    // the empty state is a sibling that follows the row count (refresh_placeholder()).
     placeholder_.add_css_class("shelly-reorderable-placeholder");
     placeholder_.set_text("Drop here");
-    list_.set_placeholder(placeholder_);
-    append(list_);
+    append(placeholder_);
 
     const auto target = Gtk::DropTarget::create(G_TYPE_STRING, Gdk::DragAction::MOVE);
     target->signal_motion().connect(
@@ -164,7 +167,9 @@ namespace shelly::ui {
         },
         false
     );
-    list_.add_controller(target);
+    // On the whole component, so an empty list still takes drops on its placeholder.
+    add_controller(target);
+    refresh_placeholder();
   }
 
   ReorderableList::~ReorderableList() {
@@ -180,11 +185,19 @@ namespace shelly::ui {
 
   void ReorderableList::append_row(const std::string& id, Gtk::Widget& content) {
     list_.append(*Gtk::make_managed<Row>(*this, id, content));
+    refresh_placeholder();
   }
 
   void ReorderableList::remove_all_rows() {
     clear_drop_indicator();
     list_.remove_all();
+    refresh_placeholder();
+  }
+
+  void ReorderableList::refresh_placeholder() {
+    const bool empty = row_at(0) == nullptr;
+    list_.set_visible(!empty);
+    placeholder_.set_visible(empty);
   }
 
   ReorderableList::Row* ReorderableList::row_at(int index) const {
@@ -217,6 +230,8 @@ namespace shelly::ui {
     return nullptr;
   }
 
+  Gtk::Widget* ReorderableList::row_widget(const std::string& id) const { return find_row(id); }
+
   void ReorderableList::focus_row(const std::string& id) {
     if (Row* row = find_row(id)) {
       row->grab_focus();
@@ -226,6 +241,7 @@ namespace shelly::ui {
   void ReorderableList::insert_existing(Row& row, int position) {
     row.owner = this;
     list_.insert(row, std::clamp(position, 0, row_count()));
+    refresh_placeholder();
   }
 
   bool ReorderableList::move_row(const std::string& id, int position) {
@@ -256,6 +272,7 @@ namespace shelly::ui {
     }
     g_object_ref(row->gobj());
     list_.remove(*row);
+    refresh_placeholder();
     target.insert_existing(*row, position);
     g_object_unref(row->gobj());
     signal_changed_.emit();
@@ -279,7 +296,7 @@ namespace shelly::ui {
     for (; Row* row = row_at(index); ++index) {
       graphene_rect_t bounds;
       if (gtk_widget_compute_bounds(
-              GTK_WIDGET(row->gobj()), GTK_WIDGET(const_cast<Gtk::ListBox&>(list_).gobj()), &bounds
+              GTK_WIDGET(row->gobj()), GTK_WIDGET(const_cast<ReorderableList*>(this)->gobj()), &bounds
           )
           == 0) {
         continue;

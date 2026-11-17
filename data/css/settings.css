@@ -1,6 +1,7 @@
 /*
- * The Settings window (SET-06). Only what is specific to this surface: everything
- * inside the window is built from the shared components. Tokens only (DS-10).
+ * The Settings window (SET-02 to SET-06). Only what is specific to this surface:
+ * everything inside the window is built from the shared components (SET-05). Tokens
+ * only (DS-10).
  */
 
 /* The compact custom title bar: the title and a close button. */
@@ -17,6 +18,135 @@
   font-weight: var(--shelly-font-weight-semibold);
 }
 
-.shelly-settings-content {
+/* ---- Banners (SET-14) ---------------------------------------------------------- */
+
+.shelly-settings-banner {
+  padding: var(--shelly-space-2) var(--shelly-space-4);
+  border-bottom: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  background-color: var(--shelly-surface-container-low);
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-settings-banner > .shelly-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-settings-banner.error {
+  color: var(--shelly-on-surface);
+}
+
+.shelly-settings-banner.error > .shelly-icon {
+  color: var(--shelly-error);
+}
+
+/* ---- Sidebar (SET-02, SET-03, SET-22) ------------------------------------------ */
+
+.shelly-settings-sidebar {
+  padding: var(--shelly-space-3);
+  border-right: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  background-color: var(--shelly-surface-container-low);
+}
+
+.shelly-settings-navigation,
+.shelly-settings-results {
+  all: unset;
+}
+
+.shelly-settings-navigation > row,
+.shelly-settings-results > row {
+  all: unset;
+  padding: 0 var(--shelly-space-3);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface-variant);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-settings-navigation > row {
+  min-height: var(--shelly-control-height-large);
+}
+
+.shelly-settings-results > row {
+  padding: var(--shelly-space-2) var(--shelly-space-3);
+  color: var(--shelly-on-surface);
+}
+
+.shelly-settings-navigation > row:hover,
+.shelly-settings-results > row:hover {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-hover));
+  color: var(--shelly-on-surface);
+}
+
+.shelly-settings-results > row:active {
+  background-color: alpha(var(--shelly-on-surface), var(--shelly-state-pressed));
+}
+
+.shelly-settings-navigation > row:selected {
+  background-color: var(--shelly-surface-container-high);
+  color: var(--shelly-on-surface);
+}
+
+/* The current page's glyph carries the accent: it marks state (DS-02). */
+.shelly-settings-navigation > row:selected .shelly-icon {
+  color: var(--shelly-primary);
+}
+
+.shelly-settings-navigation > row:focus-visible,
+.shelly-settings-results > row:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: calc(0px - var(--shelly-focus-ring-width));
+}
+
+.shelly-settings-result-location {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+/* ---- Pages (SET-04) ------------------------------------------------------------ */
+
+.shelly-settings-page-content {
   padding: var(--shelly-space-6);
+}
+
+.shelly-settings-page-title {
+  font-size: var(--shelly-font-size-heading);
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-settings-breadcrumb-parent {
+  color: var(--shelly-on-surface-variant);
+}
+
+/* A row found by search, briefly (SET-23). The class comes off after
+   --shelly-motion-highlight and the tint fades out. */
+.shelly-settings-row,
+.shelly-settings-lane > .shelly-card {
+  transition: background-color var(--shelly-motion-page) var(--shelly-motion-ease);
+}
+
+.shelly-settings-highlight,
+.shelly-reorderable-list > row.shelly-reorderable-row.shelly-settings-highlight {
+  background-color: alpha(var(--shelly-primary), var(--shelly-state-tint));
+}
+
+/* ---- Widget editor (SET-30 to SET-35) ------------------------------------------ */
+
+.shelly-settings-lane > .shelly-card {
+  padding: var(--shelly-space-1);
+}
+
+/* Lane titles sit under the "Widgets" group title, one step quieter. */
+.shelly-settings-lane > .shelly-card-title {
+  font-size: var(--shelly-font-size-caption);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-settings-widget-hint {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+/* SET-33: a hidden widget's row stays where it is, dimmed. Its eye stays bright. */
+.shelly-settings-dimmed {
+  opacity: var(--shelly-disabled-opacity);
 }

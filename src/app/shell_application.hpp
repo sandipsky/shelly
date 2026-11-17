@@ -9,6 +9,7 @@
 
 namespace shelly::services {
   class AppIndex;
+  class SystemFont;
   class TimeService;
 } // namespace shelly::services
 
@@ -41,6 +42,7 @@ namespace shelly {
 
     // In this order: the bars use the backend and the config, and go first.
     std::unique_ptr<config::Store> config_;
+    std::unique_ptr<services::SystemFont> system_font_;
     std::unique_ptr<compositor::Backend> compositor_;
     std::unique_ptr<services::TimeService> time_;
     std::unique_ptr<services::AppIndex> apps_;

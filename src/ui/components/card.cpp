@@ -14,6 +14,8 @@ namespace shelly::ui {
     append(title_);
 
     body_.add_css_class("shelly-card");
+    // Children with a background (a highlighted row) stay inside the rounded corners.
+    body_.set_overflow(Gtk::Overflow::HIDDEN);
     append(body_);
 
     set_title(title);

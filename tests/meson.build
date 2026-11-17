@@ -27,7 +27,10 @@ if catch2_dep.found()
     'test_ipc.cpp',
     'test_log_paths.cpp',
     'test_scroll_time.cpp',
+    'test_settings_search.cpp',
+    'test_system_font.cpp',
     'test_tokens.cpp',
+    'test_window_state.cpp',
     'test_workspace_model.cpp',
     dependencies: [core_dep, services_dep, compositor_dep, toml_dep, catch2_dep],
   )

@@ -44,6 +44,8 @@ namespace shelly::ui {
     // Moves a row into `target` at `position`. Returns false when nothing moved.
     bool transfer_row(const std::string& id, ReorderableList& target, int position);
     void focus_row(const std::string& id);
+    // The row showing `id`, for scrolling to it and highlighting it; nullptr if none.
+    [[nodiscard]] Gtk::Widget* row_widget(const std::string& id) const;
 
     // Emitted after the rows of this list changed through a drag or the keyboard.
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
@@ -65,6 +67,7 @@ namespace shelly::ui {
     void clear_drop_indicator();
     bool drop_current_drag(int index);
     void insert_existing(Row& row, int position);
+    void refresh_placeholder();
 
     Gtk::ListBox list_;
     Gtk::Label placeholder_;

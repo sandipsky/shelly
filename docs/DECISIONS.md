@@ -128,6 +128,78 @@ Taken while building M1, mostly where the parity files (`docs/parity/bar.md`, `c
 |---|---|---|---|
 | D85 | **The compositor backends are tested against fake compositors** on real Unix sockets, which answer as the parity files say the compositors do. Screens are checked in a headless sway session with a virtual pointer, and the workspaces widget against a scripted niri socket. | No Hyprland, niri or Mango can run on this machine. The fakes test framing, the asynchronous I/O and reconnecting, but not the compositors' real behaviour. | `TEST-01`, `TEST-02` |
 
+## M2 — Settings app
+
+Taken while building the Settings window, its pages, search and the widget editor. M2 was started with M1's exit criterion still unverified on the three compositors (`docs/OPEN_QUESTIONS.md`, V1), at the owner's request. The ones worth the owner's look are listed in `docs/OPEN_QUESTIONS.md`.
+
+### What Settings shows
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D86 | **Settings shows a setting only once its feature is built.** Each schema entry and each widget names the milestone that builds it (`Setting::milestone`, `WidgetInfo::milestone`; one prefix table in `schema.cpp`), and `kBuiltMilestone` says how far the build is. Search covers the same set. A page with nothing built yet shows an empty state naming its milestone. | The plan adds each feature's rows "in the same change" as the feature and says pages for later milestones "show only what exists". A Power timeout or a launcher option that does nothing yet would mislead. Raising `kBuiltMilestone` at the end of each milestone is the only change needed. | `SET-02`, `SET-21`, `SET-25` |
+| D87 | **The widget editor lists all fifteen widgets from M2**, with their eyes. A widget that is not built yet says "Not available yet" under its name, with the milestone in a tooltip, and has no gear. | `SET-30` wants all fifteen; `WGT-03` gives the hint. Its eye already writes `widget.<id>.visible`, which the widget will honour when it lands. | `SET-30`, `SET-31`, `WGT-03` |
+| D88 | **Auto-hide is not shown until M9.** Only Off works before then. | D86; a segmented control whose On and Smart do nothing would mislead. | `BAR-07`, `BAR-14`, `BAR-15` |
+| D89 | **The three lanes are stacked, Start over Center over End**, not side by side as `DESIGN.md` sketched. Alt+Left and Alt+Right still move a widget to the previous and next lane. | Pages are at most 720 px wide; three columns of 216 px cut widget names and the "Not available yet" hint short. | `SET-30`, `SET-32` |
+| D90 | **Settings glyphs follow the reference's own Settings**: Appearance `adjustments-horizontal`, Bar `crop-3-2`, Wallpaper `paint`, Launcher `rocket`, Lock Screen `lock`, Notifications `bell`, OSD `message-circle`, Power `bolt`, Night Light `moon` (the reference's night-light glyph; it has no such section). Widgets use the glyph of the reference's widget editor, resolved through its glyph aliases; Network uses `wifi`, where the reference's `wifi-off` would read as "Wi-Fi is off". | `DS-32`. | `SET-03`, `SET-31`, `DS-32` |
+
+### Rows and controls
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D91 | **A slider writes at most once every 100 ms while it is dragged**, and its last value always lands, also when the window closes mid-drag. | `SET-10` asks for a debounce; a trailing debounce alone would keep the bar still until the pointer stops, against `CFG-06`. | `SET-10`, `CFG-06` |
+| D92 | **Single-line text fields show a line break as `\n` and a backslash as `\\`.** | The clock's two-line format holds a real line break, which a one-line field cannot show or take. | `CLK-01`, `SET-10` |
+| D93 | **A value a field cannot take is not written.** An unknown time zone or a malformed colour marks the field in the error colour with the reason as a tooltip, until it is fixed or reset. | Writing it would only have it replaced by the default on the next read (`CFG-03`), losing what was typed. | `SET-10`, `CFG-03` |
+| D94 | **A disabled row keeps itself sensitive and disables only its control**, dimming its text (`Row::set_enabled`); the reason is the row's note (`Row::set_note`), shown over the whole row. | GTK hands the pointer over an insensitive label to the nearest sensitive parent, which had no tooltip, so `SET-11`'s reason only showed over the control. | `SET-11`, `SET-15` |
+| D95 | **Forced values are declared in the schema** (`Condition::forced`): Show labels shows "on" while Minimal disables it. | `WS-13` forces it on; the schema is where a setting's behaviour lives (`CFG-02`). | `WS-13`, `CFG-02` |
+| D96 | **The bar colour is a hex field whose swatch opens a palette of the design's own colours** (the surface ramp, the two text colours, Primary, Tertiary and the nine GNOME accents). GTK's colour chooser is not used. | `BAR-04` asks for a colour button with a hex field; GTK's chooser is a stock-themed dialog (`DS-21`). The hex field takes any colour. | `BAR-04`, `DS-21` |
+| D97 | **The font family list is virtual (`GtkListView`), searchable, and leaves out the bundled icon font.** | A system can have hundreds of families, each drawn in its own face (`APP-01`); only the rows on screen are drawn. The icon font is registered for Shelly's own process and is not a text face. | `APP-01`, `DS-30` |
+
+### Appearance
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D98 | **The shell applies Appearance › Font family and Font size to GSettings `font-name`**, at start-up and whenever either changes, and only when the result differs from the system's current value. Settings only reads `font-name`. An empty family or a size of 0 leaves that part of the system font alone. | One writer; a hand edit of `config.toml` applies too (`CFG-05`); with the shell stopped, the `SET-14` banner already says changes apply when it starts. | `APP-01`–`APP-04`, `CFG-05` |
+| D99 | **While Font family and Font size are left alone, Settings shows the system's current family and size** (`APP-04`); "Reset to default" goes back to leaving them alone and does not restore the font the system had before. | `APP-04`; the setting's default is "leave as it is", not a particular font. | `APP-04`, `SET-12` |
+| D100 | **`font-name` is written as `<family> <size>`**, as `APP-03` puts it. A style word in the old value ("Noto Sans Bold 11") is not kept. | `APP-03`. | `APP-03` |
+
+### Window, search and navigation
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D101 | **Search matches when every word of the query occurs in the setting** (label, description, keywords, group, page or sub-page name), case-folded, inside words too. Ranking: the whole label first, then hits in the label, keywords, places and description, a hit at the start of a word above one inside a word; ties keep schema order. The index is built from the schema in `core/` and unit-tested. | `SET-21`. | `SET-21`, `CFG-02` |
+| D102 | **Search keyboard:** Enter in the field opens the first result, Down moves into the results, Up from the first result returns to the field, Escape clears the query. Opening a result moves keyboard focus into its row. A result whose row is hidden by "shown only when" highlights the row that would show it (Number of workspaces → Type). | `SET-13`, `SET-23`, `SET-24`, `NFR-06`. | `SET-13`, `SET-23`, `SET-24` |
+| D103 | **Result locations are the page, or the page and sub-page** (`Bar`, `Bar › Widgets › Workspaces`), as `Setting::location()` gives them; the group is not added. Settings edited in the widget editor (the lanes, the eyes) open the Bar page and highlight the lane or the widget's row. | `SET-22`'s example; the widget editor is where those settings live. | `SET-22`, `SET-34` |
+| D104 | **Alt+Left on a sub-page goes back to the Bar page**; Ctrl+F works anywhere in the window. | `SET-13`; Alt+Left is "back" elsewhere. | `SET-13`, `SET-20` |
+| D105 | **The window size is kept in `$XDG_STATE_HOME/shelly/settings-window.ini`** (width, height, maximized; mode 0600), written when the window closes and read when it opens. | `SET-06`, `CFG-01`. What is saved is GTK's default size, which follows the window as it is resized but not when it is maximized, so a maximized window comes back maximized over its last ordinary size. Checked floating in sway; untried on the three target compositors and when tiled. | `SET-06`, `CFG-01` |
+| D106 | **Settings knows the shell runs when the shell's application ID is owned on the session bus.** | The shell is a unique GApplication; settles the proposal in `docs/ARCHITECTURE.md` §2. | `SET-14` |
+| D107 | **When `config.toml` cannot be parsed, an error banner names the line and the pages are read-only until it is fixed. A failed write shows a banner that can be dismissed.** | D14: such a file is never overwritten, so edits made meanwhile would be lost silently. | `CFG-03`, `CFG-04` |
+
+### Components and fixes
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D108 | **Drag auto-scroll lives in `ScrollArea` (`enable_drag_autoscroll`)**: within 40 px of the top or bottom edge a drag scrolls, up to 16 px a frame at the edge. | `SET-32`; listed as unfinished in `DESIGN.md` (M0). The scroll area, not the list, knows its edges. | `SET-32` |
+| D109 | **`ReorderableList` shows its own placeholder** and takes drops on the whole component. | GtkListBox did not bring its placeholder back once the last row was dragged away, leaving an empty lane that nothing could be dropped onto. | `SET-32` |
+| D110 | **Custom containers let go of their children when GTK disposes them** (`Clamp`, `RotatedBin`), and `Dropdown` drops its header function before its members go. | Found under AddressSanitizer when the Settings window closed: GTK finalizes a managed widget before gtkmm runs its destructor, and `Dropdown`'s list called back into an item vector already freed (a use-after-free in M0 code that nothing had destroyed before). | `NFR-08` |
+| D111 | **`shelly-settings` links the services library** for the system font. It has no layer surfaces, so `ARCH-20` does not concern it. | `APP-04`; `docs/ARCHITECTURE.md` §3 proposed that Settings instantiate the few services it needs. | `ARCH-03` |
+| D112 | **`config.toml` gets floats with six significant digits** (toml++'s `relaxed_float_precision`): a slider's 90 % is written as `0.9`, not `0.90000000000000002`. | toml++ as Ubuntu packages it is a library built without `std::to_chars` for floats, so by default it prints 17 digits. Six digits hold every float Shelly has: opacities, and coordinates to about 10 m (100 m for longitudes past 100°). Changes the M0 writer. | `CFG-05` |
+
+## Owner's answers, 2026-11-17
+
+The owner answered the open questions of M1 (Q9 to Q13) and M2 (Q14 to Q17). Two change what was built: the Active window keeps the reference's minimum width (D116), and the system font is written only when its setting changes (D120).
+
+| # | Decision | Why | IDs / Amends |
+|---|---|---|---|
+| D113 | **Scrolling over the workspaces moves one workspace per wheel notch** (D73 confirmed). | Owner's answer to Q9: `DS-43` wins over the reference's one step per gesture. | `DS-43`, `WS-12` |
+| D114 | **The clock's tooltip shows the full date by default** (D82 confirmed). | Owner's answer to Q10. | `CLK-01`, `WGT-04` |
+| D115 | **Pills without labels are small dots** (D76 confirmed). | Owner's answer to Q11. | `WS-13` |
+| D116 | **The Active window widget is at least 80 px wide on a horizontal bar while it shows something**, as the reference's `min_length`: a short title or the icon alone leaves room after it, and neighbours do not move when a short title appears. On a vertical bar there is no minimum, as in the reference. With nothing to show (no window, no `empty_text`) it is still hidden and takes no space (`AW-07`, `WGT-03`). The width is a token, `--shelly-active-window-min-width`, fixed in pixels like the reference's (it does not follow the bar's font size). | Owner's answer to Q12. The question said an empty slot would stay with no window; the reference hides the widget then, and so do `AW-07` and `WGT-03`, so that part follows them. | Amends D80; `AW-04` |
+| D117 | **Maximize on niri is `MaximizeColumn`** (D63 confirmed). | Owner's answer to Q13: it works on every niri release. | `AW-06` |
+| D118 | **Settings shows only the settings of features that exist** (D86 confirmed). | Owner's answer to Q14. | `SET-02` |
+| D119 | **The widget editor's lanes are stacked** (D89 confirmed). | Owner's answer to Q15. | `SET-30`, `DESIGN.md` |
+| D120 | **The shell writes the system font only when Appearance › Font family or Font size changes.** It keeps the configured values it last applied in `$XDG_STATE_HOME/shelly/system-font.ini` (mode 0600, written off the main loop). At start-up it applies them only when `config.toml` differs from that record, so a change made while the shell was stopped still takes effect (as the `SET-14` banner promises) and a font chosen in another tool since is left alone. Without the GSettings schema nothing is applied or recorded. | Owner's answer to Q16. | Amends D98; `APP-01`–`APP-04`, `SET-14` |
+| D121 | **The bar colour keeps its palette and hex field**, no full picker (D96 confirmed). | Owner's answer to Q17. | `BAR-04` |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.

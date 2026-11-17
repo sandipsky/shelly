@@ -42,11 +42,14 @@ namespace shelly::settings {
       ui::set_font_family(config_->snapshot().get_string("appearance.font_family"));
     });
     kLog.debug("config: {} ({} problems)", config_->file().string(), config_->problems().size());
+
+    // Read only here: the shell is what applies Appearance > Font to the system (APP-01).
+    system_font_ = std::make_unique<services::SystemFont>();
   }
 
   void SettingsApplication::on_activate() {
     if (window_ == nullptr) {
-      window_ = Gtk::make_managed<SettingsWindow>();
+      window_ = Gtk::make_managed<SettingsWindow>(*config_, *system_font_);
       add_window(*window_);
       window_->signal_close_request().connect(
           [this] {
