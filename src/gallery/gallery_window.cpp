@@ -14,6 +14,7 @@
 #include "ui/components/panel.hpp"
 #include "ui/components/progress_bar.hpp"
 #include "ui/components/reorderable_list.hpp"
+#include "ui/components/rotated_bin.hpp"
 #include "ui/components/row.hpp"
 #include "ui/components/scroll_area.hpp"
 #include "ui/components/segmented.hpp"
@@ -301,6 +302,20 @@ namespace shelly::gallery {
     value.add_css_class("shelly-numeric");
     line->append(value);
     icons.append(*line);
+
+    // ARCH-22: text turned sideways, as the active-window title on a vertical bar.
+    Gtk::Box& rotated = section(
+        column, "Rotated text", "RotatedBin: bottom to top for a left bar, top to bottom for a right bar (AW-05)."
+    );
+    Gtk::Box& rotated_samples = strip(rotated);
+    for (const auto& [rotation, caption] :
+         {std::pair{RotatedBin::Rotation::CounterClockwise, "Left bar"},
+          std::pair{RotatedBin::Rotation::Clockwise, "Right bar"}, std::pair{RotatedBin::Rotation::None, "None"}}) {
+      auto* bin = Gtk::make_managed<RotatedBin>();
+      bin->set_rotation(rotation);
+      bin->set_child(text("Mozilla Firefox"));
+      sample(rotated_samples, *bin, caption);
+    }
   }
 
   void GalleryWindow::add_buttons(Gtk::Box& column) {

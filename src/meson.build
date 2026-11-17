@@ -54,8 +54,10 @@ core_sources = files(
   'core/glyphs.cpp',
   'core/ipc.cpp',
   'core/log.cpp',
+  'core/main_context.cpp',
   'core/paths.cpp',
   'core/serial_worker.cpp',
+  'core/time_format.cpp',
 )
 
 core_lib = static_library(
@@ -86,6 +88,7 @@ components_sources = files(
   'ui/components/panel.cpp',
   'ui/components/progress_bar.cpp',
   'ui/components/reorderable_list.cpp',
+  'ui/components/rotated_bin.cpp',
   'ui/components/row.cpp',
   'ui/components/scroll_area.cpp',
   'ui/components/segmented.cpp',
@@ -112,6 +115,75 @@ components_dep = declare_dependency(
   dependencies: [core_dep, gtkmm_dep],
 )
 
+# ---- shelly-compositor ----------------------------------------------------------------------
+#
+# CompositorBackend and its four implementations (ARCH-11, ARCH-12). The socket-based
+# backends need no display, so the unit tests link this library too.
+
+compositor_sources = files(
+  'compositor/backend.cpp',
+  'compositor/generic/generic_backend.cpp',
+  'compositor/hyprland/hyprland_backend.cpp',
+  'compositor/hyprland/hyprland_model.cpp',
+  'compositor/ipc/unix_socket.cpp',
+  'compositor/mango/mango_backend.cpp',
+  'compositor/mango/mango_model.cpp',
+  'compositor/niri/niri_backend.cpp',
+  'compositor/niri/niri_model.cpp',
+  'compositor/workspace_model.cpp',
+)
+
+compositor_lib = static_library(
+  'shelly-compositor',
+  compositor_sources,
+  include_directories: src_inc,
+  dependencies: [core_dep, protocols_dep, wayland_client_dep, gtk_wayland_dep, json_dep],
+)
+
+compositor_dep = declare_dependency(
+  link_with: compositor_lib,
+  include_directories: src_inc,
+  dependencies: [core_dep, protocols_dep, wayland_client_dep, gtk_wayland_dep],
+)
+
+# ---- shelly-services --------------------------------------------------------------------------
+#
+# State and signals, no widgets (requirements 3.3). No display needed either, so the
+# unit tests link this library.
+
+services_sources = files(
+  'services/app_identity.cpp',
+  'services/app_index.cpp',
+  'services/time_service.cpp',
+)
+
+services_lib = static_library(
+  'shelly-services',
+  services_sources,
+  include_directories: src_inc,
+  dependencies: [core_dep, compositor_dep],
+)
+
+services_dep = declare_dependency(
+  link_with: services_lib,
+  include_directories: src_inc,
+  dependencies: [core_dep, compositor_dep],
+)
+
+# ---- The shell's own UI: bar, widgets ---------------------------------------------------------
+
+shell_ui_sources = files(
+  'ui/bar/bar_lanes.cpp',
+  'ui/bar/bar_manager.cpp',
+  'ui/bar/bar_widget.cpp',
+  'ui/bar/bar_window.cpp',
+  'ui/bar/widget_factory.cpp',
+  'ui/bar/widget_host.cpp',
+  'ui/widgets/active_window/active_window_widget.cpp',
+  'ui/widgets/clock/clock_widget.cpp',
+  'ui/widgets/workspaces/workspaces_widget.cpp',
+)
+
 # ---- Executables ------------------------------------------------------------------------------
 
 # ARCH-20: layer_shell_dep first, so libgtk4-layer-shell precedes libwayland-client.
@@ -119,7 +191,8 @@ shelly_exe = executable(
   'shelly',
   'shell_main.cpp',
   'app/shell_application.cpp',
-  dependencies: [layer_shell_dep, components_dep, core_dep, gtkmm_dep],
+  shell_ui_sources,
+  dependencies: [layer_shell_dep, services_dep, compositor_dep, components_dep, core_dep, gtkmm_dep],
   install: true,
 )
 

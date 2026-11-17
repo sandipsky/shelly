@@ -1,6 +1,7 @@
 project(
   'shelly',
   'cpp',
+  'c', # Only for the Wayland protocol code that wayland-scanner generates.
   version: '0.1.0',
   meson_version: '>= 1.1.0',
   default_options: [
@@ -47,6 +48,15 @@ giomm_dep = dependency('giomm-2.68', include_type: 'system')
 layer_shell_dep = dependency('gtk4-layer-shell-0', version: '>= 1.1', include_type: 'system')
 toml_dep = dependency('tomlplusplus', version: '>= 3.4', include_type: 'system')
 fontconfig_dep = dependency('fontconfig', include_type: 'system')
+# Extra Wayland protocols are bound on GDK's own connection (ARCH-21): gtk4-wayland
+# gives access to it, wayland-scanner turns protocol XML into code, and
+# wayland-protocols supplies the XML of the ext-* protocols (ext-workspace-v1: 1.39).
+gtk_wayland_dep = dependency('gtk4-wayland', version: '>= 4.16', include_type: 'system')
+wayland_client_dep = dependency('wayland-client', include_type: 'system')
+wayland_protocols_dep = dependency('wayland-protocols', version: '>= 1.39')
+wayland_scanner = find_program('wayland-scanner', native: true)
+# JSON for the Hyprland and niri IPC, as in the reference (docs/DECISIONS.md, D59).
+json_dep = dependency('nlohmann_json', version: '>= 3.9', include_type: 'system')
 threads_dep = dependency('threads')
 
 # ---- Owner-supplied assets ------------------------------------------------------------
@@ -57,6 +67,7 @@ tabler_font = files('assets/tabler.ttf')
 settings_icon = files('assets/settings.svg')
 
 subdir('data')
+subdir('protocols')
 subdir('src')
 
 if get_option('tests').allowed()

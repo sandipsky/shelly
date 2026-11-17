@@ -111,6 +111,17 @@
   --shelly-scrollbar-width: 6px;
   --shelly-drop-line-width: 2px;
 
+  /* ---- Bar (docs/parity/bar.md). ---- */
+  --shelly-bar-pill-padding: 6px;       /* the hover pill reaches this far past a widget's content */
+  --shelly-bar-glyph-scale: 1.25em;     /* glyph size against the bar's text size (BAR-05) */
+  --shelly-clock-stacked-primary: 0.8em;     /* first line of a two-line clock */
+  --shelly-clock-stacked-secondary: 0.72em;  /* its second line */
+
+  /* ---- Workspace indicators (docs/parity/workspaces.md). ---- */
+  --shelly-workspace-gap: 4px;
+  --shelly-workspace-radius-rectangular: 4px;
+  --shelly-workspace-empty-opacity: 0.55;    /* the empty colour is drawn at this strength */
+
   /* ---- Motion. One ease-out curve for everything. ---- */
   --shelly-motion-hover: 120ms;   /* hover and press */
   --shelly-motion-popup: 180ms;   /* popup open and close */

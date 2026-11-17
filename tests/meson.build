@@ -1,4 +1,5 @@
-# Unit tests (TEST-01). No display needed: they link shelly-core only.
+# Unit tests (TEST-01). No display needed: they link the core, the compositor layer and
+# the services, none of which opens a window.
 #
 # Catch2 3 was chosen over doctest and GoogleTest; see docs/DECISIONS.md.
 
@@ -12,8 +13,12 @@ catch2_dep = dependency(
 if catch2_dep.found()
   unit_tests = executable(
     'shelly-tests',
+    'fake_socket_server.cpp',
     'support.cpp',
+    'test_app_identity.cpp',
     'test_color.cpp',
+    'test_compositor_ipc.cpp',
+    'test_compositor_models.cpp',
     'test_config_load.cpp',
     'test_config_schema.cpp',
     'test_config_store.cpp',
@@ -21,8 +26,10 @@ if catch2_dep.found()
     'test_glyphs.cpp',
     'test_ipc.cpp',
     'test_log_paths.cpp',
+    'test_scroll_time.cpp',
     'test_tokens.cpp',
-    dependencies: [core_dep, toml_dep, catch2_dep],
+    'test_workspace_model.cpp',
+    dependencies: [core_dep, services_dep, compositor_dep, toml_dep, catch2_dep],
   )
   test('unit', unit_tests, timeout: 120)
 endif

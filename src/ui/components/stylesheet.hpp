@@ -27,6 +27,12 @@ namespace shelly::ui {
   // system font. Applies live.
   void set_font_family(const std::string& family);
 
+  // Values that follow settings (the bar's colour and font, the workspace colours)
+  // reach the stylesheet as CSS: usually custom properties on a class, which the static
+  // stylesheet reads with var(). Each caller owns one named fragment and replaces it
+  // whenever its settings change; existing widgets restyle in place (CFG-06, BAR-17).
+  void set_runtime_css(const std::string& name, const std::string& css);
+
   // Style class every top-level Shelly window carries; the stylesheet hangs the
   // surface colour, text colour and font off it.
   inline constexpr const char* kRootClass = "shelly-root";

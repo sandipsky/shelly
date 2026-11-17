@@ -1,6 +1,7 @@
 #include "core/config/store.hpp"
 
 #include "core/log.hpp"
+#include "core/main_context.hpp"
 #include "core/serial_worker.hpp"
 
 #include <functional>
@@ -16,25 +17,6 @@ namespace shelly::config {
     namespace fs = std::filesystem;
 
     constexpr log::Domain kLog{"config"};
-
-    // Runs `function` on the thread that iterates `context`. Deliberately not
-    // g_main_context_invoke(): called from a worker thread while nobody iterates the
-    // default context, that would run the function on the worker.
-    void post_to_context(GMainContext* context, std::function<void()> function) {
-      auto* boxed = new std::function<void()>(std::move(function));
-      GSource* source = g_idle_source_new();
-      g_source_set_priority(source, G_PRIORITY_DEFAULT);
-      g_source_set_callback(
-          source,
-          [](gpointer data) -> gboolean {
-            (*static_cast<std::function<void()>*>(data))();
-            return G_SOURCE_REMOVE;
-          },
-          boxed, [](gpointer data) { delete static_cast<std::function<void()>*>(data); }
-      );
-      g_source_attach(source, context);
-      g_source_unref(source);
-    }
 
     fs::path resolved_target(const fs::path& file) {
       std::error_code error;
@@ -159,7 +141,7 @@ namespace shelly::config {
     worker_->post([this, context = context_, alive = std::weak_ptr<bool>{alive_}, file = file_,
                    changes = std::move(changes)] {
       WriteResult result = write_changes(file, changes);
-      post_to_context(context, [this, alive, result = std::move(result)] {
+      post_to_main_context(context, [this, alive, result = std::move(result)] {
         if (!alive.expired()) {
           finish_write(result);
         }
@@ -199,7 +181,7 @@ namespace shelly::config {
     worker_->post([this, context = context_, alive = std::weak_ptr<bool>{alive_}, file = file_] {
       // The shared_ptr only moves the result into a copyable std::function.
       auto result = std::make_shared<LoadResult>(load_file(file));
-      post_to_context(context, [this, alive, result] {
+      post_to_main_context(context, [this, alive, result] {
         if (!alive.expired()) {
           finish_reload(std::move(*result));
         }

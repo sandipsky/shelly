@@ -1,0 +1,96 @@
+#include "compositor/backend.hpp"
+
+#include "compositor/generic/generic_backend.hpp"
+#include "compositor/hyprland/hyprland_backend.hpp"
+#include "compositor/mango/mango_backend.hpp"
+#include "compositor/niri/niri_backend.hpp"
+#include "core/log.hpp"
+
+#include <cstdlib>
+#include <gdk/wayland/gdkwayland.h>
+
+namespace shelly::compositor {
+
+  namespace {
+
+    constexpr log::Domain kLog{"compositor"};
+
+    wl_display* gdk_wl_display() {
+      GdkDisplay* display = gdk_display_get_default();
+      if (display == nullptr || !GDK_IS_WAYLAND_DISPLAY(display)) {
+        return nullptr;
+      }
+      return gdk_wayland_display_get_wl_display(GDK_WAYLAND_DISPLAY(display));
+    }
+
+  } // namespace
+
+  std::string_view kind_name(Kind kind) {
+    switch (kind) {
+    case Kind::Hyprland:
+      return "hyprland";
+    case Kind::Niri:
+      return "niri";
+    case Kind::Mango:
+      return "mango";
+    case Kind::Generic:
+      return "generic";
+    }
+    return "generic";
+  }
+
+  Kind detect(Environment environment) {
+    const auto is_set = [environment](const char* name) {
+      const char* value = environment(name);
+      return value != nullptr && value[0] != '\0';
+    };
+    // Each compositor exports a variable naming its own IPC endpoint. The order is the
+    // reference's (docs/parity/compositor-hyprland.md, "Detection").
+    if (is_set("NIRI_SOCKET")) {
+      return Kind::Niri;
+    }
+    if (is_set("HYPRLAND_INSTANCE_SIGNATURE")) {
+      return Kind::Hyprland;
+    }
+    if (is_set("MANGO_INSTANCE_SIGNATURE")) {
+      return Kind::Mango;
+    }
+    return Kind::Generic;
+  }
+
+  std::unique_ptr<Backend> create_backend() {
+    const Kind kind = detect([](const char* name) -> const char* { return std::getenv(name); });
+
+    switch (kind) {
+    case Kind::Niri:
+      kLog.debug("compositor: niri, socket {}", std::getenv("NIRI_SOCKET"));
+      return std::make_unique<NiriBackend>(std::getenv("NIRI_SOCKET"));
+
+    case Kind::Hyprland:
+      if (std::optional<HyprlandBackend::Paths> paths = HyprlandBackend::find_paths()) {
+        kLog.debug("compositor: hyprland, sockets {} and {}", paths->requests, paths->events);
+        return std::make_unique<HyprlandBackend>(std::move(*paths), std::make_unique<GenericBackend>(gdk_wl_display()));
+      }
+      kLog.warning(
+          "HYPRLAND_INSTANCE_SIGNATURE is set but Hyprland's socket directory is missing; "
+          "using the generic Wayland protocols"
+      );
+      break;
+
+    case Kind::Mango:
+      if (std::optional<std::string> socket = MangoBackend::find_socket()) {
+        kLog.debug("compositor: mango, socket {}", *socket);
+        return std::make_unique<MangoBackend>(std::move(*socket));
+      }
+      kLog.warning("MANGO_INSTANCE_SIGNATURE is not a usable socket; using the generic Wayland protocols");
+      break;
+
+    case Kind::Generic:
+      kLog.debug("compositor: none recognised; using the generic Wayland protocols");
+      break;
+    }
+    // ARCH-12: other compositors, and a recognised one whose IPC is missing.
+    return std::make_unique<GenericBackend>(gdk_wl_display());
+  }
+
+} // namespace shelly::compositor

@@ -77,6 +77,11 @@ implementation are added as those features land.
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.clock.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Clock widget is shown on the bar. | `WGT-01` |
+| `widget.clock.format` | Format › Format | string | `"{:%H:%M}"` | Any text | What the clock shows, in strftime tokens such as %H:%M. A line break (
+) gives two lines. | `CLK-01` |
+| `widget.clock.vertical_format` | Format › Format on a vertical bar | string | `""` | Any text | Used when the bar is at the left or right. Empty splits the format above at its colons and spaces. | `CLK-01` |
+| `widget.clock.tooltip_format` | Format › Tooltip format | string | `"{:%A, %B %d, %Y}"` | Any text | What the tooltip shows. Empty means no tooltip. | `CLK-01` |
+| `widget.clock.timezone` | Format › Time zone | time zone | `""` | A time zone name, or empty | A zone name such as Europe/Berlin, for a clock in another zone. Empty uses the system's zone. | `CLK-01` |
 | `widget.clock.font_weight` | Display › Font boldness | integer | `0` | `0` (Inherit from bar), `400` (Regular), `500` (Medium), `600` (Semibold), `700` (Bold) | Weight of the clock text. Overrides the bar's font boldness for this widget only. | `CLK-02` |
 
 ### Bar › Widgets › Weather
@@ -231,6 +236,10 @@ bold = false
 
 [widget.clock]
 visible = true
+format = "{:%H:%M}"
+vertical_format = ""
+tooltip_format = "{:%A, %B %d, %Y}"
+timezone = ""
 font_weight = 0
 
 [widget.weather]

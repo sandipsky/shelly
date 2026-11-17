@@ -72,6 +72,62 @@ The owner answered the open questions of M0 and the seven ★ rows of §11. Wher
 | D57 | **Right click on the Network widget does what the reference's `network-toggle` does**: Wi-Fi off, or a wired link disconnected, or the reverse. No IPC command is added for it. | Owner accepted the proposal. | `DS-44`, `SCOPE-01` |
 | D58 | **The GPL-licensed GNOME Settings icon is accepted** as `shelly-settings`' icon; that file stays GPL-2.0-or-later inside the MIT project. | Owner's answer after seeing the licence (D51). | D33, `REF-21` |
 
+## M1 — Bar core
+
+Taken while building M1, mostly where the parity files (`docs/parity/bar.md`, `clock.md`, `workspaces.md`, `active-window.md`, `compositor-*.md`) found the reference and the requirements apart. Each is cheap to reverse; the ones worth the owner's look are listed in `docs/OPEN_QUESTIONS.md`.
+
+### Compositor layer
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D59 | **JSON is parsed with nlohmann/json** (header-only), for the Hyprland, niri and Mango IPC. | The reference uses it for the same replies; the IPC speaks JSON. Not in the §8 list: recorded here as §8 asks. | §8 |
+| D60 | **All compositor IPC is asynchronous on the GLib main loop**: one long-lived connection per compositor for its events, and a short connection per request with one 500 ms deadline over connect, write and read. A lost event connection is retried after 1 s, doubling to 30 s, and back to 1 s once a line arrives. | `NFR-01`: the reference blocks its main loop on every request, niri's with no timeout. The retry numbers are the only ones in the reference (its plugin stream); its Hyprland path has no reconnect at all (`ARCH-13`). | `NFR-01`, `ARCH-13` |
+| D61 | **niri is read from its IPC alone.** Workspaces, which one is shown per output, urgency, occupancy, the focused window and the overview all come from niri's event stream; switching is `FocusWorkspace` by id. | The reference joins three sources (ext-workspace-v1, wlr-foreign-toplevel and niri's IPC) because its niri layer was added later. niri's stream already carries everything, in one consistent order. | `ARCH-11`, `ARCH-12` |
+| D62 | **Hyprland: workspaces from its IPC, the window from wlr-foreign-toplevel**, as in the reference. A burst of events (a switch sends three or four) is answered by one refresh of the whole picture, 16 ms after the first, instead of the reference's request per event. The reference's workaround is kept: a change seen through ext-workspace-v1 also triggers a refresh, because Hyprland sends no IPC event when a workspace's id changes. | Same result with fewer requests, and no ordering problems between overlapping refreshes. | `ARCH-11` |
+| D63 | **Maximize and close (`AW-06`) per compositor**: Hyprland and the generic backend use the foreign-toplevel requests `set_maximized`/`unset_maximized` and `close`; niri `MaximizeColumn` (niri's maximize is per column and toggles) and `CloseWindow` with a null id; Mango `dispatch togglemaximizescreen` and `dispatch killclient`. The fullscreen fallback of `AW-06` is not built: every backend has a maximize. | The reference has no such actions anywhere, so there is nothing to port. **None of these has been tried on the real compositor.** | `AW-06` |
+| D64 | **Fixed workspaces (`WS-10`) per compositor.** Hyprland numbers workspaces across all monitors, and `workspace N` creates N: every slot is reachable. niri counts per output and makes workspaces as they fill: a slot past the last existing one leads to niri's trailing empty workspace, which is where a new one starts. Mango's tags always exist. The generic backend switches by number where a workspace has one, and asks for a new one only where the compositor allows clients to create workspaces. | `WS-10` and `WS-11` are new; the reference lists only what exists. | `WS-10`, `WS-11` |
+| D65 | **"Focused" on a bar means the workspace shown on that bar's output**, whichever output has keyboard focus. In Fixed mode with one numbering across outputs (Hyprland), a workspace shown on the other monitor counts as occupied or empty here, not focused. | The reference's default (`focused_output_only = false`), and what `MON-02` implies. | `WS-14`, `MON-02` |
+| D66 | **The generic backend skips workspaces the compositor marks hidden**, and treats every workspace it reports as occupied, since ext-workspace-v1 does not say. | Hidden means "do not show in a switcher". Occupancy: an empty workspace that exists is rarer on compositors that create them on demand. | `ARCH-12` |
+| D67 | **Hyprland's persistent-workspace rules each get their own key** (`name:<x>`), and a persistent rule without a monitor is not listed on any bar. | The reference gives every named rule the key `-1` in the legacy schema, so they collide. | `WS-10` |
+| D68 | **Mango's workspace ids are `<monitor>:<tag>`.** | Every Mango monitor has its own tag 1. | `MON-02` |
+| D69 | **The wlr-foreign-toplevel protocol XML is copied from the reference into `protocols/`.** The ext-* protocols come from the system's wayland-protocols (≥ 1.39 for ext-workspace-v1). | The wlr protocols are not part of wayland-protocols. | `ARCH-21` |
+
+### Bar and widgets
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D70 | **The three lanes are Shelly's own container**, not GtkCenterBox. | GtkCenterBox moves the centre aside as soon as an outer lane's natural size does not fit, before anything shrinks; `BAR-11` wants the title to shrink first and the centre to stay on the midpoint. | `BAR-11` |
+| D71 | **Thickness, colour, opacity, font size and weight change the existing bars in place**; only the position builds new ones. | As `BAR-17` requires. The reference recreates its surfaces on thickness and several other changes. | `BAR-17` |
+| D72 | **The hover tint is a pill**: across the bar 0.76 of its thickness (26 px on 34), along it 6 px past the widget's content, fully rounded. Its strength and speed are Shelly's tokens (8 %, 120 ms) rather than the reference's 10 % and 100 ms. A widget can keep the tint while its popup is open (`.open`); that is Shelly's addition and is set by the panel manager from M3. | The shape and size are the reference's; the values follow `DS-10` and the agreed design. | `DS-40` |
+| D73 | **Scrolling over any widget moves one step per wheel notch, workspaces included.** A touchpad needs 20 units for a step, steps come at most every 80 ms, one event never gives more than one, and a 100 ms pause starts afresh: all as in the reference. | `DS-43` says one notch is one step. The reference instead moves workspaces once per scroll *gesture*, so fast notches count once. The requirement wins; this is listed for confirmation. | `DS-43`, `WS-12` |
+| D74 | **Tooltips are GTK's, styled by the shared stylesheet**, with GTK's delay (about 500 ms) and placement. Hiding bar tooltips while a panel is open comes with the panel manager (M3). | `DS-41`; the reference's own tooltip engine is not ported (§2.2). | `DS-41` |
+| D75 | **Bar glyphs are 1.25 × the bar's text size**, as the agreed design says; the reference uses 16 px glyphs to 14 px text. The bar text default stays 13 px (reference 14). | `DESIGN.md`, `BAR-05`. | `BAR-05` |
+
+### Workspaces
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D76 | **Styles.** With labels, Pills are the reference's `regular` style: one-glyph circles, the focused one 2.2 times as long, the change of length animated. Without labels, Pills are the "small dots" of `WS-13`: half a glyph, the focused one three dots long. Circle and Rectangular are `regular` with an equal length for the focused one; Rectangular's corners are 4 px (a new token; the reference has none). Indicator sizes follow the bar's text size; labels in a fill are 11/14 of it. | `WS-13` names four styles; the reference has three, and its small dots cannot hold labels. | `WS-05`, `WS-13` |
+| D77 | **Colours.** The empty colour is drawn at 55 % (the reference's value, now a token). A label on a fill takes the fill's "on" partner for Primary, Secondary, Tertiary and Error, and otherwise whichever of the light and dark text reads better on it. State is resolved focused, urgent, occupied, empty for the label as well as the fill. Hover uses the `hover` and `on_hover` roles on every indicator, the focused one included, fading in over the hover duration. | The reference gives `on_surface` text to every other fill, which is invisible on the `On surface` fill that `WS-15` offers; and it tests urgency first for the label only. | `WS-13`–`WS-15`, `WS-17` |
+| D78 | **Every indicator has a tooltip**: the workspace's full name where it has one the label does not show, else "Workspace N". | `WGT-04`; the reference has none for an unnamed workspace. | `WGT-04` |
+| D79 | **In Dynamic mode, a workspace list with no active workspace on this output is ignored**, as in the reference. | Some compositors report "left 2" and "entered 3" separately; without this the focused pill collapses and grows again on every switch. | `WS-10` |
+
+### Active window and clock
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D80 | **The active window is the one with keyboard focus, the same on every bar.** Its title is cut at 34 characters (about the reference's 240 px at its text size, and following the bar's font size); there is no minimum width (the reference pads to 80 px). A window without a title shows its app id. The fallback glyph is `app-window`, the reference's glyph for the same idea elsewhere. The tooltip is the title and the application's name. | `AW-04`, `AW-07`; the reference shows the title only and leaves an empty slot without an icon. | `AW-01`–`AW-07` |
+| D81 | **Window icons**: the reference's rules for choosing an icon *name* are ported (desktop id, `StartupWMClass`, ignoring case and punctuation, `Name`, the last part of a reverse-domain id, shared words, Steam; a tie is no match). The installed applications come from GIO, which also gives windows of `NoDisplay` applications their icon; the reference leaves those out. GTK's icon theme turns the name into a picture. | `AW-04`, `DS-33`. | `AW-04` |
+| D82 | **Clock tooltip defaults to `{:%A, %B %d, %Y}`** ("Tuesday, November 17, 2026"), the example the reference documents. An emptied tooltip format means no tooltip, as in the reference. | §6.3 asks for "a full date by default"; the reference's own default is no tooltip. | `CLK-01`, `WGT-04` |
+| D83 | **Clock formats work as in the reference**: strftime tokens, bare or in `{:...}` fields; a format that cannot be used is shown as it is. An unknown time zone is reported by `--check-config` and replaced by the system's zone; the clock's other settings are kept. Time zones come from GLib's database. | `CLK-01`, `CFG-03`. The reference discards the whole `[widget.clock]` table on a bad zone. | `CLK-01`, `CFG-03` |
+| D84 | **The clock wakes on the minute, or on the second only while a visible format shows seconds**; the tick is shared by every clock. It reserves no width beyond tabular figures yet. | `NFR-02`. Reserving the widest value of an arbitrary format (`DS-04`) is open: day and month names vary in width. | `NFR-02`, `DS-04` |
+
+### Testing
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D85 | **The compositor backends are tested against fake compositors** on real Unix sockets, which answer as the parity files say the compositors do. Screens are checked in a headless sway session with a virtual pointer, and the workspaces widget against a scripted niri socket. | No Hyprland, niri or Mango can run on this machine. The fakes test framing, the asynchronous I/O and reconnecting, but not the compositors' real behaviour. | `TEST-01`, `TEST-02` |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.
@@ -84,3 +140,5 @@ The list in §8 of the requirements, adjusted to what is actually used. Update w
 | fontconfig | M0 | Private registration of the icon font |
 | Catch2 ≥ 3 (tests only) | M0 | Unit tests (D1) |
 | Python 3 (build only) | M0 | `tools/gen_glyphs.py`, `tools/gen_tokens.py`, `tools/stage_data.py`; Meson already needs it |
+| gtk4-wayland, wayland-client, wayland-scanner, wayland-protocols ≥ 1.39 | M1 | Extra protocols on GDK's connection (`ARCH-21`) |
+| nlohmann/json ≥ 3.9 (header-only) | M1 | Compositor IPC (D59) |

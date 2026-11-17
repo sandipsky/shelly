@@ -1,10 +1,20 @@
 #pragma once
 
+#include "compositor/backend.hpp"
 #include "core/config/store.hpp"
 #include "core/ipc.hpp"
 
 #include <gtkmm/application.h>
 #include <memory>
+
+namespace shelly::services {
+  class AppIndex;
+  class TimeService;
+} // namespace shelly::services
+
+namespace shelly::ui::bar {
+  class BarManager;
+}
 
 namespace shelly {
 
@@ -15,6 +25,7 @@ namespace shelly {
   class ShellApplication : public Gtk::Application {
   public:
     static Glib::RefPtr<ShellApplication> create();
+    ~ShellApplication() override;
 
   protected:
     ShellApplication();
@@ -28,7 +39,12 @@ namespace shelly {
     int handle_message(ipc::Command command, const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line);
     int open_settings(const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line);
 
+    // In this order: the bars use the backend and the config, and go first.
     std::unique_ptr<config::Store> config_;
+    std::unique_ptr<compositor::Backend> compositor_;
+    std::unique_ptr<services::TimeService> time_;
+    std::unique_ptr<services::AppIndex> apps_;
+    std::unique_ptr<ui::bar::BarManager> bars_;
   };
 
 } // namespace shelly

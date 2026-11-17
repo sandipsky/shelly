@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <glib.h>
 #include <utility>
 
 namespace shelly::config {
@@ -443,8 +444,29 @@ namespace shelly::config {
           "Show the Wi-Fi network name, or \"Ethernet\", next to the glyph.", {"ssid", "name", "wifi"}
       ));
 
-      // Clock. The reference keys (format, vertical_format, tooltip_format, timezone) arrive with
-      // docs/parity/clock.md.
+      // Clock. The four format keys are the reference's (CLK-01, docs/parity/clock.md).
+      out.push_back(describe(
+          text("widget.clock.format", "{:%H:%M}", "CLK-01"), page, "Clock", "Format", "Format",
+          "What the clock shows, in strftime tokens such as %H:%M. A line break (\n) gives two lines.",
+          {"time", "date", "24 hour", "12 hour", "seconds", "strftime"}
+      ));
+      out.push_back(describe(
+          text("widget.clock.vertical_format", "", "CLK-01"), page, "Clock", "Format", "Format on a vertical bar",
+          "Used when the bar is at the left or right. Empty splits the format above at its colons and spaces.",
+          {"time", "vertical", "left", "right"}
+      ));
+      out.push_back(describe(
+          text("widget.clock.tooltip_format", "{:%A, %B %d, %Y}", "CLK-01"), page, "Clock", "Format", "Tooltip format",
+          "What the tooltip shows. Empty means no tooltip.", {"date", "hover"}
+      ));
+      Setting clock_zone = text("widget.clock.timezone", "", "CLK-01");
+      clock_zone.type = Type::TimeZone;
+      out.push_back(describe(
+          std::move(clock_zone), page, "Clock", "Format", "Time zone",
+          "A zone name such as Europe/Berlin, for a clock in another zone. Empty uses the system's zone.",
+          {"timezone", "utc", "world clock"}
+      ));
+
       std::vector<IntChoice> clock_weights = {{0, "Inherit from bar"}};
       for (IntChoice& weight : weight_choices()) {
         clock_weights.push_back(std::move(weight));
@@ -596,6 +618,8 @@ namespace shelly::config {
         return "a colour such as \"#0B0B0E\"";
       case Type::Time:
         return "a time such as \"07:30\"";
+      case Type::TimeZone:
+        return "a time zone name such as \"Europe/Berlin\"";
       case Type::List:
         return "a list of strings";
       }
@@ -624,6 +648,20 @@ namespace shelly::config {
         append(std::format("{}", entry.value));
       }
       return out;
+    }
+
+    // Empty means the system's zone. Anything else has to be a name the system's
+    // time-zone database has.
+    bool is_known_time_zone(const std::string& name) {
+      if (name.empty()) {
+        return true;
+      }
+      GTimeZone* zone = g_time_zone_new_identifier(name.c_str());
+      if (zone == nullptr) {
+        return false;
+      }
+      g_time_zone_unref(zone);
+      return true;
     }
 
     bool is_time_of_day(std::string_view text) {
@@ -790,6 +828,8 @@ namespace shelly::config {
       return "colour";
     case Type::Time:
       return "time";
+    case Type::TimeZone:
+      return "time zone";
     case Type::List:
       return "list";
     }
@@ -929,6 +969,17 @@ namespace shelly::config {
       const std::string& text = std::get<std::string>(candidate);
       if (!is_time_of_day(text)) {
         return rejected(setting, std::format("\"{}\" is not a time such as \"07:30\"", text));
+      }
+      return accepted(std::move(candidate));
+    }
+
+    case Type::TimeZone: {
+      if (!std::holds_alternative<std::string>(candidate)) {
+        return mismatch();
+      }
+      const std::string& text = std::get<std::string>(candidate);
+      if (!is_known_time_zone(text)) {
+        return rejected(setting, std::format("\"{}\" is not a time zone this system knows", text));
       }
       return accepted(std::move(candidate));
     }

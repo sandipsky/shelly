@@ -1,0 +1,96 @@
+#include "ui/bar/widget_host.hpp"
+
+#include "ui/components/tooltip.hpp"
+
+#include <cmath>
+#include <format>
+#include <gtkmm/eventcontrollermotion.h>
+#include <gtkmm/eventcontrollerscroll.h>
+#include <gtkmm/gestureclick.h>
+
+namespace shelly::ui::bar {
+
+  WidgetHost::WidgetHost(std::unique_ptr<BarWidget> widget, config::Store& config)
+      : Gtk::Box(Gtk::Orientation::HORIZONTAL, 0), widget_(std::move(widget)), config_(config),
+        visible_key_(std::format("widget.{}.visible", widget_->id())) {
+    add_css_class("shelly-bar-widget");
+    add_css_class(std::format("shelly-bar-widget-{}", widget_->id()));
+    if (widget_->hover_tints_whole_widget()) {
+      add_css_class("hoverable");
+    }
+    // The host is the hit target: it spans the bar's whole thickness, so the pointer can
+    // rest on the screen edge and still be on the widget. The widget's own box inside
+    // it is the pill that shows the hover tint (docs/parity/bar.md, "Hover highlight").
+    const bool vertical = widget_->on_vertical_bar();
+    set_halign(vertical ? Gtk::Align::FILL : Gtk::Align::CENTER);
+    set_valign(vertical ? Gtk::Align::CENTER : Gtk::Align::FILL);
+    widget_->set_hexpand(vertical);
+    widget_->set_vexpand(!vertical);
+    widget_->set_halign(vertical ? Gtk::Align::FILL : Gtk::Align::CENTER);
+    widget_->set_valign(vertical ? Gtk::Align::CENTER : Gtk::Align::FILL);
+    append(*widget_);
+
+    // Left and right click (DS-44). The widget decides whether a gesture means anything.
+    const auto click = Gtk::GestureClick::create();
+    click->set_button(0);
+    click->signal_released().connect([this, click](int, double x, double y) {
+      if (!contains(x, y)) {
+        return; // Pressed here, released elsewhere: not a click.
+      }
+      const guint button = click->get_current_button();
+      if (button == GDK_BUTTON_PRIMARY) {
+        widget_->primary_click();
+      } else if (button == GDK_BUTTON_SECONDARY) {
+        widget_->secondary_click();
+      }
+    });
+    add_controller(click);
+
+    const auto scroll = Gtk::EventControllerScroll::create();
+    scroll->set_flags(Gtk::EventControllerScroll::Flags::BOTH_AXES);
+    scroll->signal_scroll().connect(
+        [this, scroll](double dx, double dy) {
+          // A sideways swipe counts like a vertical one; the larger axis wins.
+          const double delta = std::abs(dy) >= std::abs(dx) ? dy : dx;
+          // DS-43: a wheel reports notches, a touchpad distances in surface units.
+          const std::int64_t now_ms = g_get_monotonic_time() / 1000;
+          const bool touchpad = scroll->get_unit() == Gdk::ScrollUnit::SURFACE;
+          const int step = touchpad ? scroll_.touchpad(delta, now_ms) : scroll_.wheel(delta, now_ms);
+          if (step != 0) {
+            widget_->scroll(step);
+          }
+          return true;
+        },
+        false
+    );
+    add_controller(scroll);
+
+    // A swipe that ends outside the widget must not leave half a step behind.
+    const auto motion = Gtk::EventControllerMotion::create();
+    motion->signal_enter().connect([this](double, double) { scroll_.reset(); });
+    motion->signal_leave().connect([this] { scroll_.reset(); });
+    add_controller(motion);
+
+    connections_.push_back(widget_->signal_changed().connect([this] { refresh(); }));
+    connections_.push_back(config_.connect(visible_key_, [this] { refresh(); }));
+    refresh();
+  }
+
+  WidgetHost::~WidgetHost() {
+    for (sigc::connection& connection : connections_) {
+      connection.disconnect();
+    }
+  }
+
+  void WidgetHost::refresh() {
+    // WGT-01: shown or hidden by its flag. WGT-03: no space while there is nothing to show.
+    set_visible(config_.snapshot().get_bool(visible_key_) && widget_->available());
+
+    if (widget_->tooltip().empty()) {
+      clear_tooltip(*this);
+    } else {
+      set_tooltip(*this, widget_->tooltip());
+    }
+  }
+
+} // namespace shelly::ui::bar

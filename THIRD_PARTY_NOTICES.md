@@ -71,15 +71,42 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-What Shelly takes from it so far (milestone M0). No source code has been ported yet.
+What Shelly takes from it. Every ported file carries a notice in its header pointing here.
 
 | In Shelly | From the reference | Kind |
 |---|---|---|
 | Accent colour values in `data/css/tokens.css` | `src/theme/builtin_palettes.cpp`, the "Noctalia" dark palette | Ten colour values (`DS-11`) |
 | `.clang-format` | `.clang-format` | Formatter configuration, copied whole |
 | Colour role names (`primary`, `surface_container`, …) | `lib/ui/palette.h` | Names only |
+| `src/core/time_format.cpp` | `src/time/time_format.cpp` | Ported: the clock's format language (M1) |
+| `src/services/app_identity.cpp` | `src/system/app_identity.cpp`, the icon lookup of `src/shell/bar/widgets/active_window_widget.cpp` | Ported: matching a window to its application (M1) |
+| `src/compositor/hyprland/hyprland_model.cpp` | `src/compositors/hyprland/hyprland_workspace_backend.cpp` | Ported: Hyprland's reply schemas, identities, rules, urgency and order (M1) |
+| `src/compositor/niri/niri_model.cpp` | `src/compositors/niri/niri_workspace_backend.cpp` | Ported: parsing of niri's events (M1) |
+| `src/compositor/mango/mango_model.cpp` | `src/compositors/mango/mango_workspace_backend.cpp` | Ported: Mango's monitor and tag model (M1) |
+| `src/core/scroll.hpp` | `lib/ui/input_area.cpp` | Thresholds only: touchpad steps (M1) |
+| `protocols/wlr-foreign-toplevel-management-unstable-v1.xml` | `protocols/` | Copied unchanged; see below |
 
-Every file ported from Noctalia from M1 onwards keeps the MIT notice above in its header and gets a row here.
+## Wayland protocol XML
+
+`protocols/wlr-foreign-toplevel-management-unstable-v1.xml` is the wlroots protocol, copied from the reference's `protocols/` directory unchanged. Its own notice, which the file keeps:
+
+```
+Copyright © 2018 Ilia Bozhinov
+
+Permission to use, copy, modify, distribute, and sell this
+software and its documentation for any purpose is hereby granted
+without fee, provided that the above copyright notice appear in
+all copies and that both that copyright notice and this permission
+notice appear in supporting documentation, and that the name of
+the copyright holders not be used in advertising or publicity
+pertaining to distribution of the software without specific,
+written prior permission.  The copyright holders make no
+representations about the suitability of this software for any
+purpose.  It is provided "as is" without express or implied
+warranty.
+```
+
+The ext-* protocols are not copied: they come from the system's wayland-protocols at build time.
 
 ## Linked at build time, not bundled
 
@@ -92,3 +119,5 @@ Shelly links these as system libraries. They are not distributed with Shelly's s
 | toml++ | Reading and writing `config.toml` | MIT |
 | Fontconfig | Registering the icon font privately | MIT-style (Fontconfig licence) |
 | Catch2 (tests only) | Unit tests | BSL-1.0 |
+| wayland-client, wayland-protocols, wayland-scanner | Extra Wayland protocols | MIT |
+| nlohmann/json (header-only) | Compositor IPC | MIT |

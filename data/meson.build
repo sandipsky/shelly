@@ -6,7 +6,7 @@
 staged_data_dir = meson.current_build_dir()
 
 # gallery.css styles the dev-only gallery and is staged but never installed.
-installed_css_files = ['tokens.css', 'components.css', 'settings.css']
+installed_css_files = ['tokens.css', 'components.css', 'bar.css', 'settings.css']
 
 # Meson's own copy helpers cannot write into a subdirectory of the build tree, and the
 # font and icon need new names anyway, so one small script lays the tree out.
@@ -15,7 +15,7 @@ stage_data = custom_target(
   input: [
     tabler_font,
     settings_icon,
-    files('css/tokens.css', 'css/components.css', 'css/settings.css', 'css/gallery.css'),
+    files('css/tokens.css', 'css/components.css', 'css/settings.css', 'css/gallery.css', 'css/bar.css'),
   ],
   output: 'stage-data.stamp',
   command: [
@@ -29,6 +29,7 @@ stage_data = custom_target(
     '--copy', '@INPUT3@', 'css/components.css',
     '--copy', '@INPUT4@', 'css/settings.css',
     '--copy', '@INPUT5@', 'css/gallery.css',
+    '--copy', '@INPUT6@', 'css/bar.css',
   ],
   build_by_default: true,
 )

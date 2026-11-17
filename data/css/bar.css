@@ -1,0 +1,216 @@
+/*
+ * The bar (BAR-10 to BAR-17), what all bar widgets share (WGT-01 to WGT-04), and the
+ * widgets themselves. Only what is specific to this surface; tokens only (DS-10).
+ *
+ * The bar's colour, opacity, font size and font weight are settings. The shell hands
+ * them over as custom properties on .shelly-bar (BarManager::apply_style), and the
+ * rules here read them, so a change restyles the existing bars in place (BAR-17).
+ */
+
+/* BAR-10: flush, square corners, no border. BAR-03: the opacity is in the background
+   colour only, so the widgets stay opaque. */
+window.shelly-bar {
+  background-color: var(--shelly-bar-background);
+  color: var(--shelly-bar-foreground);
+  font-size: var(--shelly-bar-font-size);
+  font-weight: var(--shelly-bar-font-weight);
+  /* DS-04: values that update must not shift the bar. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The ends of the bar keep their distance from the screen edge. With the pill's own
+   padding the first widget's content starts 14 px in, as in the reference. */
+.shelly-bar.horizontal .shelly-bar-lane.start {
+  padding-left: var(--shelly-space-2);
+}
+
+.shelly-bar.horizontal .shelly-bar-lane.end {
+  padding-right: var(--shelly-space-2);
+}
+
+.shelly-bar.vertical .shelly-bar-lane.start {
+  padding-top: var(--shelly-space-2);
+}
+
+.shelly-bar.vertical .shelly-bar-lane.end {
+  padding-bottom: var(--shelly-space-2);
+}
+
+/*
+ * One widget is two boxes. The outer one (.shelly-bar-widget) spans the bar's whole
+ * thickness and is the hit target. The inner one (.shelly-bar-widget-pill) holds the
+ * content and is what the hover tint fills: a pill, inset from the bar's edges, 6 px
+ * longer than the content at each end. Neighbouring pills touch, which puts the
+ * contents of two widgets 12 px apart.
+ */
+.shelly-bar-widget-pill {
+  border-radius: var(--shelly-radius-full);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-bar.horizontal .shelly-bar-widget-pill {
+  margin: var(--shelly-bar-pill-inset) 0;
+  padding: 0 var(--shelly-bar-pill-padding);
+}
+
+.shelly-bar.vertical .shelly-bar-widget-pill {
+  margin: 0 var(--shelly-bar-pill-inset);
+  padding: var(--shelly-bar-pill-padding) 0;
+}
+
+/* DS-40: a soft tint in the widget's own text colour. It changes neither layout nor
+   spacing. A widget whose popup is open keeps it (.open, set by the panel manager). */
+.shelly-bar-widget.hoverable:hover > .shelly-bar-widget-pill,
+.shelly-bar-widget.open > .shelly-bar-widget-pill {
+  background-color: alpha(currentColor, var(--shelly-state-hover));
+}
+
+/* Glyphs follow the bar's font size (BAR-05). */
+.shelly-bar .shelly-icon {
+  font-size: var(--shelly-bar-glyph-scale);
+}
+
+/* WGT-02: widget text is the bar's weight unless the widget says otherwise: a "Bold"
+   switch, or the clock's own weight (CLK-02). */
+.shelly-bar-text.weight-400 {
+  font-weight: var(--shelly-font-weight-regular);
+}
+
+.shelly-bar-text.weight-500 {
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-bar-text.weight-600 {
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-bar-text.weight-700,
+.shelly-bar-text.bold {
+  font-weight: var(--shelly-font-weight-bold);
+}
+
+/* ---- Clock (CLK-01 to CLK-03) -------------------------------------------------- */
+
+/* A format with a line break: a smaller first line over a still smaller second one. */
+.shelly-clock-primary.stacked {
+  font-size: var(--shelly-clock-stacked-primary);
+}
+
+.shelly-clock-secondary {
+  font-size: var(--shelly-clock-stacked-secondary);
+}
+
+/* ---- Active window (AW-01 to AW-07) -------------------------------------------- */
+
+/* The application's icon, at the size of a bar glyph. */
+.shelly-active-window-icon {
+  -gtk-icon-size: var(--shelly-bar-glyph-scale);
+}
+
+/* ---- Workspaces (WS-01 to WS-18) ----------------------------------------------- */
+
+/*
+ * The widget hands over, per state, a fill and a label colour as custom properties
+ * (WorkspacesWidget::apply_colors), and the indicator sizes for the current bar font
+ * (WS-13). The state is a class on the indicator: focused, urgent, occupied or empty,
+ * resolved in that order (WS-14).
+ */
+.shelly-workspace {
+  all: unset;
+  border-radius: var(--shelly-radius-full);
+  font-weight: var(--shelly-bar-font-weight);
+  transition: min-width var(--shelly-motion-bar) var(--shelly-motion-ease),
+              min-height var(--shelly-motion-bar) var(--shelly-motion-ease),
+              background-color var(--shelly-motion-hover) var(--shelly-motion-ease),
+              color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+/* Filled styles: the state colour is the fill, the label sits inside it. */
+.shelly-workspaces.filled .shelly-workspace {
+  min-width: var(--shelly-ws-length);
+  min-height: var(--shelly-ws-thickness);
+  font-size: var(--shelly-ws-label-size);
+}
+
+.shelly-workspaces.filled.vertical .shelly-workspace {
+  min-width: var(--shelly-ws-thickness);
+  min-height: var(--shelly-ws-length);
+}
+
+/* An indicator that carries a label is never narrower than the label plus its padding. */
+.shelly-workspaces.filled.horizontal .shelly-workspace.labelled {
+  padding: 0 var(--shelly-ws-label-padding);
+}
+
+/* Pills: the focused workspace is the longer one; the change of length is animated. */
+.shelly-workspaces.pills.horizontal .shelly-workspace.focused {
+  min-width: var(--shelly-ws-length-focused);
+}
+
+.shelly-workspaces.pills.vertical .shelly-workspace.focused {
+  min-height: var(--shelly-ws-length-focused);
+}
+
+.shelly-workspaces.rectangular .shelly-workspace {
+  border-radius: var(--shelly-workspace-radius-rectangular);
+}
+
+.shelly-workspaces.filled .shelly-workspace.focused {
+  background-color: var(--shelly-ws-focused);
+  color: var(--shelly-ws-on-focused);
+}
+
+.shelly-workspaces.filled .shelly-workspace.urgent {
+  background-color: var(--shelly-ws-urgent);
+  color: var(--shelly-ws-on-urgent);
+}
+
+.shelly-workspaces.filled .shelly-workspace.occupied {
+  background-color: var(--shelly-ws-occupied);
+  color: var(--shelly-ws-on-occupied);
+}
+
+/* The empty colour is drawn thinner than the others; its label stays at full strength. */
+.shelly-workspaces.filled .shelly-workspace.empty {
+  background-color: alpha(var(--shelly-ws-empty), var(--shelly-workspace-empty-opacity));
+  color: var(--shelly-ws-on-empty);
+}
+
+/* WS-17: the reference's hover colours, on every state, the focused one included. */
+.shelly-workspaces.filled .shelly-workspace:hover {
+  background-color: var(--shelly-hover);
+  color: var(--shelly-on-hover);
+}
+
+/* Minimal: no fill; the label's colour carries the state. */
+.shelly-workspaces.minimal .shelly-workspace {
+  min-width: var(--shelly-ws-thickness);
+  min-height: var(--shelly-ws-thickness);
+  padding: 0 var(--shelly-space-1);
+}
+
+.shelly-workspaces.minimal .shelly-workspace.focused {
+  color: var(--shelly-ws-focused);
+}
+
+.shelly-workspaces.minimal .shelly-workspace.urgent {
+  color: var(--shelly-ws-urgent);
+}
+
+.shelly-workspaces.minimal .shelly-workspace.occupied {
+  color: var(--shelly-ws-occupied);
+}
+
+.shelly-workspaces.minimal .shelly-workspace.empty {
+  color: alpha(var(--shelly-ws-empty), var(--shelly-workspace-empty-opacity));
+}
+
+.shelly-workspaces.minimal .shelly-workspace:hover {
+  background-color: alpha(var(--shelly-bar-foreground), var(--shelly-state-hover));
+  color: var(--shelly-hover);
+}
+
+.shelly-workspace:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}

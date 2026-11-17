@@ -72,6 +72,8 @@ namespace shelly::config {
         return "`\"#RRGGBB\"` or `\"#RGB\"`";
       case Type::Time:
         return "`\"HH:MM\"`, 24-hour";
+      case Type::TimeZone:
+        return "A time zone name, or empty";
       case Type::List:
         for (const Choice& entry : setting.choices) {
           append(code(std::format("\"{}\"", entry.value)));

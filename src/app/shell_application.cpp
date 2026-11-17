@@ -2,7 +2,10 @@
 
 #include "core/log.hpp"
 #include "core/paths.hpp"
+#include "services/app_index.hpp"
+#include "services/time_service.hpp"
 #include "shelly_build_config.hpp"
+#include "ui/bar/bar_manager.hpp"
 #include "ui/components/stylesheet.hpp"
 
 #include <filesystem>
@@ -65,6 +68,7 @@ namespace shelly {
     Gtk::Application::on_startup();
 
     ui::install_stylesheet();
+    ui::add_stylesheet("bar.css");
 
     // 1.4: the compositor must support wlr-layer-shell. A false answer here also shows up
     // when gtk4-layer-shell was linked after libwayland-client (ARCH-20).
@@ -84,9 +88,49 @@ namespace shelly {
     });
     kLog.debug("config: {} ({} problems)", config_->file().string(), config_->problems().size());
 
-    // No surfaces exist before M1, so nothing else keeps the process alive.
+    // DS-12: the font family of every Shelly surface follows Appearance > Font family.
+    const auto apply_font = [this] { ui::set_font_family(config_->snapshot().get_string("appearance.font_family")); };
+    apply_font();
+    config_->connect("appearance.font_family", apply_font);
+
+    // ARCH-12: the backend for this compositor, chosen from the environment.
+    compositor_ = compositor::create_backend();
+    kLog.debug("compositor backend: {}", compositor_->name());
+    if (log::verbose()) {
+      // What the backend reports, for diagnosing a compositor from a --verbose log.
+      compositor_->signal_workspaces_changed().connect([this] {
+        std::string line;
+        for (const compositor::Workspace& workspace : compositor_->workspaces()) {
+          line += std::format(
+              " [{}{}{}{} {}@{}]", workspace.focused ? "F" : (workspace.active ? "a" : "-"),
+              workspace.occupied ? "o" : "-", workspace.urgent ? "u" : "-",
+              workspace.number > 0 ? std::format("#{}", workspace.number) : std::string{}, workspace.name,
+              workspace.output
+          );
+        }
+        kLog.debug("workspaces:{}", line);
+      });
+      compositor_->signal_active_window_changed().connect([this] {
+        const std::optional<compositor::Window>& window = compositor_->active_window();
+        kLog.debug(
+            "active window: {}",
+            window ? std::format("{} \"{}\" on {}", window->app_id, window->title, window->output) : "none"
+        );
+      });
+    }
+
+    // MON-01: one bar per output.
+    time_ = std::make_unique<services::TimeService>();
+    apps_ = std::make_unique<services::AppIndex>();
+    bars_ = std::make_unique<ui::bar::BarManager>(*this, ui::bar::Services{*config_, *compositor_, *time_, *apps_});
+
+    // The shell outlives its surfaces: with every output unplugged there is no bar,
+    // and the process must still be there when one comes back.
     hold();
   }
+
+  // Declared here, where the types of the members are complete.
+  ShellApplication::~ShellApplication() = default;
 
   void ShellApplication::on_activate() { kLog.debug("shelly {} started", SHELLY_VERSION); }
 

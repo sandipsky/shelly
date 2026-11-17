@@ -11,11 +11,13 @@ Two companion documents sit beside it; the requirements win where they disagree:
 
 ## Status
 
-**M0 (Foundations) is built and the owner has agreed `docs/design/DESIGN.md` (`DS-51`, D38).** The tree builds clean, the tests pass (also under ASan and UBSan), `shelly --check-config` works and the gallery shows every component. The owner's answers of 2026-11-16 are D31 to D58 in `docs/DECISIONS.md`, and `docs/requirements.md` was edited to match them. No question is open; `docs/OPEN_QUESTIONS.md` lists the work left over (an unbuilt change to Row, a parity file to check against the local checkout). M1 has not started.
+**M1 (Bar core) is built; its exit criterion is not verified.** A bar per output with the three lanes, the widget host, and the Workspaces, Active window and Clock widgets; compositor backends for Hyprland, niri, Mango and a generic one. The tree builds clean and 146 test cases pass, also under ASan and UBSan. "A usable bar on Hyprland, niri and Mango" has **not** been checked: none of the three runs on this machine. The backends were tested against fake compositors and the bar in a headless sway (`docs/TESTING.md`). The M1 decisions are D59 to D85 in `docs/DECISIONS.md`; the ones for the owner to confirm, and what is unverified, are in `docs/OPEN_QUESTIONS.md`.
 
-What exists: the config schema, store and live reload; the CLI and IPC forwarding (handlers stubbed except `settings`); tokens, glyph table and the component library; `shelly-gallery`; a `shelly-settings` window without pages. There is no bar and no service yet.
+M0 (Foundations) is complete and the owner agreed `docs/design/DESIGN.md` (D38).
 
-Read `docs/DECISIONS.md` before changing how something in M0 works, and `docs/parity/REFERENCE.md` before reading the reference.
+Not yet: the other twelve widgets (M3 to M6), the Settings pages (M2), panels and the panel manager (M3), auto-hide On and Smart (M9). Settings are edited in `config.toml` by hand until M2.
+
+Read `docs/DECISIONS.md` before changing how something already built works, `docs/parity/REFERENCE.md` before reading the reference, and the feature's `docs/parity/<feature>.md` before touching a `[REF]` feature.
 
 ## Assets supplied by the owner
 
@@ -89,6 +91,8 @@ core/        config, tokens, glyphs, utilities (no GTK widgets, unit-testable)
 - Widgets never touch D-Bus, sockets or Wayland protocols; they go through a service (`ARCH-10`).
 - Every setting is declared once in the schema table in `src/core/config/schema.cpp`. Validation, Settings search, reset-to-default and `docs/CONFIG.md` are generated from it (`CFG-02`). Every setting applies live (`CFG-06`): read values from `config::Store::snapshot()` and subscribe with `Store::connect(key, …)`; change them with `Store::set()`.
 - All colours, sizes, radii and durations come from the tokens in `data/css/tokens.css`, mirrored in `core/` as `shelly::tokens`. No hard-coded values (`DS-10`): `components.css` has no literal colour, size or duration. Shared components are built once in `ui/components/` and reused, including in Settings (`DS-20`).
+- The compositor is reached only through `compositor::Backend` (`src/compositor/backend.hpp`). Each backend's protocol logic is a pure model (`*_model.cpp`, unit-tested from text) driven by a thin asynchronous driver (`*_backend.cpp`); `compositor/ipc/unix_socket.*` does the socket I/O on the main loop.
+- Bar widgets subclass `ui::bar::BarWidget` and are built in `ui/bar/widget_factory.cpp`; `WidgetHost` applies visibility, hover, tooltip and gestures for all of them.
 - Glyphs are named in code as `glyphs::glyph("name")`, which is checked at compile time against the font (`DS-31`). Outline names only; a `-filled` name does not compile (`DS-32`).
 - The main loop never blocks on I/O (`NFR-01`). A missing or crashing peer never crashes the shell (`NFR-04`).
 - Warnings are errors; tests run clean under ASan and UBSan (`NFR-08`).

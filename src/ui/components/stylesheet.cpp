@@ -13,6 +13,7 @@
 #include <gtkmm/icontheme.h>
 #include <gtkmm/settings.h>
 #include <gtkmm/styleprovider.h>
+#include <map>
 #include <vector>
 
 namespace shelly::ui {
@@ -129,7 +130,15 @@ namespace shelly::ui {
 
   bool add_stylesheet(const std::string& file_name) { return load_file(paths::css_dir() / file_name); }
 
-  void set_font_family(const std::string& family) {
+  void set_runtime_css(const std::string& name, const std::string& css) {
+    // Fragments by name, so each owner replaces only its own rules.
+    static std::map<std::string, std::string> fragments;
+    const auto found = fragments.find(name);
+    if (found != fragments.end() && found->second == css) {
+      return;
+    }
+    fragments[name] = css;
+
     const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default();
     if (!display) {
       return;
@@ -137,10 +146,24 @@ namespace shelly::ui {
     Glib::RefPtr<Gtk::CssProvider>& provider = runtime_provider();
     if (!provider) {
       provider = Gtk::CssProvider::create();
+      provider->signal_parsing_error().connect([](const Glib::RefPtr<const Gtk::CssSection>&,
+                                                  const Glib::Error& error) {
+        kLog.error("runtime stylesheet: {}", std::string{error.what()});
+      });
       Gtk::StyleProvider::add_provider_for_display(display, provider, kRuntimePriority);
     }
+    std::string all;
+    for (const auto& [fragment_name, text] : fragments) {
+      all += text;
+      all += '\n';
+    }
+    provider->load_from_string(all);
+  }
+
+  void set_font_family(const std::string& family) {
     // No rule at all when empty: the windows then inherit GTK's font, which is the system font.
-    provider->load_from_string(
+    set_runtime_css(
+        "font-family",
         family.empty() ? std::string{} : std::format(".{} {{ font-family: {}; }}", kRootClass, css_string(family))
     );
   }

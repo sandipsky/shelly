@@ -1,0 +1,127 @@
+#pragma once
+
+#include <memory>
+#include <optional>
+#include <sigc++/signal.h>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The compositor layer (ARCH-11 to ARCH-13).
+//
+// One interface, four implementations: hyprland, niri, mango and generic. Services
+// and widgets talk to the compositor only through it. A capability that a compositor
+// does not offer is reported as missing, and the UI that depends on it disables
+// itself instead of failing (ARCH-12).
+namespace shelly::compositor {
+
+  // One workspace as the compositor reports it.
+  struct Workspace {
+    std::string id;        // The backend's own stable identifier; opaque to callers.
+    int number = 0;        // The workspace's number, 1-based, when it has one; 0 otherwise.
+    std::string name;      // The workspace's name; empty when it has none.
+    std::string output;    // Connector name of the output it is on ("DP-1"); empty when unknown.
+    bool active = false;   // The workspace shown on its output right now.
+    bool focused = false;  // Active, and on the output that has keyboard focus.
+    bool occupied = false; // Has at least one window.
+    bool urgent = false;   // Has a window that asks for attention.
+
+    bool operator==(const Workspace&) const = default;
+  };
+
+  // The window that has keyboard focus.
+  struct Window {
+    std::string app_id;
+    std::string title;
+    std::string output; // Connector name; empty when unknown.
+
+    bool operator==(const Window&) const = default;
+  };
+
+  // What this compositor can do. Fixed for a backend except `connected`-dependent
+  // ones, which is why capabilities_changed exists.
+  struct Capabilities {
+    bool workspaces = false;          // The workspace list is available.
+    bool workspace_occupancy = false; // Workspace::occupied is meaningful.
+    bool workspace_by_number = false; // switch_to_number() can reach a workspace that does not exist yet.
+    // One numbering spans all outputs (Hyprland), rather than each output counting its
+    // own workspaces (niri, Mango). Decides what a Fixed workspace list shows (WS-10).
+    bool global_workspace_numbers = false;
+    bool active_window = false; // The focused window is known.
+    bool maximize = false;      // toggle_maximize() maximizes; otherwise it falls back to fullscreen (AW-06).
+    bool close = false;         // close_active_window() works.
+
+    // Declared for ARCH-11; implemented with their consumers in later milestones.
+    bool output_modes = false; // Output list with modes, and setting a refresh rate (BAT-03, M3).
+    bool output_power = false; // Screens on and off (PWR-11, M8).
+    bool log_out = false;      // Ending the session (SES-06, M4).
+    bool overview = false;     // Overview state (BAR-15, M9).
+
+    bool operator==(const Capabilities&) const = default;
+  };
+
+  class Backend {
+  public:
+    virtual ~Backend() = default;
+    Backend(const Backend&) = delete;
+    Backend& operator=(const Backend&) = delete;
+
+    // "hyprland", "niri", "mango" or "generic".
+    [[nodiscard]] virtual std::string_view name() const = 0;
+
+    // False while the compositor's socket is down. The backend reconnects on its own
+    // (ARCH-13); state is empty meanwhile.
+    [[nodiscard]] virtual bool connected() const = 0;
+
+    [[nodiscard]] virtual Capabilities capabilities() const = 0;
+
+    // Every workspace on every output, in the compositor's order.
+    [[nodiscard]] virtual const std::vector<Workspace>& workspaces() const = 0;
+
+    // Switches to a workspace from workspaces().
+    virtual void switch_to(const Workspace& workspace) = 0;
+
+    // Switches to workspace `number` (1-based) as seen from `output`, creating it if the
+    // compositor creates workspaces on demand. This is how a fixed workspace widget
+    // reaches a workspace that has no windows yet (WS-11).
+    virtual void switch_to_number(int number, const std::string& output) = 0;
+
+    // Nothing when no window has focus.
+    [[nodiscard]] virtual const std::optional<Window>& active_window() const = 0;
+
+    // Maximizes or restores the focused window; fullscreen where the compositor has no
+    // maximize (AW-06). Does nothing without a focused window.
+    virtual void toggle_maximize() = 0;
+
+    virtual void close_active_window() = 0;
+
+    [[nodiscard]] sigc::signal<void()>& signal_workspaces_changed() { return signal_workspaces_changed_; }
+    [[nodiscard]] sigc::signal<void()>& signal_active_window_changed() { return signal_active_window_changed_; }
+    // connected() or capabilities() changed.
+    [[nodiscard]] sigc::signal<void()>& signal_availability_changed() { return signal_availability_changed_; }
+
+  protected:
+    Backend() = default;
+
+    sigc::signal<void()> signal_workspaces_changed_;
+    sigc::signal<void()> signal_active_window_changed_;
+    sigc::signal<void()> signal_availability_changed_;
+  };
+
+  // Which backend the environment calls for (ARCH-12).
+  enum class Kind { Hyprland, Niri, Mango, Generic };
+
+  [[nodiscard]] std::string_view kind_name(Kind kind);
+
+  // A lookup of environment variables, so detection can be tested.
+  using Environment = const char* (*)(const char* name);
+
+  // Chooses the backend from the environment: the compositor's own instance variable
+  // wins; anything else is the generic backend.
+  [[nodiscard]] Kind detect(Environment environment);
+
+  // The backend for this session. Call after the display is open. Never null: with
+  // nothing to talk to, it is a generic backend without capabilities.
+  [[nodiscard]] std::unique_ptr<Backend> create_backend();
+
+} // namespace shelly::compositor

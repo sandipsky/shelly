@@ -28,10 +28,11 @@ namespace shelly::config {
     Int,
     Float,
     String,
-    Enum,  // A string restricted to `choices`.
-    Color, // "#RRGGBB" or "#RGB".
-    Time,  // "HH:MM", 24-hour.
-    List,  // Strings, restricted to `choices` when that is not empty; no duplicates.
+    Enum,     // A string restricted to `choices`.
+    Color,    // "#RRGGBB" or "#RGB".
+    Time,     // "HH:MM", 24-hour.
+    TimeZone, // An IANA zone name such as "Europe/Berlin"; empty for the system's zone.
+    List,     // Strings, restricted to `choices` when that is not empty; no duplicates.
   };
 
   [[nodiscard]] std::string_view type_name(Type type);
