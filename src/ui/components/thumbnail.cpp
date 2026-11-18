@@ -5,23 +5,36 @@
 
 namespace shelly::ui {
 
-  Thumbnail::Thumbnail(const Glib::RefPtr<Gdk::Texture>& texture, int size) : texture_(texture), size_(size) {
+  Thumbnail::Thumbnail(const Glib::RefPtr<Gdk::Texture>& texture, int size) : Thumbnail(texture, size, size) {}
+
+  Thumbnail::Thumbnail(const Glib::RefPtr<Gdk::Texture>& texture, int width, int height)
+      : texture_(texture), width_(width), height_(height) {
     add_css_class("shelly-thumbnail");
     set_overflow(Gtk::Overflow::HIDDEN);
   }
 
-  void Thumbnail::set_size(int size) {
-    if (size != size_) {
-      size_ = size;
+  void Thumbnail::set_size(int size) { set_size(size, size); }
+
+  void Thumbnail::set_size(int width, int height) {
+    if (width != width_ || height != height_) {
+      width_ = width;
+      height_ = height;
       queue_resize();
     }
   }
 
+  void Thumbnail::set_texture(const Glib::RefPtr<Gdk::Texture>& texture) {
+    if (texture != texture_) {
+      texture_ = texture;
+      queue_draw();
+    }
+  }
+
   void Thumbnail::measure_vfunc(
-      Gtk::Orientation, int, int& minimum, int& natural, int& minimum_baseline, int& natural_baseline
+      Gtk::Orientation orientation, int, int& minimum, int& natural, int& minimum_baseline, int& natural_baseline
   ) const {
-    minimum = size_;
-    natural = size_;
+    minimum = orientation == Gtk::Orientation::HORIZONTAL ? width_ : height_;
+    natural = minimum;
     minimum_baseline = -1;
     natural_baseline = -1;
   }

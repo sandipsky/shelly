@@ -179,6 +179,30 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 | `widget.session.grid_rows` | Layout › Grid rows | choice | `"single"` | `"single"`, `"multiple"` | Keep every action in one row, or wrap onto several rows. Shown only when `widget.session.display` is `grid`. | `SES-03` |
 | `widget.session.open_near_widget` | Layout › Open near widget | boolean | `false` | `true`, `false` | Open the session panel next to the widget instead of centred. | `SES-04` |
 
+## Wallpaper
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `wallpaper.enabled` | General › Show wallpaper | boolean | `true` | `true`, `false` | Draw the wallpaper behind the windows on every monitor. Off leaves the background to another program. | `WALL-01` |
+| `wallpaper.directory` | General › Wallpaper folder | string | `""` | Any text | Folder the picker and the slideshow take images from. Empty uses your Pictures folder. | `WALL-02` |
+| `wallpaper.fill_mode` | General › Fill mode | choice | `"crop"` | `"center"`, `"crop"`, `"fit"`, `"stretch"`, `"repeat"`, `"span"` | How a wallpaper fits the screen. Span stretches one image across all monitors. | `WALL-02` |
+| `wallpaper.fill_color` | General › Fill colour | colour or role | `"surface"` | `"#RRGGBB"`, `"#RGB"`, or a palette role: `"outline_variant"`, `"surface"`, `"surface_container_low"`, `"surface_container"`, `"surface_container_high"`, `"on_surface"`, `"on_surface_variant"`, `"primary"`, `"on_primary"`, `"secondary"`, `"on_secondary"`, `"tertiary"`, `"on_tertiary"`, `"error"`, `"on_error"`, `"hover"`, `"on_hover"` | Shown around a wallpaper that does not cover the screen, and when none is chosen. A palette role or a hex colour. | `WALL-07` |
+| `wallpaper.per_monitor_directories` | General › Per-monitor folders | boolean | `false` | `true`, `false` | Give each monitor its own wallpaper folder. The picker then sets the wallpaper of its own monitor only. | `WALL-02` |
+| `wallpaper.monitor.<name>.directory` | General › Monitor folder | string | `""` | Any text | This monitor's wallpaper folder. Empty uses the wallpaper folder above. Shown only when `wallpaper.per_monitor_directories` is `true`. | `WALL-02` |
+| `wallpaper.transition` | Transitions › Transition | list | `["fade", "wipe", "disc", "stripes", "zoom", "honeycomb", "vortex", "pixel", "diamond", "golden", "melt", "crt"]` | A list of: `"fade"`, `"wipe"`, `"disc"`, `"stripes"`, `"zoom"`, `"honeycomb"`, `"vortex"`, `"pixel"`, `"diamond"`, `"golden"`, `"melt"`, `"crt"` | Effects a wallpaper change picks from at random. With none chosen, wallpapers change without a transition. | `WALL-02` |
+| `wallpaper.transition_duration` | Transitions › Duration | number | `1500.0` | 100.0 to 30000.0 | How long a transition between wallpapers lasts. | `WALL-02` |
+| `wallpaper.edge_smoothness` | Transitions › Edge smoothness | number | `0.3` | 0.0 to 1.0 | How soft the moving edge of a transition is. | `WALL-02` |
+| `wallpaper.transition_on_startup` | Transitions › Transition on startup | boolean | `false` | `true`, `false` | Fade the first wallpaper in when Shelly starts, instead of showing it at once. | `WALL-08` |
+| `wallpaper.sync_transitions` | Transitions › Same effect on all monitors | boolean | `true` | `true`, `false` | Use one effect on every monitor for each change. | `WALL-02` |
+| `wallpaper.automation.enabled` | Slideshow › Auto slideshow | boolean | `false` | `true`, `false` | Change the wallpaper on a timer, and pick a new one when Shelly starts. | `WALL-02` |
+| `wallpaper.automation.interval_seconds` | Slideshow › Slideshow interval | integer | `1800` | 1 to 86400 | Time between wallpaper changes. Any change, also from the picker, starts it again. Editable only when `wallpaper.automation.enabled` is `true`. | `WALL-02` |
+| `wallpaper.automation.order` | Slideshow › Order | choice | `"random"` | `"random"`, `"alphabetical"` | Random shows every image once before repeating one. Alphabetical goes through them by name. Editable only when `wallpaper.automation.enabled` is `true`. | `WALL-02` |
+| `wallpaper.automation.recursive` | Slideshow › Include sub-folders | boolean | `false` | `true`, `false` | Take images from the folders inside the wallpaper folder too, in the slideshow and the picker. | `WALL-02` |
+| `wallpaper.automation.pause_on_fullscreen` | Slideshow › Pause while a window is fullscreen | boolean | `false` | `true`, `false` | Hold the slideshow while a window is fullscreen, such as a game or a video. Editable only when `wallpaper.automation.enabled` is `true`. | `WALL-02` |
+| `backdrop.enabled` | Backdrop › Backdrop | boolean | `false` | `true`, `false` | Draw a blurred, tinted copy of the wallpaper for niri's overview. niri needs a layer rule placing shelly-backdrop within its backdrop. | `WALL-02` |
+| `backdrop.blur_intensity` | Backdrop › Blur intensity | number | `0.5` | 0.0 to 1.0 | How strongly the backdrop is blurred. Editable only when `backdrop.enabled` is `true`. | `WALL-02` |
+| `backdrop.tint_intensity` | Backdrop › Tint intensity | number | `0.3` | 0.0 to 1.0 | How strongly the backdrop is tinted with the surface colour. Editable only when `backdrop.enabled` is `true`. | `WALL-02` |
+
 ## Launcher
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
@@ -377,6 +401,33 @@ hidden_actions = []
 display = "grid"
 grid_rows = "single"
 open_near_widget = false
+
+[wallpaper]
+enabled = true
+directory = ""
+fill_mode = "crop"
+fill_color = "surface"
+per_monitor_directories = false
+transition = ["fade", "wipe", "disc", "stripes", "zoom", "honeycomb", "vortex", "pixel", "diamond", "golden", "melt", "crt"]
+transition_duration = 1500.0
+edge_smoothness = 0.3
+transition_on_startup = false
+sync_transitions = true
+
+# [wallpaper.monitor.<name>]
+# directory = ""
+
+[wallpaper.automation]
+enabled = false
+interval_seconds = 1800
+order = "random"
+recursive = false
+pause_on_fullscreen = false
+
+[backdrop]
+enabled = false
+blur_intensity = 0.5
+tint_intensity = 0.3
 
 [notification]
 enable_daemon = true

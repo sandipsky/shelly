@@ -4,6 +4,7 @@
 #include "ui/panels/clipboard_panel.hpp"
 #include "ui/panels/launcher_panel.hpp"
 #include "ui/panels/session_panel.hpp"
+#include "ui/panels/wallpaper_panel.hpp"
 
 #include <gdkmm/clipboard.h>
 #include <gdkmm/display.h>
@@ -61,6 +62,17 @@ namespace shelly::ui {
     };
   }
 
+  std::function<Gtk::Widget*()> wallpaper_panel(const bar::Services& services) {
+    return [services] {
+      ui::PanelManager& panels = services.panels;
+      return Gtk::make_managed<WallpaperPanel>(WallpaperPanel::Dependencies{
+          .config = services.config,
+          .wallpaper = services.wallpaper,
+          .monitor = [&panels] { return panels.monitor(); },
+      });
+    };
+  }
+
   std::optional<std::string> toggle_from_ipc(const std::string& id, const bar::Services& services) {
     ui::PanelManager& panels = services.panels;
     if (panels.open_id() == id) {
@@ -80,6 +92,8 @@ namespace shelly::ui {
       build = clipboard_panel(services);
     } else if (id == kSessionPanel) {
       build = session_panel(services);
+    } else if (id == kWallpaperPanel) {
+      build = wallpaper_panel(services); // WPW-01, IPC-01: centred on the focused output.
     } else {
       return std::string{"unknown panel"};
     }

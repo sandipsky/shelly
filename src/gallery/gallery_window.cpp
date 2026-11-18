@@ -7,6 +7,7 @@
 #include "ui/components/button.hpp"
 #include "ui/components/card.hpp"
 #include "ui/components/chip.hpp"
+#include "ui/components/chip_group.hpp"
 #include "ui/components/color_button.hpp"
 #include "ui/components/dropdown.hpp"
 #include "ui/components/empty_state.hpp"
@@ -504,6 +505,24 @@ namespace shelly::gallery {
     sample(chip_samples, *Gtk::make_managed<Chip>("Not available"), "Neutral");
     sample(chip_samples, *Gtk::make_managed<Chip>("Connected", Chip::Tone::Accent, glyph("check")), "Accent");
     sample(chip_samples, *Gtk::make_managed<Chip>("Critical", Chip::Tone::Error, glyph("alert-triangle")), "Error");
+
+    Gtk::Box& chip_groups =
+        section(column, "Chip group", "Toggle chips, any number on: the wallpaper's effects (WALL-02).");
+    Gtk::Box& chip_group_samples = strip(chip_groups);
+    const std::vector<ChipGroup::Option> effects = {
+        {"fade", "Fade"}, {"wipe", "Wipe"}, {"disc", "Disc"}, {"zoom", "Zoom"}, {"melt", "Melt"}, {"crt", "CRT"},
+    };
+    auto* group = Gtk::make_managed<ChipGroup>();
+    group->set_options(effects);
+    group->set_selected({"fade", "disc", "melt"});
+    group->set_size_request(320, -1);
+    sample(chip_group_samples, *group, "Some on");
+    auto* disabled_group = Gtk::make_managed<ChipGroup>();
+    disabled_group->set_options(effects);
+    disabled_group->set_selected({"wipe"});
+    disabled_group->set_sensitive(false);
+    disabled_group->set_size_request(320, -1);
+    sample(chip_group_samples, *disabled_group, "Disabled");
 
     Gtk::Box& tooltips =
         section(column, "Tooltip", "Hover the buttons. The label on the right shows the tooltip look.");

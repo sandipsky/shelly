@@ -33,6 +33,9 @@ namespace shelly::ui {
 
     // A widget before the label: a glyph, a drag handle, an avatar.
     void set_leading(Gtk::Widget& leading);
+    // A control too wide for the right end (a group of chips), under the description and
+    // as wide as the text. Enabled and disabled with the control.
+    void set_detail(Gtk::Widget& detail);
 
   private:
     Gtk::Box text_;
@@ -41,6 +44,7 @@ namespace shelly::ui {
     Glib::ustring note_;
     Gtk::Widget* control_ = nullptr;
     Gtk::Widget* leading_ = nullptr;
+    Gtk::Widget* detail_ = nullptr;
   };
 
 } // namespace shelly::ui

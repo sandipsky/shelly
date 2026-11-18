@@ -1,9 +1,13 @@
 #include "settings/setting_row.hpp"
 
+#include "compositor/backend.hpp"
 #include "core/color.hpp"
 #include "core/config/snapshot.hpp"
 #include "core/glyphs.hpp"
+#include "core/time_format.hpp"
 #include "core/tokens.hpp"
+#include "core/wallpaper.hpp"
+#include "ui/components/chip_group.hpp"
 #include "ui/components/color_button.hpp"
 #include "ui/components/dropdown.hpp"
 #include "ui/components/font_dropdown.hpp"
@@ -16,9 +20,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <format>
+#include <giomm/file.h>
 #include <glibmm/main.h>
+#include <glibmm/miscutils.h>
 #include <gtk/gtk.h>
+#include <gtkmm/filedialog.h>
+#include <gtkmm/window.h>
 
 namespace shelly::settings {
 
@@ -87,6 +96,15 @@ namespace shelly::settings {
 
     std::string unit_suffix(const std::string& unit) { return unit.empty() ? std::string{} : " " + unit; }
 
+    // A folder as people read it: ~ for the home folder.
+    std::string display_path(const std::string& path) {
+      const std::string home = Glib::get_home_dir();
+      if (!home.empty() && path.starts_with(home)) {
+        return "~" + path.substr(home.size());
+      }
+      return path;
+    }
+
   } // namespace
 
   SettingRow::SettingRow(Context& context, const config::Setting& setting)
@@ -146,6 +164,9 @@ namespace shelly::settings {
       const int maximum = static_cast<int>(s.maximum.value_or(minimum));
       auto* control = Gtk::make_managed<ui::Stepper>(minimum, maximum, static_cast<int>(s.step));
       control->set_unit(unit_suffix(s.unit));
+      if (s.as_duration) {
+        control->set_format([](int seconds) { return time_format::duration(seconds); });
+      }
       control->signal_value_changed().connect([this](int value) { write(static_cast<std::int64_t>(value)); });
       show_ = [control](const Value& value) { control->set_value(static_cast<int>(std::get<std::int64_t>(value))); };
       control_ = control;
@@ -261,6 +282,37 @@ namespace shelly::settings {
       break;
     }
 
+    case Control::Chips: {
+      auto* control = Gtk::make_managed<ui::ChipGroup>();
+      std::vector<ui::ChipGroup::Option> options;
+      for (const config::Choice& choice : s.choices) {
+        options.push_back({choice.value, choice.label});
+      }
+      control->set_options(options);
+      control->signal_changed().connect([this](const std::vector<std::string>& ids) {
+        write(config::StringList(ids.begin(), ids.end()));
+      });
+      show_ = [control](const Value& value) { control->set_selected(std::get<config::StringList>(value)); };
+      control_ = control;
+      break;
+    }
+
+    case Control::FolderField: {
+      auto* control = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
+      auto* field = Gtk::make_managed<ui::TextField>();
+      field->set_size_request(tokens::field_width, -1);
+      // An empty folder is the Pictures folder (WALL-02), so that is what it shows.
+      field->set_placeholder(display_path(wallpaper::pictures_folder().string()));
+      field->signal_committed().connect([this](const Glib::ustring& text) { write(text.raw()); });
+      auto* browse = Gtk::make_managed<ui::IconButton>(glyphs::glyph("folder-open"), "Choose a folder");
+      browse->signal_clicked().connect([this] { choose_folder(); });
+      control->append(*field);
+      control->append(*browse);
+      show_ = [field](const Value& value) { field->set_text(std::get<std::string>(value)); };
+      control_ = control;
+      break;
+    }
+
     case Control::Custom:
       // Edited by a bespoke editor (the widget editor), never built as a row.
       break;
@@ -268,7 +320,38 @@ namespace shelly::settings {
 
     if (control_ != nullptr) {
       set_accessible_label(*control_, s.label);
-      controls_.append(*control_);
+      if (s.control == Control::Chips) {
+        set_detail(*control_); // Too wide for the right end; the reset button stays there.
+      } else {
+        controls_.append(*control_);
+      }
+    }
+  }
+
+  void SettingRow::choose_folder() {
+    auto* window = dynamic_cast<Gtk::Window*>(get_root());
+    auto dialog = Gtk::FileDialog::create();
+    dialog->set_title(setting_.label);
+    dialog->set_modal(true);
+    const std::string& current = std::get<std::string>(context_.store.snapshot().get(setting_.key));
+    const std::filesystem::path start =
+        current.empty() ? wallpaper::pictures_folder() : wallpaper::expand_home(current, Glib::get_home_dir());
+    dialog->set_initial_folder(Gio::File::create_for_path(start.string()));
+    std::weak_ptr<int> alive = alive_;
+    const auto finish = [this, alive, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
+      try {
+        const Glib::RefPtr<Gio::File> folder = dialog->select_folder_finish(result);
+        if (!alive.expired() && folder && !folder->get_path().empty()) {
+          write(folder->get_path());
+        }
+      } catch (const Glib::Error&) {
+        // Cancelled, or nothing chosen.
+      }
+    };
+    if (window != nullptr) {
+      dialog->select_folder(*window, finish);
+    } else {
+      dialog->select_folder(finish);
     }
   }
 
@@ -328,6 +411,12 @@ namespace shelly::settings {
     // size has nowhere to go.
     if (setting_.key == kSystemFontSizeKey && !context_.system_font.available()) {
       return "Not available: the GNOME interface settings (org.gnome.desktop.interface) are not installed.";
+    }
+    // WALL-02, SET-15: only niri shows a backdrop (docs/parity/wallpaper.md, point 15).
+    if (setting_.key.starts_with("backdrop.")
+        && compositor::detect([](const char* name) -> const char* { return std::getenv(name); })
+            != compositor::Kind::Niri) {
+      return "Not available: only niri shows a backdrop, in its overview.";
     }
     return std::nullopt;
   }

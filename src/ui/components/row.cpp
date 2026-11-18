@@ -97,6 +97,20 @@ namespace shelly::ui {
     if (control_ != nullptr) {
       control_->set_sensitive(enabled);
     }
+    if (detail_ != nullptr) {
+      detail_->set_sensitive(enabled);
+    }
+  }
+
+  void Row::set_detail(Gtk::Widget& detail) {
+    if (detail_ != nullptr) {
+      text_.remove(*detail_);
+    }
+    detail_ = &detail;
+    detail.set_halign(Gtk::Align::FILL);
+    detail.set_margin_top(tokens::space_2);
+    detail.set_sensitive(!has_css_class("disabled"));
+    text_.append(detail);
   }
 
   void Row::set_leading(Gtk::Widget& leading) {

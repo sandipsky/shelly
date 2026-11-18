@@ -148,6 +148,13 @@
   /* ---- Session panel (SES-05, docs/design/DESIGN.md). ---- */
   --shelly-session-tile: 96px;             /* the square tiles of the grid */
 
+  /* ---- Wallpaper popup (WPW-02; docs/parity/wallpaper.md, point 5). ---- */
+  --shelly-wallpaper-tile-width: 184px;    /* a thumbnail, 16:9 */
+  --shelly-wallpaper-tile-height: 104px;
+  --shelly-wallpaper-grid-columns: 3;
+  --shelly-wallpaper-grid-height: 360px;   /* the grid scrolls beyond this */
+  --shelly-wallpaper-panel-width: 664px;   /* three tiles with their padding */
+
   /* ---- Toasts and the OSD (docs/parity/notifications.md, docs/parity/osd.md). ---- */
   --shelly-toast-low-progress-opacity: 0.9;  /* a low-urgency toast's time strip */
   --shelly-toast-refresh-opacity: 0.7;       /* a changed toast flashes from here */

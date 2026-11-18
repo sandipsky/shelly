@@ -73,6 +73,7 @@ core_sources = files(
   'core/sysmon.cpp',
   'core/time_format.cpp',
   'core/toast_stack.cpp',
+  'core/wallpaper.cpp',
   'core/weather.cpp',
   'core/window_state.cpp',
 )
@@ -98,6 +99,7 @@ components_sources = files(
   'ui/components/button.cpp',
   'ui/components/card.cpp',
   'ui/components/chip.cpp',
+  'ui/components/chip_group.cpp',
   'ui/components/color_button.cpp',
   'ui/components/dropdown.cpp',
   'ui/components/empty_state.cpp',
@@ -143,6 +145,7 @@ components_dep = declare_dependency(
 
 compositor_sources = files(
   'compositor/backend.cpp',
+  'compositor/fullscreen_watch.cpp',
   'compositor/generic/generic_backend.cpp',
   'compositor/hyprland/hyprland_backend.cpp',
   'compositor/hyprland/hyprland_model.cpp',
@@ -196,6 +199,7 @@ services_sources = files(
   'services/time_service.cpp',
   'services/upower_service.cpp',
   'services/virtual_keyboard.cpp',
+  'services/wallpaper_service.cpp',
   'services/weather_service.cpp',
 )
 
@@ -230,6 +234,7 @@ shell_ui_sources = files(
   'ui/panels/panel_manager.cpp',
   'ui/panels/session_panel.cpp',
   'ui/panels/shell_panels.cpp',
+  'ui/panels/wallpaper_panel.cpp',
   'ui/widgets/active_window/active_window_widget.cpp',
   'ui/widgets/audio/audio_widget.cpp',
   'ui/widgets/battery/battery_widget.cpp',
@@ -245,8 +250,12 @@ shell_ui_sources = files(
   'ui/widgets/notifications/notifications_widget.cpp',
   'ui/widgets/session/session_widget.cpp',
   'ui/widgets/sysmon/sysmon_widget.cpp',
+  'ui/widgets/wallpaper/wallpaper_widget.cpp',
   'ui/widgets/weather/weather_widget.cpp',
   'ui/widgets/workspaces/workspaces_widget.cpp',
+  'ui/wallpaper/gl_renderer.cpp',
+  'ui/wallpaper/wallpaper_manager.cpp',
+  'ui/wallpaper/wallpaper_surface.cpp',
 )
 
 # ---- Executables ------------------------------------------------------------------------------
@@ -257,7 +266,7 @@ shelly_exe = executable(
   'shell_main.cpp',
   'app/shell_application.cpp',
   shell_ui_sources,
-  dependencies: [layer_shell_dep, services_dep, compositor_dep, components_dep, core_dep, gtkmm_dep],
+  dependencies: [layer_shell_dep, services_dep, compositor_dep, components_dep, core_dep, gtkmm_dep, epoxy_dep],
   install: true,
 )
 
@@ -271,6 +280,7 @@ shelly_settings_exe = executable(
   'settings/launcher_icon_picker.cpp',
   'settings/layout.cpp',
   'settings/location_picker.cpp',
+  'settings/monitor_folders_editor.cpp',
   'settings/monitors_editor.cpp',
   'settings/setting_row.cpp',
   'settings/settings_application.cpp',
@@ -279,6 +289,7 @@ shelly_settings_exe = executable(
   'settings/settings_window.cpp',
   'settings/shell_presence.cpp',
   'settings/sidebar.cpp',
+  'settings/wallpaper_picker_row.cpp',
   'settings/widget_editor.cpp',
   dependencies: [services_dep, components_dep, core_dep, gtkmm_dep],
   install: true,

@@ -288,4 +288,32 @@ namespace shelly::time_format {
     return 1;
   }
 
+  std::string duration(std::int64_t seconds) {
+    if (seconds <= 0) {
+      return "0 s";
+    }
+    const std::int64_t hours = seconds / 3600;
+    const std::int64_t minutes = (seconds % 3600) / 60;
+    const std::int64_t rest = seconds % 60;
+    std::string out;
+    const auto part = [&out](std::int64_t value, std::string_view unit) {
+      if (!out.empty()) {
+        out += ' ';
+      }
+      out += std::to_string(value);
+      out += ' ';
+      out += unit;
+    };
+    if (hours > 0) {
+      part(hours, "h");
+    }
+    if (minutes > 0 || (hours > 0 && rest > 0)) {
+      part(minutes, "min");
+    }
+    if (rest > 0) {
+      part(rest, "s");
+    }
+    return out;
+  }
+
 } // namespace shelly::time_format

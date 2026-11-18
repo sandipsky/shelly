@@ -6,6 +6,7 @@
 #include "ui/components/row.hpp"
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <sigc++/connection.h>
 #include <string>
@@ -40,6 +41,8 @@ namespace shelly::settings {
 
   private:
     void build_control();
+    // WALL-02: GTK's file dialog in folder mode, as the launcher's SVG choice (point 19).
+    void choose_folder();
     void connect_sources();
     void refresh();
     void write(config::Value value);
@@ -58,6 +61,8 @@ namespace shelly::settings {
     std::vector<sigc::connection> connections_;
     sigc::connection throttle_;
     std::optional<config::Value> pending_; // A slider value waiting for its write.
+    // A folder dialog that answers after the row is gone checks this.
+    std::shared_ptr<int> alive_ = std::make_shared<int>(0);
   };
 
 } // namespace shelly::settings

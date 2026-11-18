@@ -18,6 +18,7 @@
 #include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
 #include "services/upower_service.hpp"
+#include "services/wallpaper_service.hpp"
 #include "services/weather_service.hpp"
 #include "shelly_build_config.hpp"
 #include "ui/bar/bar_manager.hpp"
@@ -26,6 +27,7 @@
 #include "ui/osd/osd_manager.hpp"
 #include "ui/panels/panel_manager.hpp"
 #include "ui/panels/shell_panels.hpp"
+#include "ui/wallpaper/wallpaper_manager.hpp"
 
 #include <filesystem>
 #include <format>
@@ -243,6 +245,9 @@ namespace shelly {
       config_->connect(key, [this] { follow_notification_settings(); });
     }
     lock_keys_ = std::make_unique<services::LockKeysService>();
+    // WALL-01 to WALL-08: the chosen wallpapers, folders, decoding and the slideshow.
+    wallpaper_ =
+        std::make_unique<services::WallpaperService>(*config_, *compositor_, paths::state_dir(), paths::cache_dir());
 
     // D54: a failed Wi-Fi connection is also a toast.
     network_->signal_changed().connect([this] {
@@ -286,7 +291,8 @@ namespace shelly {
     panels_->set_focused_monitor([this] { return focused_monitor(); });
     services_ = std::make_unique<ui::bar::Services>(ui::bar::Services{
         *config_, *compositor_, *time_, *apps_, *panels_, *sysmon_, *audio_, *upower_, *power_profiles_, *brightness_,
-        *network_, *bluetooth_, *weather_, *session_, *launcher_, *calculator_, *clipboard_, *notifications_
+        *network_, *bluetooth_, *weather_, *session_, *launcher_, *calculator_, *clipboard_, *notifications_,
+        *wallpaper_
     });
     bars_ = std::make_unique<ui::bar::BarManager>(*this, *services_);
 
@@ -296,6 +302,9 @@ namespace shelly {
         *config_, *compositor_,
         ui::OsdManager::Sources{*audio_, *brightness_, *bluetooth_, *power_profiles_, *notifications_, *lock_keys_}
     );
+
+    // WALL-05: one background surface per output, after the bars (NFR-03).
+    wallpapers_ = std::make_unique<ui::WallpaperManager>(*config_, *compositor_, *wallpaper_);
 
     // CFG-03: problems in config.toml reach the user as a toast, once each.
     config_->signal_problems_changed().connect([this] { report_config_problems(); });
@@ -445,6 +454,7 @@ namespace shelly {
     case ipc::Command::SessionToggle:
       return toggle_panel(ui::kSessionPanel, command_line);
     case ipc::Command::WallpaperToggle:
+      return toggle_panel(ui::kWallpaperPanel, command_line);
     case ipc::Command::Lock:
       break;
     }

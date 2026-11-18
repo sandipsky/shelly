@@ -6,10 +6,12 @@
 #include "settings/launcher_icon_picker.hpp"
 #include "settings/layout.hpp"
 #include "settings/location_picker.hpp"
+#include "settings/monitor_folders_editor.hpp"
 #include "settings/monitors_editor.hpp"
 #include "settings/pages.hpp"
 #include "settings/session_actions_editor.hpp"
 #include "settings/setting_row.hpp"
+#include "settings/wallpaper_picker_row.hpp"
 #include "settings/widget_editor.hpp"
 #include "ui/components/card.hpp"
 #include "ui/components/empty_state.hpp"
@@ -46,6 +48,9 @@ namespace shelly::settings {
       }
       if (setting.key == kFilterOrderKey) {
         return Gtk::make_managed<FiltersEditor>(context); // NOT-07, with every notification.filter.<name>
+      }
+      if (setting.key == "wallpaper.monitor.<name>.directory") {
+        return Gtk::make_managed<MonitorFoldersEditor>(context); // WALL-02, every wallpaper.monitor.<name>
       }
       return nullptr;
     }
@@ -164,6 +169,16 @@ namespace shelly::settings {
       }
 
       ui::Card* card = nullptr;
+      const auto ensure_card = [&] {
+        if (card != nullptr) {
+          return;
+        }
+        card = Gtk::make_managed<ui::Card>(group);
+        // WALL-04: the picker's button heads the Wallpaper page.
+        if (location_.page == config::Page::Wallpaper && location_.subpage.empty() && group == "General") {
+          card->add(*Gtk::make_managed<WallpaperPickerRow>());
+        }
+      };
       for (const config::Setting& setting : all) {
         if (!here(setting) || setting.group != group) {
           continue;
@@ -173,16 +188,12 @@ namespace shelly::settings {
           if (editor == nullptr) {
             continue;
           }
-          if (card == nullptr) {
-            card = Gtk::make_managed<ui::Card>(group);
-          }
+          ensure_card();
           card->add(*editor);
           custom_rows_.emplace(setting.key, editor);
           continue;
         }
-        if (card == nullptr) {
-          card = Gtk::make_managed<ui::Card>(group);
-        }
+        ensure_card();
         auto* row = Gtk::make_managed<SettingRow>(context_, setting);
         card->add(*row);
         rows_.emplace(setting.key, row);
@@ -225,6 +236,8 @@ namespace shelly::settings {
       custom_key = "widget.session.actions";
     } else if (key.starts_with("notification.filter")) {
       custom_key = kFilterOrderKey;
+    } else if (key.starts_with("wallpaper.monitor.")) {
+      custom_key = "wallpaper.monitor.<name>.directory";
     }
     if (const auto custom = custom_rows_.find(custom_key); custom != custom_rows_.end()) {
       // A picker hidden by "shown only when" points at the setting that would show it.

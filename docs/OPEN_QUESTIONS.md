@@ -5,6 +5,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
+Q18 to Q42 (M3 to M5) are still open.
 
 ## Questions raised in M3
 
@@ -52,6 +53,19 @@ Each was built as the parity files proposed; the decision named says what Shelly
 | Q41 | `OSD-04` shows an OSD "whoever changed it", so turning Bluetooth, the power profile or Do Not Disturb on in Shelly's own panels shows one too; the reference stays silent for its own panels. Keep? | Shown (D175) |
 | Q42 | Do Not Disturb is forgotten when the shell restarts (off at start), as in the reference. Remember it instead? | Forgotten (D165) |
 
+## Questions raised in M6
+
+Each was built as `docs/parity/wallpaper.md` proposed; the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q43 | The chosen wallpaper is kept in `$XDG_STATE_HOME/shelly/wallpaper.json`, not in `config.toml`, so the slideshow never rewrites (and strips the comments of) your config. The reference also reads a hand-written `[wallpaper.default] path`; Shelly does not. Keep it that way, or also read such a key? | State file only (D182) |
+| Q44 | `WALL-02` lists "per-monitor folders"; the reference's `[wallpaper.monitor.<name>]` also has `enabled` (no wallpaper on that monitor) and `fill_color`. Add them? | Left out (D184) |
+| Q45 | Fill colour default: the reference has none (transparent), but `WALL-07` makes the fill what shows without a wallpaper. `surface` (`#0B0B0E`, the bar's colour) is the default. Another colour? | `surface` (D183) |
+| Q46 | With GTK's animations off (reduced motion, §4.2) wallpaper changes are instant; the reference keeps playing its transitions then. Keep the requirement's rule? | Instant (D189) |
+| Q47 | The popup lists the folder's images, and with the slideshow's "Include sub-folders" on also those of its sub-folders, so it offers what the slideshow can pick. The reference's picker has its own Flatten switch and folder navigation, which `WPW-02` does not name. Acceptable? | As described (D195) |
+| Q48 | With the slideshow on, the reference picks a new wallpaper at every start, so the remembered one (`WALL-08`) only survives a restart while the slideshow is off. Keep that? | The reference's start-up pick (D194) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -63,6 +77,7 @@ Each was built as the parity files proposed; the decision named says what Shelly
 | V5 | **The remembered window size when tiled or maximized** (D105) | Checked with a floating window in sway only. |
 | V7 | **M4's exit criterion: "all panels keyboard-complete; IPC toggles work".** | Met in a headless sway session (`docs/TESTING.md`, M4): launcher, calculator, clipboard, session and calendar by keyboard and pointer; the three IPC toggles open and close; Suspend reached a fake logind; Log out went through fake `uwsm` and `systemctl`. Not tried: Hyprland's `dispatch exit` and `focusmonitor`, niri's `Quit`, Mango's `dispatch quit`, the activation token giving the launched window focus, and which data-control version and virtual keyboard each target compositor offers. Auto-paste typed its chord in sway; that the chord pasted into a real application was not checked. |
 | V8 | **M5's exit criterion: "`notify-send` cases pass: urgency levels, actions, replacement, timeouts, images".** | Met in a headless sway session (`docs/TESTING.md`, M5) with a D-Bus client that sends what `notify-send` sends (D181); `notify-send` itself is not installed there. Urgency levels, actions (by pointer, with activation token), `default` by click, inline reply, replacement, timeouts and close reasons 1, 2 and 3, hover pause, image data, `image-path`, theme icons, markup, history across a restart, Do Not Disturb, two outputs, and the volume, mute, power-profile, Bluetooth and DND OSDs (PipeWire with a null sink, python-dbusmock) were checked. Not checked: the three target compositors, the brightness OSD on a real backlight, the lock-keys OSD (WSL has no keyboard LEDs), `follow_focused_output` on a compositor that reports focus, and real applications (Firefox, chat clients) as senders. |
+| V9 | **M6's exit criterion: "smooth transitions on every output; safe under monitor hot-plug".** | Partly met, in a headless sway on llvmpipe (`docs/TESTING.md`, M6): transitions ran on one and two outputs, `span` across two, a second output plugged in got its wallpaper at once, the shell survived unplugging an output mid-transition, and the shell ran clean under ASan and UBSan. **Not met:** headless sway's own `output unplug` hangs in a sizable share of runs with any Shelly session (also with the wallpaper off), so hot-plug *out* could not be repeated reliably; whether a real compositor (Hyprland, niri, Mango) handles it cleanly is the remaining check. "Smooth" was judged from screenshots in a software renderer, not on a GPU. The backdrop was seen only with a fake niri backend on sway, never in niri's overview. The Settings page's "Open picker" button was not clicked (no working pointer or AT-SPI in the test session); the IPC it sends was checked. |
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 
 ## Work left over (not questions)

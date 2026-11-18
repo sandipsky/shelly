@@ -28,6 +28,7 @@ namespace shelly::services {
   class SystemMonitor;
   class TimeService;
   class UPowerService;
+  class WallpaperService;
   class WeatherService;
 } // namespace shelly::services
 
@@ -35,6 +36,7 @@ namespace shelly::ui {
   class OsdManager;
   class PanelManager;
   class ToastManager;
+  class WallpaperManager;
 } // namespace shelly::ui
 
 namespace shelly::ui::bar {
@@ -94,12 +96,14 @@ namespace shelly {
     std::unique_ptr<services::ClipboardService> clipboard_;
     std::unique_ptr<services::NotificationService> notifications_;
     std::unique_ptr<services::LockKeysService> lock_keys_;
+    std::unique_ptr<services::WallpaperService> wallpaper_;
     std::vector<std::string> reported_problems_; // CFG-03: each reported once while it stays.
     std::optional<std::string> last_network_failure_;
     std::unique_ptr<ui::PanelManager> panels_; // Outlives the bars, whose widgets open panels.
     std::unique_ptr<ui::bar::BarManager> bars_;
     std::unique_ptr<ui::ToastManager> toasts_;
     std::unique_ptr<ui::OsdManager> osd_;
+    std::unique_ptr<ui::WallpaperManager> wallpapers_;
     // What the bars and `shelly msg` open panels with.
     std::unique_ptr<ui::bar::Services> services_;
   };

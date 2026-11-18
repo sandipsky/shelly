@@ -60,6 +60,8 @@ namespace shelly::config {
     TextField,
     TimeField,
     ColorButton, // Colour button with a hex field (BAR-04).
+    Chips,       // A List: one toggle chip per choice, any number on (the wallpaper's effect pool, WALL-02).
+    FolderField, // A path: a text field with a button that chooses a folder (WALL-02).
     Custom,      // Edited by a bespoke editor (widget editor, action list, pickers), not a generated row.
   };
 
@@ -90,7 +92,7 @@ namespace shelly::config {
   // The milestone whose features are built (requirements §10). Until M9 not every
   // feature exists; Settings shows a setting only once its feature does, and the widget
   // editor marks widgets that are not there yet.
-  inline constexpr int kBuiltMilestone = 5;
+  inline constexpr int kBuiltMilestone = 6;
 
   struct Setting {
     std::string key; // Dotted path in config.toml, for example "bar.thickness".
@@ -115,6 +117,7 @@ namespace shelly::config {
     Control control = Control::Custom;
     std::string unit;                      // "px", "pt", "%".
     std::int64_t step = 1;                 // Int with a Stepper: how far one press moves.
+    bool as_duration = false;              // Int in seconds with a Stepper, shown as "30 min", "1 h 30 min".
     double slider_step = 0.0;              // Slider: one step; 0 is one displayed unit, or 1 % of the range.
     double display_scale = 1.0;            // Stored value times this is what the row shows (0.0-1.0 shown as 0-100 %).
     std::optional<Condition> visible_when; // "Shown only when" (SET-11).

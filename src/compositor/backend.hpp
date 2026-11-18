@@ -1,5 +1,6 @@
 #pragma once
 
+#include "compositor/fullscreen_watch.hpp"
 #include "compositor/output_management.hpp"
 
 #include <functional>
@@ -123,6 +124,15 @@ namespace shelly::compositor {
     // For create_backend().
     void attach_output_management(std::unique_ptr<OutputManagement> outputs);
 
+    // WALL-02: whether any window is fullscreen, for the slideshow's pause. The same for
+    // every backend, through wlr-foreign-toplevel-management as in the reference; only
+    // followed while watch_fullscreen(true), and always false without the protocol.
+    void watch_fullscreen(bool active);
+    [[nodiscard]] bool any_window_fullscreen() const;
+    [[nodiscard]] sigc::signal<void()>& signal_fullscreen_changed() { return signal_fullscreen_changed_; }
+    // For create_backend().
+    void attach_fullscreen_watch(std::unique_ptr<FullscreenWatch> watch);
+
     [[nodiscard]] sigc::signal<void()>& signal_workspaces_changed() { return signal_workspaces_changed_; }
     [[nodiscard]] sigc::signal<void()>& signal_active_window_changed() { return signal_active_window_changed_; }
     // connected() or capabilities() changed.
@@ -138,6 +148,8 @@ namespace shelly::compositor {
   private:
     std::unique_ptr<OutputManagement> outputs_;
     sigc::signal<void()> signal_outputs_changed_;
+    std::unique_ptr<FullscreenWatch> fullscreen_;
+    sigc::signal<void()> signal_fullscreen_changed_;
   };
 
   // Which backend the environment calls for (ARCH-12).

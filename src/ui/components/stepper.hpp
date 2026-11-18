@@ -2,6 +2,7 @@
 
 #include "ui/components/icon_button.hpp"
 
+#include <functional>
 #include <gtkmm/box.h>
 #include <gtkmm/label.h>
 #include <sigc++/signal.h>
@@ -22,6 +23,9 @@ namespace shelly::ui {
 
     // Text after the number: " px", " pt".
     void set_unit(const std::string& unit);
+    // Writes the value itself instead of number and unit: a slideshow interval in seconds
+    // reads "30 min" (WALL-02). The label keeps the width of the widest text it has shown.
+    void set_format(std::function<std::string(int)> format);
 
     // Emitted when the user steps the value.
     [[nodiscard]] sigc::signal<void(int)>& signal_value_changed() { return signal_value_changed_; }
@@ -38,6 +42,8 @@ namespace shelly::ui {
     int step_;
     int value_;
     std::string unit_;
+    std::function<std::string(int)> format_;
+    int widest_ = 0;
     sigc::signal<void(int)> signal_value_changed_;
   };
 

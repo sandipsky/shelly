@@ -16,6 +16,7 @@
 #include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
 #include "services/upower_service.hpp"
+#include "services/wallpaper_service.hpp"
 #include "services/weather_service.hpp"
 #include "ui/panels/panel_manager.hpp"
 
@@ -55,6 +56,7 @@ namespace shelly::ui::bar {
     services::CalculatorService& calculator;
     services::ClipboardService& clipboard;
     services::NotificationService& notifications;
+    services::WallpaperService& wallpaper;
   };
 
   // What a bar widget is given when it is built. A bar is rebuilt when its position

@@ -59,6 +59,12 @@ namespace shelly::ui {
     refresh();
   }
 
+  void Stepper::set_format(std::function<std::string(int)> format) {
+    format_ = std::move(format);
+    widest_ = 0;
+    refresh();
+  }
+
   void Stepper::step_by(int delta) {
     const int next = std::clamp(value_ + delta, minimum_, maximum_);
     if (next == value_) {
@@ -70,10 +76,18 @@ namespace shelly::ui {
   }
 
   void Stepper::refresh() {
-    value_label_.set_text(std::format("{}{}", value_, unit_));
-    const std::size_t widest =
-        std::max(std::format("{}{}", minimum_, unit_).size(), std::format("{}{}", maximum_, unit_).size());
-    value_label_.set_width_chars(static_cast<int>(widest));
+    if (format_) {
+      // DS-04 as far as it goes: the label never narrows while it lives.
+      const std::string text = format_(value_);
+      value_label_.set_text(text);
+      widest_ = std::max({widest_, static_cast<int>(text.size()), static_cast<int>(format_(maximum_).size())});
+      value_label_.set_width_chars(widest_);
+    } else {
+      value_label_.set_text(std::format("{}{}", value_, unit_));
+      const std::size_t widest =
+          std::max(std::format("{}{}", minimum_, unit_).size(), std::format("{}{}", maximum_, unit_).size());
+      value_label_.set_width_chars(static_cast<int>(widest));
+    }
 
     decrease_.set_sensitive(value_ > minimum_);
     increase_.set_sensitive(value_ < maximum_);

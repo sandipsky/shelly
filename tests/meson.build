@@ -37,6 +37,7 @@ if catch2_dep.found()
     'test_system_font.cpp',
     'test_toast_stack.cpp',
     'test_tokens.cpp',
+    'test_wallpaper.cpp',
     'test_weather.cpp',
     'test_window_state.cpp',
     'test_workspace_model.cpp',

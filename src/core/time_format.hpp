@@ -53,4 +53,9 @@ namespace shelly::time_format {
   // Saturday. Monday where the C library does not say (CLK-04, docs/parity/calendar.md).
   [[nodiscard]] int locale_first_weekday();
 
+  // A length of time for people: "45 s", "30 min", "1 h", "1 h 30 min", "1 h 0 min 5 s".
+  // Only the units that are not zero, except that a smaller unit after a larger one keeps
+  // the ones between. Used by steppers that edit seconds (WALL-02's slideshow interval).
+  [[nodiscard]] std::string duration(std::int64_t seconds);
+
 } // namespace shelly::time_format

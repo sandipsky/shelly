@@ -528,3 +528,66 @@ window.shelly-osd-surface {
 .shelly-osd.over-limit progressbar.shelly-progress > trough > progress {
   background-color: var(--shelly-error);
 }
+
+/* ---- Wallpaper (WALL-05) and its popup (WPW-02) --------------------------------- */
+
+/* The wallpaper and backdrop surfaces draw everything themselves. */
+window.shelly-wallpaper-surface {
+  background-color: transparent;
+}
+
+.shelly-wallpaper-panel {
+  min-width: var(--shelly-wallpaper-panel-width);
+}
+
+.shelly-wallpaper-panel > .shelly-panel-content {
+  border-spacing: var(--shelly-space-3);
+}
+
+gridview.shelly-wallpaper-grid {
+  all: unset;
+}
+
+gridview.shelly-wallpaper-grid > child {
+  all: unset;
+  margin: var(--shelly-space-1);
+  padding: var(--shelly-space-1);
+  border-radius: var(--shelly-radius-md);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+gridview.shelly-wallpaper-grid > child:hover,
+gridview.shelly-wallpaper-grid > child:selected {
+  background-color: var(--shelly-surface-container);
+}
+
+gridview.shelly-wallpaper-grid > child:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: 0;
+}
+
+.shelly-wallpaper-thumbnail {
+  border-radius: var(--shelly-radius-sm);
+  background-color: var(--shelly-surface-container-high);
+}
+
+/* The wallpaper shown now: the accent ring (DS-02, state). */
+.shelly-wallpaper-tile.current .shelly-wallpaper-thumbnail {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-primary);
+  outline-offset: calc(-1 * var(--shelly-focus-ring-width));
+}
+
+.shelly-wallpaper-name {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+}
+
+.shelly-wallpaper-tile.current .shelly-wallpaper-name {
+  color: var(--shelly-on-surface);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-wallpaper-controls {
+  padding-top: var(--shelly-space-2);
+  border-top: var(--shelly-border-width) solid var(--shelly-outline-variant);
+}

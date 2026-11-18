@@ -11,6 +11,7 @@
 #include "ui/widgets/notifications/notifications_widget.hpp"
 #include "ui/widgets/session/session_widget.hpp"
 #include "ui/widgets/sysmon/sysmon_widget.hpp"
+#include "ui/widgets/wallpaper/wallpaper_widget.hpp"
 #include "ui/widgets/weather/weather_widget.hpp"
 #include "ui/widgets/workspaces/workspaces_widget.hpp"
 
@@ -18,7 +19,7 @@ namespace shelly::ui::bar {
 
   std::unique_ptr<BarWidget> create_widget(std::string_view id, const Context& context) {
     // M1: Workspaces, Active window and Clock. M3: the status widgets. M4: Launcher,
-    // Clipboard and Session. M5: Notifications. Wallpaper arrives with M6.
+    // Clipboard and Session. M5: Notifications. M6: Wallpaper.
     if (id == "workspaces") {
       return std::make_unique<WorkspacesWidget>(context);
     }
@@ -54,6 +55,9 @@ namespace shelly::ui::bar {
     }
     if (id == "session") {
       return std::make_unique<SessionWidget>(context);
+    }
+    if (id == "wallpaper") {
+      return std::make_unique<WallpaperWidget>(context);
     }
     if (id == "cpu") {
       return std::make_unique<SysmonWidget>(context, services::SystemMonitor::Metric::Cpu);

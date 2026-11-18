@@ -69,6 +69,9 @@ qalculate_dep = dependency('libqalculate', include_type: 'system')
 # Clipboard auto-paste types a chord through a virtual keyboard with a fixed keymap, as the
 # reference does (CLW-03). GTK already depends on it.
 xkbcommon_dep = dependency('xkbcommon', include_type: 'system')
+# The wallpaper's shaders in a GtkGLArea (WALL-05, ARCH-23): GL entry points through
+# libepoxy, which GTK itself uses.
+epoxy_dep = dependency('epoxy', include_type: 'system')
 
 # ---- Owner-supplied assets ------------------------------------------------------------
 #

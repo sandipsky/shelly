@@ -17,6 +17,7 @@ namespace shelly::ui {
   inline constexpr const char* kLauncherPanel = "launcher";
   inline constexpr const char* kClipboardPanel = "clipboard";
   inline constexpr const char* kSessionPanel = "session";
+  inline constexpr const char* kWallpaperPanel = "wallpaper";
 
   // ARCH-25: the launcher has its own layer namespace; every other panel is shelly-panel.
   inline constexpr const char* kLauncherNamespace = "shelly-launcher";
@@ -24,8 +25,9 @@ namespace shelly::ui {
   [[nodiscard]] std::function<Gtk::Widget*()> launcher_panel(const bar::Services& services);
   [[nodiscard]] std::function<Gtk::Widget*()> clipboard_panel(const bar::Services& services);
   [[nodiscard]] std::function<Gtk::Widget*()> session_panel(const bar::Services& services);
+  [[nodiscard]] std::function<Gtk::Widget*()> wallpaper_panel(const bar::Services& services);
 
-  // `shelly msg <launcher|clipboard|session> toggle`: closes the panel when it is open,
+  // `shelly msg <launcher|clipboard|session|wallpaper> toggle`: closes the panel when it is open,
   // wherever it was opened from, else opens it centred on the focused output. Returns why
   // it cannot open (the clipboard without data-control, or with history off), or nothing.
   [[nodiscard]] std::optional<std::string> toggle_from_ipc(const std::string& id, const bar::Services& services);

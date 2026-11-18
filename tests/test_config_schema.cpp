@@ -151,7 +151,13 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(setting("notification.filter.<name>.match").is_built());
   CHECK(setting("osd.kinds.lock_keys").is_built());
   CHECK_FALSE(setting("osd.kinds.nightlight").is_built());
-  CHECK_FALSE(find_widget("wallpaper")->is_built()); // M6
+  // M6: the wallpaper, its widget, the backdrop and the per-monitor folders.
+  CHECK(find_widget("wallpaper")->is_built());
+  CHECK(setting("wallpaper.transition").is_built());
+  CHECK(setting("wallpaper.automation.interval_seconds").is_built());
+  CHECK(setting("wallpaper.monitor.<name>.directory").is_built());
+  CHECK(setting("backdrop.blur_intensity").is_built());
+  CHECK_FALSE(setting("power.plugged_in.screen_off_after").is_built()); // M8
 }
 
 TEST_CASE("choices are distinct and labelled", "[schema]") {
@@ -502,8 +508,9 @@ TEST_CASE("the generated reference covers every setting", "[schema][docs]") {
   }
   CHECK(reference.find("## Bar") != std::string::npos);
   CHECK(reference.find("## Power") != std::string::npos);
+  CHECK(reference.find("## Wallpaper") != std::string::npos);
   // Pages without settings yet are left out rather than shown empty.
-  CHECK(reference.find("## Wallpaper") == std::string::npos);
+  CHECK(reference.find("## Lock Screen") == std::string::npos);
 }
 
 TEST_CASE("the generated default config loads back as the defaults", "[schema][docs]") {

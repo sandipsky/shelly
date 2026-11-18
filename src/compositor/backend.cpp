@@ -86,6 +86,21 @@ namespace shelly::compositor {
     }
   }
 
+  void Backend::watch_fullscreen(bool active) {
+    if (fullscreen_) {
+      fullscreen_->set_active(active);
+    }
+  }
+
+  bool Backend::any_window_fullscreen() const { return fullscreen_ && fullscreen_->any_fullscreen(); }
+
+  void Backend::attach_fullscreen_watch(std::unique_ptr<FullscreenWatch> watch) {
+    fullscreen_ = std::move(watch);
+    if (fullscreen_) {
+      fullscreen_->signal_changed().connect([this] { signal_fullscreen_changed_.emit(); });
+    }
+  }
+
   namespace {
 
     std::unique_ptr<Backend> create_for_environment() {
@@ -131,6 +146,7 @@ namespace shelly::compositor {
     std::unique_ptr<Backend> backend = create_for_environment();
     // Outputs and modes are the same for every compositor (D129).
     backend->attach_output_management(std::make_unique<OutputManagement>(gdk_wl_display()));
+    backend->attach_fullscreen_watch(std::make_unique<FullscreenWatch>(gdk_wl_display()));
     return backend;
   }
 

@@ -1,6 +1,7 @@
 #include "core/config/schema.hpp"
 
 #include "core/color.hpp"
+#include "core/wallpaper.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -1000,6 +1001,164 @@ namespace shelly::config {
       }
     }
 
+    // WALL-01, WALL-02: the reference's [wallpaper], [wallpaper.automation] and [backdrop]
+    // keys (docs/parity/wallpaper.md), in WALL-02's four groups (point 3).
+    void add_wallpaper(std::vector<Setting>& out) {
+      const Page page = Page::Wallpaper;
+
+      out.push_back(describe(
+          boolean("wallpaper.enabled", true, "WALL-01"), page, "", "General", "Show wallpaper",
+          "Draw the wallpaper behind the windows on every monitor. Off leaves the background to another program.",
+          {"background", "desktop", "image"}
+      ));
+      Setting folder = text("wallpaper.directory", "", "WALL-02");
+      folder.control = Control::FolderField;
+      out.push_back(describe(
+          std::move(folder), page, "", "General", "Wallpaper folder",
+          "Folder the picker and the slideshow take images from. Empty uses your Pictures folder.",
+          {"directory", "path", "pictures", "images"}
+      ));
+      out.push_back(describe(
+          choice(
+              "wallpaper.fill_mode", "crop",
+              {{"center", "Center", ""},
+               {"crop", "Crop", ""},
+               {"fit", "Fit", ""},
+               {"stretch", "Stretch", ""},
+               {"repeat", "Repeat", ""},
+               {"span", "Span", ""}},
+              "WALL-02"
+          ),
+          page, "", "General", "Fill mode",
+          "How a wallpaper fits the screen. Span stretches one image across all monitors.",
+          {"scale", "aspect", "zoom", "tile", "cover"}
+      ));
+      out.push_back(describe(
+          color_spec("wallpaper.fill_color", "surface", "WALL-07"), page, "", "General", "Fill colour",
+          "Shown around a wallpaper that does not cover the screen, and when none is chosen. A palette role or a "
+          "hex colour.",
+          {"color", "background", "letterbox", "solid"}
+      ));
+      out.push_back(describe(
+          boolean("wallpaper.per_monitor_directories", false, "WALL-02"), page, "", "General", "Per-monitor folders",
+          "Give each monitor its own wallpaper folder. The picker then sets the wallpaper of its own monitor only.",
+          {"monitor", "display", "screen", "directory"}
+      ));
+      Setting monitor_folder = text("wallpaper.monitor.<name>.directory", "", "WALL-02");
+      monitor_folder.control = Control::Custom; // Edited in the per-monitor folder list.
+      monitor_folder.visible_when = when("wallpaper.per_monitor_directories", {"true"});
+      out.push_back(describe(
+          std::move(monitor_folder), page, "", "General", "Monitor folder",
+          "This monitor's wallpaper folder. Empty uses the wallpaper folder above.",
+          {"monitor", "display", "screen", "directory"}
+      ));
+
+      // Transitions
+      std::vector<Choice> effects;
+      StringList all_effects;
+      for (const wallpaper::TransitionInfo& info : wallpaper::kTransitions) {
+        effects.push_back({std::string{info.name}, std::string{info.label}, ""});
+        all_effects.emplace_back(info.name);
+      }
+      Setting pool = list("wallpaper.transition", std::move(all_effects), std::move(effects), "WALL-02");
+      pool.control = Control::Chips;
+      out.push_back(describe(
+          std::move(pool), page, "", "Transitions", "Transition",
+          "Effects a wallpaper change picks from at random. With none chosen, wallpapers change without a "
+          "transition.",
+          {"effect", "animation", "fade", "wipe"}
+      ));
+      Setting duration = number("wallpaper.transition_duration", 1500.0, 100.0, 30000.0, "WALL-02");
+      duration.unit = "ms";
+      duration.slider_step = 100.0;
+      out.push_back(describe(
+          std::move(duration), page, "", "Transitions", "Duration", "How long a transition between wallpapers lasts.",
+          {"speed", "length", "time", "animation"}
+      ));
+      Setting smoothness = number("wallpaper.edge_smoothness", 0.3, 0.0, 1.0, "WALL-02");
+      smoothness.unit = "%";
+      smoothness.display_scale = 100.0;
+      out.push_back(describe(
+          std::move(smoothness), page, "", "Transitions", "Edge smoothness",
+          "How soft the moving edge of a transition is.", {"feather", "soft", "blur"}
+      ));
+      out.push_back(describe(
+          boolean("wallpaper.transition_on_startup", false, "WALL-08"), page, "", "Transitions",
+          "Transition on startup", "Fade the first wallpaper in when Shelly starts, instead of showing it at once.",
+          {"startup", "login", "animate"}
+      ));
+      out.push_back(describe(
+          boolean("wallpaper.sync_transitions", true, "WALL-02"), page, "", "Transitions",
+          "Same effect on all monitors", "Use one effect on every monitor for each change.",
+          {"sync", "monitor", "display"}
+      ));
+
+      // Slideshow
+      const Condition slideshow_on = when("wallpaper.automation.enabled", {"true"}, "The slideshow is off.");
+      out.push_back(describe(
+          boolean("wallpaper.automation.enabled", false, "WALL-02"), page, "", "Slideshow", "Auto slideshow",
+          "Change the wallpaper on a timer, and pick a new one when Shelly starts.",
+          {"automation", "rotate", "cycle", "timer"}
+      ));
+      Setting interval = integer("wallpaper.automation.interval_seconds", 1800, 1, 86400, "WALL-02");
+      interval.unit = "s";
+      interval.step = 60;
+      interval.as_duration = true;
+      interval.enabled_when = slideshow_on;
+      out.push_back(describe(
+          std::move(interval), page, "", "Slideshow", "Slideshow interval",
+          "Time between wallpaper changes. Any change, also from the picker, starts it again.",
+          {"automation", "rotate", "timer", "minutes"}
+      ));
+      Setting order = choice(
+          "wallpaper.automation.order", "random", {{"random", "Random", ""}, {"alphabetical", "Alphabetical", ""}},
+          "WALL-02"
+      );
+      order.enabled_when = slideshow_on;
+      out.push_back(describe(
+          std::move(order), page, "", "Slideshow", "Order",
+          "Random shows every image once before repeating one. Alphabetical goes through them by name.",
+          {"shuffle", "sort", "sequence"}
+      ));
+      out.push_back(describe(
+          boolean("wallpaper.automation.recursive", false, "WALL-02"), page, "", "Slideshow", "Include sub-folders",
+          "Take images from the folders inside the wallpaper folder too, in the slideshow and the picker.",
+          {"recursive", "subdirectories", "nested"}
+      ));
+      Setting pause = boolean("wallpaper.automation.pause_on_fullscreen", false, "WALL-02");
+      pause.enabled_when = slideshow_on;
+      out.push_back(describe(
+          std::move(pause), page, "", "Slideshow", "Pause while a window is fullscreen",
+          "Hold the slideshow while a window is fullscreen, such as a game or a video.",
+          {"game", "video", "fullscreen", "hold"}
+      ));
+
+      // Backdrop
+      const Condition backdrop_on = when("backdrop.enabled", {"true"}, "The backdrop is off.");
+      out.push_back(describe(
+          boolean("backdrop.enabled", false, "WALL-02"), page, "", "Backdrop", "Backdrop",
+          "Draw a blurred, tinted copy of the wallpaper for niri's overview. niri needs a layer rule placing "
+          "shelly-backdrop within its backdrop.",
+          {"overview", "niri", "blur"}
+      ));
+      Setting blur = number("backdrop.blur_intensity", 0.5, 0.0, 1.0, "WALL-02");
+      blur.unit = "%";
+      blur.display_scale = 100.0;
+      blur.enabled_when = backdrop_on;
+      out.push_back(describe(
+          std::move(blur), page, "", "Backdrop", "Blur intensity", "How strongly the backdrop is blurred.",
+          {"overview", "niri", "soft"}
+      ));
+      Setting tint = number("backdrop.tint_intensity", 0.3, 0.0, 1.0, "WALL-02");
+      tint.unit = "%";
+      tint.display_scale = 100.0;
+      tint.enabled_when = backdrop_on;
+      out.push_back(describe(
+          std::move(tint), page, "", "Backdrop", "Tint intensity",
+          "How strongly the backdrop is tinted with the surface colour.", {"overview", "niri", "darken", "dim"}
+      ));
+    }
+
     void add_launcher(std::vector<Setting>& out) {
       out.push_back(describe(
           choice("launcher.display", "list", {{"list", "List", ""}, {"grid", "Grid", ""}}, "LCH-01"), Page::Launcher,
@@ -1118,6 +1277,8 @@ namespace shelly::config {
           {"osd.kinds.nightlight", 8}, // Night light arrives with M8.
           {"osd.", 5},
           {"widget.wallpaper.", 6},
+          {"wallpaper.", 6},
+          {"backdrop.", 6},
           {"launcher.", 4},
           {"location.name", 3},
           {"location.latitude", 3},
@@ -1431,6 +1592,10 @@ namespace shelly::config {
       return "Time field";
     case Control::ColorButton:
       return "Colour button";
+    case Control::Chips:
+      return "Chips";
+    case Control::FolderField:
+      return "Folder field";
     case Control::Custom:
       return "Custom editor";
     }
@@ -1632,6 +1797,7 @@ namespace shelly::config {
     add_bar(settings_);
     add_widget_visibility(settings_);
     add_widgets(settings_);
+    add_wallpaper(settings_);
     add_notifications(settings_);
     add_osd(settings_);
     add_launcher(settings_);
