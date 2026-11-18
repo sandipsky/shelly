@@ -9,7 +9,9 @@
 #include "services/calculator.hpp"
 #include "services/clipboard_service.hpp"
 #include "services/launcher_service.hpp"
+#include "services/lock_keys_service.hpp"
 #include "services/network_service.hpp"
+#include "services/notification_service.hpp"
 #include "services/power_profiles_service.hpp"
 #include "services/session_service.hpp"
 #include "services/system_font.hpp"
@@ -20,6 +22,8 @@
 #include "shelly_build_config.hpp"
 #include "ui/bar/bar_manager.hpp"
 #include "ui/components/stylesheet.hpp"
+#include "ui/notifications/toast_manager.hpp"
+#include "ui/osd/osd_manager.hpp"
 #include "ui/panels/panel_manager.hpp"
 #include "ui/panels/shell_panels.hpp"
 
@@ -230,15 +234,72 @@ namespace shelly {
       config_->connect(key, follow_clipboard);
     }
 
+    // NOT-01: the notification daemon and its history ($XDG_STATE_HOME/shelly, NOT-05).
+    notifications_ = std::make_unique<services::NotificationService>(*apps_, paths::state_dir());
+    follow_notification_settings();
+    for (const char* key :
+         {"notification.enable_daemon", "notification.keep_dismissed_in_history",
+          "notification.history_retention_hours", "notification.filter", "notification.filter_order"}) {
+      config_->connect(key, [this] { follow_notification_settings(); });
+    }
+    lock_keys_ = std::make_unique<services::LockKeysService>();
+
+    // D54: a failed Wi-Fi connection is also a toast.
+    network_->signal_changed().connect([this] {
+      const std::optional<services::NetworkService::Failure>& failure = network_->failure();
+      std::optional<std::string> key;
+      if (failure) {
+        key = failure->ssid + '\n' + failure->text;
+      }
+      if (key && key != last_network_failure_) {
+        notifications_->notify(
+            services::NotificationService::Internal{
+                .app_name = "Network",
+                .summary = std::format("Could not connect to {}", failure->ssid),
+                .body = failure->text,
+                .urgency = notifications::Urgency::Critical,
+                .glyph = "wifi-off",
+            }
+        );
+      }
+      last_network_failure_ = std::move(key);
+    });
+    // D136: Bluetooth devices connecting or dropping on their own, when asked for.
+    bluetooth_->signal_notice().connect([this](const services::BluetoothService::Notice& notice) {
+      if (!config_->snapshot().get_bool("widget.bluetooth.connection_notifications")) {
+        return;
+      }
+      notifications_->notify(
+          services::NotificationService::Internal{
+              .app_name = "Bluetooth",
+              .summary = notice.title,
+              .body = notice.body,
+              .urgency = notice.error ? notifications::Urgency::Critical : notifications::Urgency::Normal,
+              .glyph = "bluetooth",
+          }
+      );
+    });
+
     // DS-42. Hyprland delivers pointer events to a layer surface only when it may take
     // the keyboard, so the click shields ask for it there (D8).
     panels_ = std::make_unique<ui::PanelManager>(*this, compositor_->name() == "hyprland");
     panels_->set_focused_monitor([this] { return focused_monitor(); });
     services_ = std::make_unique<ui::bar::Services>(ui::bar::Services{
         *config_, *compositor_, *time_, *apps_, *panels_, *sysmon_, *audio_, *upower_, *power_profiles_, *brightness_,
-        *network_, *bluetooth_, *weather_, *session_, *launcher_, *calculator_, *clipboard_
+        *network_, *bluetooth_, *weather_, *session_, *launcher_, *calculator_, *clipboard_, *notifications_
     });
     bars_ = std::make_unique<ui::bar::BarManager>(*this, *services_);
+
+    // NOT-02, NOT-04: toasts; OSD-01 to OSD-04: the on-screen display.
+    toasts_ = std::make_unique<ui::ToastManager>(*config_, *compositor_, *notifications_);
+    osd_ = std::make_unique<ui::OsdManager>(
+        *config_, *compositor_,
+        ui::OsdManager::Sources{*audio_, *brightness_, *bluetooth_, *power_profiles_, *notifications_, *lock_keys_}
+    );
+
+    // CFG-03: problems in config.toml reach the user as a toast, once each.
+    config_->signal_problems_changed().connect([this] { report_config_problems(); });
+    report_config_problems();
 
     // The shell outlives its surfaces: with every output unplugged there is no bar,
     // and the process must still be there when one comes back.
@@ -256,6 +317,70 @@ namespace shelly {
       }
     }
     brightness_->set_outputs(std::move(connectors));
+  }
+
+  void ShellApplication::follow_notification_settings() {
+    const config::Snapshot& snapshot = config_->snapshot();
+    notifications_->set_options(
+        services::NotificationService::Options{
+            .keep_dismissed = snapshot.get_bool("notification.keep_dismissed_in_history"),
+            .retention_hours = static_cast<int>(snapshot.get_int("notification.history_retention_hours")),
+        }
+    );
+    notifications_->set_filters(
+        notifications::filters_from_config(
+            snapshot.members("notification.filter"), snapshot.get_list("notification.filter_order")
+        )
+    );
+    notifications_->set_daemon_enabled(snapshot.get_bool("notification.enable_daemon"));
+  }
+
+  // CFG-03: a problem is reported once, and again only if it went away and came back.
+  // Many at once (a file from another version) make one toast that says how many.
+  void ShellApplication::report_config_problems() {
+    constexpr std::size_t kMostToasts = 3;
+    std::vector<std::string> current;
+    std::vector<const config::Problem*> fresh;
+    for (const config::Problem& problem : config_->problems()) {
+      std::string text = config::format_problem(problem, config_->file());
+      if (std::ranges::find(reported_problems_, text) == reported_problems_.end()) {
+        fresh.push_back(&problem);
+      }
+      current.push_back(std::move(text));
+    }
+    reported_problems_ = std::move(current);
+    if (fresh.empty()) {
+      return;
+    }
+    const auto describe = [](const config::Problem& problem) {
+      std::string text = problem.key.empty() ? problem.message : std::format("{}: {}", problem.key, problem.message);
+      if (problem.line > 0) {
+        text += std::format(" (line {})", problem.line);
+      }
+      return text;
+    };
+    if (fresh.size() > kMostToasts) {
+      notifications_->notify(
+          services::NotificationService::Internal{
+              .summary = std::format("{} problems in config.toml", fresh.size()),
+              .body = std::format("{}. Run shelly --check-config to see them all.", describe(*fresh.front())),
+              .urgency = notifications::Urgency::Normal,
+              .glyph = "alert-triangle",
+          }
+      );
+      return;
+    }
+    for (const config::Problem* problem : fresh) {
+      const bool error = problem->severity == config::Problem::Severity::Error;
+      notifications_->notify(
+          services::NotificationService::Internal{
+              .summary = error ? "config.toml cannot be read" : "Config problem",
+              .body = describe(*problem),
+              .urgency = error ? notifications::Urgency::Critical : notifications::Urgency::Normal,
+              .glyph = "alert-triangle",
+          }
+      );
+    }
   }
 
   Glib::RefPtr<Gdk::Monitor> ShellApplication::focused_monitor() const {

@@ -7,6 +7,9 @@
 
 #include <gtkmm/application.h>
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace shelly::services {
   class AppIndex;
@@ -16,7 +19,9 @@ namespace shelly::services {
   class CalculatorService;
   class ClipboardService;
   class LauncherService;
+  class LockKeysService;
   class NetworkService;
+  class NotificationService;
   class PowerProfilesService;
   class SessionService;
   class SystemFont;
@@ -27,8 +32,10 @@ namespace shelly::services {
 } // namespace shelly::services
 
 namespace shelly::ui {
+  class OsdManager;
   class PanelManager;
-}
+  class ToastManager;
+} // namespace shelly::ui
 
 namespace shelly::ui::bar {
   class BarManager;
@@ -55,6 +62,10 @@ namespace shelly {
   private:
     // The connectors of the outputs present, for services that work per output.
     void sync_outputs();
+    // NOT-01, NOT-02: the [notification] keys the service follows.
+    void follow_notification_settings();
+    // CFG-03: a toast for each new problem in config.toml, once.
+    void report_config_problems();
 
     // Runs one IPC-01 command. Returns the exit status for the calling `shelly msg`.
     int handle_message(ipc::Command command, const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line);
@@ -81,8 +92,14 @@ namespace shelly {
     std::unique_ptr<services::LauncherService> launcher_;
     std::unique_ptr<services::CalculatorService> calculator_;
     std::unique_ptr<services::ClipboardService> clipboard_;
+    std::unique_ptr<services::NotificationService> notifications_;
+    std::unique_ptr<services::LockKeysService> lock_keys_;
+    std::vector<std::string> reported_problems_; // CFG-03: each reported once while it stays.
+    std::optional<std::string> last_network_failure_;
     std::unique_ptr<ui::PanelManager> panels_; // Outlives the bars, whose widgets open panels.
     std::unique_ptr<ui::bar::BarManager> bars_;
+    std::unique_ptr<ui::ToastManager> toasts_;
+    std::unique_ptr<ui::OsdManager> osd_;
     // What the bars and `shelly msg` open panels with.
     std::unique_ptr<ui::bar::Services> services_;
   };

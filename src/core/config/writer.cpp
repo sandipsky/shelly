@@ -187,8 +187,17 @@ namespace shelly::config {
     checked.reserve(changes.size());
     for (const Change& change : changes) {
       const Setting* setting = Schema::instance().find(change.key);
-      if (setting == nullptr) {
-        return failure(std::format("'{}' is not a config key", change.key));
+      if (setting == nullptr || setting->is_field()) {
+        // A member of a family: one of its fields, or the whole table (only removed).
+        const std::optional<MemberKey> member = Schema::instance().find_member(change.key);
+        if (!member || (member->setting == nullptr && change.value)) {
+          return failure(std::format("'{}' is not a config key", change.key));
+        }
+        setting = member->setting;
+        if (setting == nullptr) {
+          checked.emplace_back(change.key, std::nullopt);
+          continue;
+        }
       }
       if (!change.value) {
         checked.emplace_back(change.key, std::nullopt);

@@ -8,7 +8,7 @@ How Shelly is tested, and what has and has not been checked (`TEST-02`). Updated
 
 | Test | Covers |
 |---|---|
-| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written. From M3 (`[sysmon]`, `[audio]`, `[battery]`, `[network]`, `[bluetooth]`, `[weather]`): `/proc` parsing and the CPU delta, audio glyphs and the scroll target, battery glyphs, thresholds, times, health, brightness steps and refresh-rate lists, Wi-Fi security, merging and texts, Bluetooth kinds, order, tooltips and service names, and Open-Meteo's forecast and place-search responses with unit conversion (`TEST-01`). From M4 (`[launcher]`, `[calculator]`, `[calendar]`, `[clipboard]`, `[session]`): fzy and the launcher's ranking against the parity file's 20 worked examples with and without usage, the 50-result cut, Exec preparation and terminal wrapping (the reference's own cases), the usage file; the calculator against libqalculate itself (`TEST-01`), including the switched-off `command`; the month grid, ISO weeks and the turn of the year; clipboard type choice, previews, duplicates, pins, trimming by count and bytes, and the manifest |
+| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written. From M3 (`[sysmon]`, `[audio]`, `[battery]`, `[network]`, `[bluetooth]`, `[weather]`): `/proc` parsing and the CPU delta, audio glyphs and the scroll target, battery glyphs, thresholds, times, health, brightness steps and refresh-rate lists, Wi-Fi security, merging and texts, Bluetooth kinds, order, tooltips and service names, and Open-Meteo's forecast and place-search responses with unit conversion (`TEST-01`). From M4 (`[launcher]`, `[calculator]`, `[calendar]`, `[clipboard]`, `[session]`): fzy and the launcher's ranking against the parity file's 20 worked examples with and without usage, the 50-result cut, Exec preparation and terminal wrapping (the reference's own cases), the usage file; the calculator against libqalculate itself (`TEST-01`), including the switched-off `command`; the month grid, ISO weeks and the turn of the year; clipboard type choice, previews, duplicates, pins, trimming by count and bytes, and the manifest. From M5 (`[notifications]`, `[filters]`, `[toasts]`, `[osd]`): markup removal, UTF-8 cutting, timeouts, actions and urgency as the daemon cleans them; the notification filter rules (`TEST-01`: tokens, content patterns, invalid patterns, order, urgencies, read from `config.toml`); the manager with a fake clock (ids, replacement, duplicates, expiry, pause and resume, held-back closes and actions from history, replies, history rules, unread, retention, Do Not Disturb); the history file and its merge; filter tables as config members (load, write, remove, change keys); toast placement (first fit, queue, newest on edge, `max_visible`, hold, resize); OSD content and triggers (volume settle and hold-back, devices, brightness, baselines, lock keys from a fake sysfs) |
 | `command-line` | `shelly --version`, `--check-config` with line numbers, argument errors, `msg` without a running shell |
 | `link-order` | `ARCH-20`: gtk4-layer-shell before libwayland-client in the `shelly` binary |
 | `config-doc-is-current` | `docs/CONFIG.md` matches the schema |
@@ -134,6 +134,35 @@ In a headless sway session (generic backend), with a private session bus, python
 
 **Not checked:** Hyprland, niri and Mango (log out, `focusmonitor`, the activation token giving focus, their data-control and virtual-keyboard support; V7); a real logind (Reboot and Shut down were not run, even against the fake); auto-paste reaching a real application (sway accepted the virtual keyboard; nothing was focused to receive it); the image action command; a `DBusActivatable` application; a vertical bar and two monitors for the new panels.
 
+## What was checked by hand in M5
+
+In a headless sway session (generic backend) on a private session bus, with PipeWire and WirePlumber (a null sink) for audio and python-dbusmock's power-profiles-daemon and BlueZ templates on a private system bus. `notify-send` is not installed there; a D-Bus client sent the same calls and printed the signals that come back (D181). Pointer, `wtype` and grim as before.
+
+| Check | How | Result |
+|---|---|---|
+| Capabilities and server information (`NOT-01`) | `GetCapabilities`, `GetServerInformation` | Pass: `actions activation-token body persistence inline-reply`; `Shelly Shelly 0.1.0 1.2` |
+| Urgency levels (`NOT-04`) | `-u low`, `normal`, `critical` | Pass: the critical toast's error border and still, full strip; the low toast kept out of history |
+| Timeouts | `-t 2000`, `-t 0`, none | Pass: closed with reason 1 after 2 s; stays; 6 s |
+| Actions by pointer, with activation token | `-A yes=Yes -A no=No --wait`, click "Yes" | Pass: `ActivationToken`, `ActionInvoked yes`, `NotificationClosed 2` |
+| Inline reply | `-A inline-reply=Reply`, click, type, Enter | Pass: `NotificationReplied "on my way"`, reason 2 |
+| Replacement | `-p`, then `-r <id>` | Pass: the toast changed in place, same id |
+| Images | `image-path` to a PNG, `image-data` 64 × 64, a theme icon | Pass: square pictures at the slot's size (after the `Thumbnail` fix) |
+| Markup | `<b>bold</b> a<br>b &amp; c <span>kept</span>` | Pass: "bold a", a line break, "b & c <span>kept</span>" |
+| Hover pause, right-click dismiss | A 3 s toast hovered for 4 s; right click | Pass: still there while hovered, expired after leaving; reason 2 |
+| `CloseNotification` | Live id; unknown id | Pass: reason 3, the toast leaves; `org.freedesktop.Notifications.Error.NotFound` |
+| History panel (`NTW-02`) | Bell click | Pass: grouping with counts, relative times, the Reply action of a notification that expired with it, the date filter |
+| Persistence (`NOT-05`) | Shell restarted | Pass: entries back; `notification_history.json` 600, `notification_history_assets/` 700 with PNGs 600 |
+| Do Not Disturb (`NTW-01`) | Right click on the bell; a notification meanwhile | Pass: DND OSD; no toast; tooltip "1 new notification"; dot hidden |
+| Settings applied live (`NOT-02`) | `position = "bottom_left"`, `max_visible = 2`, `newest_on_edge`, `scale = 1.25`, `border_color = "primary"` written while three toasts came | Pass: two shown, newest against the bottom edge, the third waiting |
+| Config problems (`CFG-03`) | A string for `width`, 99 for `max_visible` | Pass: two "Config problem" toasts with line numbers; none again when the file was fixed |
+| Two outputs (`MON-04`) | `swaymsg create_output` | Pass: the same stack on both |
+| Volume OSD (`OSD-04`) | `wpctl set-volume`, `set-mute` | Pass: "35 %" with the bar; muted dims it |
+| Power-profile and Bluetooth OSD | `ActiveProfile` set to `performance`; adapter `Powered` false, both from outside | Pass: "Performance"; "Bluetooth Off", dimmed |
+| Filters applied live (`NOT-07`) | `[notification.filter.spam]` (no toast, no history) and a content pattern without toast, written while running | Pass: the first suppressed entirely, the second in history only, others shown |
+| Settings: Notifications and OSD pages (`NOT-02`, `OSD-01`, `REF-12`) | Sidebar, scrolling; the monitor list and filter editor | Pass: the reference's groups; `outline_variant` in the colour field; the filter editor's writes checked in `config.toml` |
+
+**Not checked:** Hyprland, niri and Mango (V8); `notify-send` itself; the brightness OSD on a real backlight; the lock-keys OSD (no keyboard LEDs in WSL; the reading is unit-tested against a fake sysfs); `follow_focused_output` with a compositor that reports focus; a vertical OSD and every position by eye; real applications as senders.
+
 ## Verifying M1 on a real machine
 
 For a Linux machine running Hyprland, niri or MangoWM. Nothing needs installing system-wide: Shelly runs from its build directory.
@@ -197,6 +226,13 @@ Show CPU, RAM and Weather (Settings › Bar › Widgets, the eyes), choose a pla
 2. **Clipboard** (`CLW-01`–`CLW-04`): copy text and a screenshot in other applications; open the panel; Enter on an entry pastes it into the focused window (auto-paste); pin, delete, clear.
 3. **Session** (`SES-01`–`SES-07`): open, move with the arrows, Escape. **Suspend, Reboot, Shut down and Log out act at once**; try them only when that is wanted.
 4. **Calendar** (`CLK-04`): click the clock; Page Up and Page Down; the date line returns to today.
+
+### 4d. Notifications and OSD (M5)
+
+1. **Daemon** (`NOT-01`): stop any other notification daemon (mako, dunst, swaync), or Shelly waits for it and says so. `notify-send -u critical "Test" "Body"`, `notify-send -A ok=OK --wait "Question"`, then click OK.
+2. **Toasts** (`NOT-02`): hover one (its strip stops), right-click one, try `[notification] position` and `layer = "overlay"` over a fullscreen window.
+3. **History** (`NTW-02`): click the bell; Clear all; Do Not Disturb.
+4. **OSD** (`OSD-02`, `OSD-04`): volume and brightness keys bound in the compositor (`wpctl`, `brightnessctl`), Caps Lock (within a second), `powerprofilesctl set performance`, `bluetoothctl power off`.
 
 ### 5. What to send back
 

@@ -662,8 +662,29 @@ namespace shelly::gallery {
         "Battery critically low", "5 % remaining. Plug in now to avoid losing work.", glyph("alert-triangle")
     );
     critical->set_critical(true);
+    critical->set_progress(1.0); // A critical toast that stays: a still, full strip.
     critical->set_margin(tokens::space_4);
     toasts.append(*critical);
+
+    // M5: the states the notification feature uses (NOT-02, NOT-04).
+    Gtk::Box& more_toasts = section(column, "Toast: time left, low urgency, reply, application name");
+    auto* timed = Gtk::make_managed<Toast>("Build finished", "All 226 test cases passed.", glyph("bell"));
+    timed->set_app_name("Terminal");
+    timed->set_progress(0.6);
+    timed->set_margin(tokens::space_4);
+    more_toasts.append(*timed);
+    auto* low = Gtk::make_managed<Toast>("Updates available", "3 packages can be upgraded.", glyph("bell"));
+    low->set_urgency(Toast::Urgency::Low);
+    low->set_progress(0.3);
+    low->set_app_name("Software");
+    low->set_margin(tokens::space_4);
+    more_toasts.append(*low);
+    auto* reply = Gtk::make_managed<Toast>("Maya", "Are we still on for lunch tomorrow?", glyph("message"));
+    reply->add_action("Reply");
+    reply->show_reply("Reply to Maya");
+    reply->set_app_name("Chat");
+    reply->set_margin(tokens::space_4);
+    more_toasts.append(*reply);
   }
 
 } // namespace shelly::gallery

@@ -242,3 +242,11 @@ window.shelly-bar {
 .shelly-launcher-widget-image {
   -gtk-icon-size: var(--shelly-bar-glyph-scale);
 }
+
+/* NTW-01: the unread dot at the bell's top right. */
+.shelly-notification-dot {
+  min-width: var(--shelly-notification-dot);
+  min-height: var(--shelly-notification-dot);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-primary);
+}

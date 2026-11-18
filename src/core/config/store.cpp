@@ -116,9 +116,29 @@ namespace shelly::config {
     Snapshot next = snapshot_;
     for (Change& change : changes) {
       const Setting* setting = Schema::instance().find(change.key);
-      if (setting == nullptr) {
-        kLog.error("refusing to write '{}': it is not a config key", change.key);
-        return false;
+      if (setting == nullptr || setting->is_field()) {
+        // A member of a family (NOT-02): one of its fields, or the whole table, removed.
+        const std::optional<MemberKey> member = Schema::instance().find_member(change.key);
+        if (!member || (member->setting == nullptr && change.value)) {
+          kLog.error("refusing to write '{}': it is not a config key", change.key);
+          return false;
+        }
+        if (member->setting == nullptr) {
+          next.remove_member(member->family->key, member->name);
+          continue;
+        }
+        if (!change.value) {
+          next.set_member_field(*member, member->setting->fallback);
+          continue;
+        }
+        Checked checked = check_value(*member->setting, std::move(*change.value));
+        if (checked.outcome == Checked::Outcome::Rejected) {
+          kLog.error("refusing to write {}: {}", change.key, checked.message);
+          return false;
+        }
+        next.set_member_field(*member, checked.value);
+        change.value = std::move(checked.value);
+        continue;
       }
       if (!change.value) {
         next.set(change.key, setting->fallback);
@@ -241,7 +261,7 @@ namespace shelly::config {
   }
 
   sigc::connection Store::connect(std::string_view key, sigc::slot<void()> slot) {
-    if (Schema::instance().find(key) == nullptr) {
+    if (Schema::instance().find(key) == nullptr && Schema::instance().find_family(key) == nullptr) {
       kLog.error("connect: '{}' is not a config key", key);
       return {};
     }

@@ -156,7 +156,9 @@ namespace shelly::settings {
       const double minimum = s.minimum.value_or(0.0);
       const double maximum = s.maximum.value_or(1.0);
       // One step per displayed unit: 1 % of an opacity stored as 0.0 to 1.0.
-      const double step = s.display_scale > 1.0 ? 1.0 / s.display_scale : (maximum - minimum) / 100.0;
+      const double step = s.slider_step > 0.0
+          ? s.slider_step
+          : (s.display_scale > 1.0 ? 1.0 / s.display_scale : (maximum - minimum) / 100.0);
       auto* control = Gtk::make_managed<ui::Slider>(minimum, maximum, step);
       control->set_unit(unit_suffix(s.unit), s.display_scale);
       control->signal_value_changed().connect([this](double value) { write_soon(value); });
@@ -219,12 +221,19 @@ namespace shelly::settings {
 
     case Control::ColorButton: {
       auto* control = Gtk::make_managed<ui::ColorButton>();
-      control->signal_changed().connect([this](Rgba color) { write(to_hex(color)); });
-      show_ = [control](const Value& value) {
-        if (const std::optional<Rgba> color = parse_hex_color(std::get<std::string>(value))) {
-          control->set_color(*color);
-        }
-      };
+      if (s.type == Type::ColorSpec) {
+        // A palette role or a hex colour (NOT-02, OSD-01).
+        control->allow_roles();
+        control->signal_value_changed().connect([this](const std::string& value) { write(value); });
+        show_ = [control](const Value& value) { control->set_value(std::get<std::string>(value)); };
+      } else {
+        control->signal_changed().connect([this](Rgba color) { write(to_hex(color)); });
+        show_ = [control](const Value& value) {
+          if (const std::optional<Rgba> color = parse_hex_color(std::get<std::string>(value))) {
+            control->set_color(*color);
+          }
+        };
+      }
       control_ = control;
       break;
     }

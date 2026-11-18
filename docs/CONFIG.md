@@ -16,6 +16,9 @@ Shelly reads one file, `$XDG_CONFIG_HOME/shelly/config.toml` (usually `~/.config
 This reference lists the settings that exist so far. Settings of features that follow the reference
 implementation are added as those features land.
 
+Keys holding `<name>` belong to tables you name yourself, any number of them: `<name>` stands for
+the table's name, made of letters, digits, `-` and `_` (for example `[notification.filter.mail]`).
+
 ## Appearance
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
@@ -163,6 +166,7 @@ implementation are added as those features land.
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.notifications.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Notifications widget is shown on the bar. | `WGT-01` |
+| `widget.notifications.hide_when_no_unread` | Display › Hide when nothing is new | boolean | `false` | `true`, `false` | Hide the widget while there are no unread notifications. | `NTW-01` |
 
 ### Bar › Widgets › Session
 
@@ -180,6 +184,71 @@ implementation are added as those features land.
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `launcher.display` | Launcher › Display | choice | `"list"` | `"list"`, `"grid"` | List shows icon, name and description per row. Grid shows icons with names underneath. | `LCH-01` |
+
+## Notifications
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `notification.enable_daemon` | General › Notification daemon | boolean | `true` | `true`, `false` | Receive notifications from applications. Off leaves them to another notification daemon. | `NOT-01` |
+| `notification.show_app_name` | General › Show app name | boolean | `true` | `true`, `false` | Show the name of the sending application on toasts. | `NOT-02` |
+| `notification.show_actions` | General › Show actions | boolean | `true` | `true`, `false` | Show a notification's action buttons on its toast. Clicking a toast still runs its default action. | `NOT-02` |
+| `notification.show_progress_bar` | General › Show progress bar | boolean | `true` | `true`, `false` | Show the time a toast has left, and a still bar on critical ones. | `NOT-02` |
+| `notification.collapse_on_dismiss` | General › Collapse on dismiss | boolean | `true` | `true`, `false` | Slide the remaining toasts together when one leaves. Off keeps each toast where it appeared. | `NOT-02` |
+| `notification.layer` | Toasts › Layer | choice | `"top"` | `"top"`, `"overlay"` | Overlay shows toasts above fullscreen applications. | `NOT-02` |
+| `notification.position` | Toasts › Screen position | choice | `"top_right"` | `"top_right"`, `"top_left"`, `"top_center"`, `"bottom_right"`, `"bottom_left"`, `"bottom_center"` | Where toasts appear. | `NOT-02` |
+| `notification.newest_on_edge` | Toasts › Newest toast on edge | boolean | `false` | `true`, `false` | Put each new toast against the screen edge and push older ones away, instead of adding it at the far end of the stack. | `NOT-02` |
+| `notification.scale` | Toasts › Size | number | `1.0` | 0.5 to 2.5 | Scale of toasts. | `NOT-02` |
+| `notification.width` | Toasts › Width | integer | `360` | 240 to 500 | Width of a toast before its size is applied. | `NOT-02` |
+| `notification.offset_x` | Toasts › Horizontal margin | integer | `20` | 0 to 200 | Distance of toasts from the left or right screen edge. | `NOT-02` |
+| `notification.offset_y` | Toasts › Vertical margin | integer | `8` | 0 to 200 | Distance of toasts from the top or bottom screen edge, or from the bar there. | `NOT-02` |
+| `notification.max_visible` | Toasts › Most toasts shown | integer | `0` | 0 to 20 | How many toasts are on screen at once; 0 fills the space there is. The others wait their turn. | `NOT-02` |
+| `notification.background_opacity` | Toasts › Background opacity | number | `0.97` | 0.0 to 1.0 | Opacity of the toast background. Text and images stay opaque. | `NOT-02` |
+| `notification.border` | Toasts › Border | boolean | `true` | `true`, `false` | Draw an outline around toasts. | `NOT-02` |
+| `notification.border_color` | Toasts › Border colour | colour or role | `"outline_variant"` | `"#RRGGBB"`, `"#RGB"`, or a palette role: `"outline_variant"`, `"surface"`, `"surface_container_low"`, `"surface_container"`, `"surface_container_high"`, `"on_surface"`, `"on_surface_variant"`, `"primary"`, `"on_primary"`, `"secondary"`, `"on_secondary"`, `"tertiary"`, `"on_tertiary"`, `"error"`, `"on_error"`, `"hover"`, `"on_hover"` | Outline colour: a palette role or a hex colour. Critical toasts always use the error colour. Editable only when `notification.border` is `true`. | `NOT-02` |
+| `notification.border_width` | Toasts › Border width | number | `1.0` | 0.0 to 6.0 | Outline width; 0 hides it. Critical toasts use at least 3 px. Editable only when `notification.border` is `true`. | `NOT-02` |
+| `notification.follow_focused_output` | Toasts › Follow focused output | boolean | `false` | `true`, `false` | Show each new toast on the monitor with keyboard focus. Toasts already shown stay where they are. | `NOT-02` |
+| `notification.monitors` | Toasts › Monitors | list | `[]` | A list of:  | Monitors that show toasts. With none chosen, every monitor shows them. Shown only when `notification.follow_focused_output` is `false`. | `NOT-02` |
+| `notification.group_by_app` | History › Group by application | boolean | `true` | `true`, `false` | Group the notification history by the application that sent each notification. | `NOT-02` |
+| `notification.keep_dismissed_in_history` | History › Keep dismissed notifications | boolean | `true` | `true`, `false` | Keep a notification in the history after its toast is dismissed. | `NOT-02` |
+| `notification.history_retention_hours` | History › Retention period | integer | `0` | 0 to 8760 | Remove history entries older than this many hours; 0 keeps them. | `NOT-02` |
+| `notification.filter_order` | Filtering › Filters | list | `[]` | A list of:  | Per-sender rules for toasts and history. The first enabled filter that matches a notification decides. | `NOT-07` |
+| `notification.filter.<name>.enabled` | Filtering › Filter enabled | boolean | `true` | `true`, `false` | Whether this filter is used. | `NOT-07` |
+| `notification.filter.<name>.match` | Filtering › App | string | `""` | Any text | The application name, desktop entry or category this filter matches, ignoring case. Part of an application name matches too. | `NOT-07` |
+| `notification.filter.<name>.match_content` | Filtering › Content pattern | string | `""` | Any text | A regular expression searched for in the title or body, ignoring case. | `NOT-07` |
+| `notification.filter.<name>.show_toast` | Filtering › Show toast | boolean | `true` | `true`, `false` | Show a toast for matching notifications. | `NOT-07` |
+| `notification.filter.<name>.save_history` | Filtering › Save to history | boolean | `true` | `true`, `false` | Keep matching notifications in the history. | `NOT-07` |
+| `notification.filter.<name>.bypass_dnd` | Filtering › Bypass Do Not Disturb | boolean | `false` | `true`, `false` | Show toasts of matching notifications while Do Not Disturb is on. | `NOT-07` |
+| `notification.filter.<name>.allow_permanent` | Filtering › Allow permanent | boolean | `true` | `true`, `false` | Let matching notifications stay until dismissed when they ask to. Off closes them after 6 seconds. | `NOT-07` |
+| `notification.filter.<name>.override_duration` | Filtering › Override duration | integer | Not set | 0 to 3600000 | How long toasts of matching notifications stay, whatever they ask for. 0 keeps them until dismissed. | `NOT-07` |
+| `notification.filter.<name>.allowed_urgencies` | Filtering › Allowed urgencies | list | `[]` | A list of: `"low"`, `"normal"`, `"critical"` | Urgencies this filter lets through; the others are dropped entirely. None chosen allows all. | `NOT-07` |
+
+## OSD
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `osd.enabled` | General › Enable OSD | boolean | `true` | `true`, `false` | Show a small display when volume, brightness and the other kinds below change. Off shows none. | `OSD-01` |
+| `osd.orientation` | General › Orientation | choice | `"horizontal"` | `"horizontal"`, `"vertical"` | Layout of an OSD with a level bar. Text OSDs stay horizontal. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.position` | General › Screen position | choice | `"top_center"` | `"top_right"`, `"top_left"`, `"top_center"`, `"bottom_right"`, `"bottom_left"`, `"bottom_center"`, `"center_right"`, `"center_left"`, `"center"` | Where a horizontal OSD appears. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.position_vertical` | General › Vertical position | choice | `"top_center"` | `"top_right"`, `"top_left"`, `"top_center"`, `"bottom_right"`, `"bottom_left"`, `"bottom_center"`, `"center_right"`, `"center_left"`, `"center"` | Where an OSD appears when the orientation is vertical. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.hide_delay_ms` | General › Hide delay | integer | `1400` | 250 to 10000 | How long an OSD stays after the last change. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.scale` | General › Scale | number | `1.0` | 0.5 to 2.5 | Size of the OSD. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.offset_x` | General › Horizontal margin | integer | `20` | 0 to 200 | Distance from the left or right screen edge. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.offset_y` | General › Vertical margin | integer | `8` | 0 to 200 | Distance from the top or bottom screen edge. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.background_opacity` | General › Background opacity | number | `0.97` | 0.0 to 1.0 | Opacity of the OSD background. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.border` | General › Border | boolean | `true` | `true`, `false` | Draw an outline around the OSD. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.border_color` | General › Border colour | colour or role | `"outline_variant"` | `"#RRGGBB"`, `"#RGB"`, or a palette role: `"outline_variant"`, `"surface"`, `"surface_container_low"`, `"surface_container"`, `"surface_container_high"`, `"on_surface"`, `"on_surface_variant"`, `"primary"`, `"on_primary"`, `"secondary"`, `"on_secondary"`, `"tertiary"`, `"on_tertiary"`, `"error"`, `"on_error"`, `"hover"`, `"on_hover"` | Outline colour: a palette role or a hex colour. Editable only when `osd.border` is `true`. | `OSD-01` |
+| `osd.border_width` | General › Border width | number | `1.0` | 0.0 to 6.0 | Outline width; 0 hides it. Editable only when `osd.border` is `true`. | `OSD-01` |
+| `osd.follow_focused_output` | General › Follow focused output | boolean | `false` | `true`, `false` | Show the OSD on the monitor with keyboard focus. One already shown stays where it is. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.monitors` | General › Monitors | list | `[]` | A list of:  | Monitors that show the OSD. With none chosen, every monitor shows it. Shown only when `osd.follow_focused_output` is `false`. Editable only when `osd.enabled` is `true`. | `OSD-01` |
+| `osd.kinds.volume` | Kinds › Volume | boolean | `true` | `true`, `false` | Show the OSD when the output or input volume changes. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.volume_output` | Kinds › Output volume | boolean | `true` | `true`, `false` | Show the OSD when the speaker volume or device changes. Shown only when `osd.kinds.volume` is `true`. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.volume_input` | Kinds › Input volume | boolean | `true` | `true`, `false` | Show the OSD when the microphone volume or device changes. Shown only when `osd.kinds.volume` is `true`. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.brightness` | Kinds › Brightness | boolean | `true` | `true`, `false` | Show the OSD when the screen brightness changes. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.bluetooth` | Kinds › Bluetooth | boolean | `true` | `true`, `false` | Show the OSD when Bluetooth turns on or off. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.power_profile` | Kinds › Power profile | boolean | `true` | `true`, `false` | Show the OSD when the power profile changes. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.nightlight` | Kinds › Night light | boolean | `true` | `true`, `false` | Show the OSD when night light turns on or off. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.dnd` | Kinds › Do Not Disturb | boolean | `true` | `true`, `false` | Show the OSD when Do Not Disturb turns on or off. Editable only when `osd.enabled` is `true`. | `OSD-02` |
+| `osd.kinds.lock_keys` | Kinds › Lock keys | boolean | `true` | `true`, `false` | Show the OSD when Caps Lock, Num Lock or Scroll Lock changes. Editable only when `osd.enabled` is `true`. | `OSD-02` |
 
 ## Power
 
@@ -299,6 +368,7 @@ show_percentage = true
 
 [widget.notifications]
 visible = true
+hide_when_no_unread = false
 
 [widget.session]
 visible = true
@@ -307,6 +377,69 @@ hidden_actions = []
 display = "grid"
 grid_rows = "single"
 open_near_widget = false
+
+[notification]
+enable_daemon = true
+show_app_name = true
+show_actions = true
+show_progress_bar = true
+collapse_on_dismiss = true
+layer = "top"
+position = "top_right"
+newest_on_edge = false
+scale = 1.0
+width = 360
+offset_x = 20
+offset_y = 8
+max_visible = 0
+background_opacity = 0.97
+border = true
+border_color = "outline_variant"
+border_width = 1.0
+follow_focused_output = false
+monitors = []
+group_by_app = true
+keep_dismissed_in_history = true
+history_retention_hours = 0
+filter_order = []
+
+# [notification.filter.<name>]
+# enabled = true
+# match = ""
+# match_content = ""
+# show_toast = true
+# save_history = true
+# bypass_dnd = false
+# allow_permanent = true
+# # override_duration is not set by default
+# allowed_urgencies = []
+
+[osd]
+enabled = true
+orientation = "horizontal"
+position = "top_center"
+position_vertical = "top_center"
+hide_delay_ms = 1400
+scale = 1.0
+offset_x = 20
+offset_y = 8
+background_opacity = 0.97
+border = true
+border_color = "outline_variant"
+border_width = 1.0
+follow_focused_output = false
+monitors = []
+
+[osd.kinds]
+volume = true
+volume_output = true
+volume_input = true
+brightness = true
+bluetooth = true
+power_profile = true
+nightlight = true
+dnd = true
+lock_keys = true
 
 [launcher]
 display = "list"

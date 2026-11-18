@@ -4,6 +4,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
+Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
 
 ## Questions raised in M3
 
@@ -39,6 +40,18 @@ Each was built as the parity file proposed; the decision named says what Shelly 
 | Q37 | libqalculate, which the requirements name for the calculator (§3.1, §8) and the reference links, is GPL-2.0-or-later. Shelly's source stays MIT, but a distributed `shelly` binary falls under the GPL's terms. Acceptable? | Linked, as the requirements say (D161; `THIRD_PARTY_NOTICES.md`) |
 | Q36 | The calendar follows the system's time zone even when the clock shows another (`widget.clock.timezone`), as in the reference; its right click opens the default calendar application. Keep both? | Both (D159) |
 
+## Questions raised in M5
+
+Each was built as the parity files proposed; the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q38 | Notification sounds? The reference plays a sound-theme event for new notifications (`[audio] enable_notification_sounds`, and each filter's `play_sound`). No requirement asks for sound and `[audio]` is not a Shelly section. | No sound; `play_sound` dropped (D168) |
+| Q39 | Critical notifications expire on their timeout like any other (−1 is 6 s), as in the reference. The specification suggests they stay until dismissed. Keep the reference's? | As the reference (D168) |
+| Q40 | The lock-keys OSD reads the keyboard LEDs once a second (`NFR-02`), so it can trail Caps Lock by up to a second; the reference polls every 200 ms. Accept the lag, or allow 200 ms while the lock-keys kind is on? | Once a second (D175) |
+| Q41 | `OSD-04` shows an OSD "whoever changed it", so turning Bluetooth, the power profile or Do Not Disturb on in Shelly's own panels shows one too; the reference stays silent for its own panels. Keep? | Shown (D175) |
+| Q42 | Do Not Disturb is forgotten when the shell restarts (off at start), as in the reference. Remember it instead? | Forgotten (D165) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -49,6 +62,7 @@ Each was built as the parity file proposed; the decision named says what Shelly 
 | V4 | **M2's exit criterion: "every setting that exists so far is editable live and searchable".** | Met in a headless sway session with the shell running on the generic backend (`docs/TESTING.md`, M2): every control type was used from Settings and the bar followed within a second (height, colour, lanes by drag and by keyboard, font family and size through to GSettings). Not every key was changed from Settings one by one; the bar's response to each key was checked in M1 by editing the file, and Settings writes the same file. A unit test checks that every built setting is searchable. Not tried on Hyprland, niri or Mango; Settings itself does not depend on the compositor, but the bar's live response does (V1). |
 | V5 | **The remembered window size when tiled or maximized** (D105) | Checked with a floating window in sway only. |
 | V7 | **M4's exit criterion: "all panels keyboard-complete; IPC toggles work".** | Met in a headless sway session (`docs/TESTING.md`, M4): launcher, calculator, clipboard, session and calendar by keyboard and pointer; the three IPC toggles open and close; Suspend reached a fake logind; Log out went through fake `uwsm` and `systemctl`. Not tried: Hyprland's `dispatch exit` and `focusmonitor`, niri's `Quit`, Mango's `dispatch quit`, the activation token giving the launched window focus, and which data-control version and virtual keyboard each target compositor offers. Auto-paste typed its chord in sway; that the chord pasted into a real application was not checked. |
+| V8 | **M5's exit criterion: "`notify-send` cases pass: urgency levels, actions, replacement, timeouts, images".** | Met in a headless sway session (`docs/TESTING.md`, M5) with a D-Bus client that sends what `notify-send` sends (D181); `notify-send` itself is not installed there. Urgency levels, actions (by pointer, with activation token), `default` by click, inline reply, replacement, timeouts and close reasons 1, 2 and 3, hover pause, image data, `image-path`, theme icons, markup, history across a restart, Do Not Disturb, two outputs, and the volume, mute, power-profile, Bluetooth and DND OSDs (PipeWire with a null sink, python-dbusmock) were checked. Not checked: the three target compositors, the brightness OSD on a real backlight, the lock-keys OSD (WSL has no keyboard LEDs), `follow_focused_output` on a compositor that reports focus, and real applications (Firefox, chat clients) as senders. |
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 
 ## Work left over (not questions)
@@ -58,5 +72,5 @@ Each was built as the parity file proposed; the decision named says what Shelly 
 | T1 | Row descriptions on two lines (D37) | Two-line wrapping is seen on the Settings pages (Bar › Colour; most rows at the 720 px minimum width). No description has been long enough to reach the ellipsis and its tooltip at any width tried. |
 | T2 | Check `docs/parity/network.md` against the local checkout | Done (2026-11-17). |
 | T3 | Bluetooth device batteries reported only through UPower | Not ported yet: the panel shows BlueZ's `Battery1` only (D136). |
-| T4 | Volume, brightness and power-profile OSD on scroll (`AUD-02`, `BAT-02`) | The services announce their changes; the OSD itself comes with M5. |
+| T4 | Volume, brightness and power-profile OSD on scroll (`AUD-02`, `BAT-02`) | Done in M5 (D175). |
 | P1 | Linux environment | WSL (Ubuntu 26.04), headless sway. Hyprland, niri and MangoWM are not installed; see V1. |

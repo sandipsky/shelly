@@ -10,6 +10,7 @@
 #include "services/clipboard_service.hpp"
 #include "services/launcher_service.hpp"
 #include "services/network_service.hpp"
+#include "services/notification_service.hpp"
 #include "services/power_profiles_service.hpp"
 #include "services/session_service.hpp"
 #include "services/system_monitor.hpp"
@@ -53,6 +54,7 @@ namespace shelly::ui::bar {
     services::LauncherService& launcher;
     services::CalculatorService& calculator;
     services::ClipboardService& clipboard;
+    services::NotificationService& notifications;
   };
 
   // What a bar widget is given when it is built. A bar is rebuilt when its position

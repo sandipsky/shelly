@@ -130,6 +130,16 @@ Added in M4 (styled in `panels.css` and `settings.css`, tokens only):
 | **Calendar day** | Control height, radius 8, tabular figures; weekday names caption | Today `primary` text, selected `primary` fill, neighbouring days `on_surface_variant` at 75 %, week numbers at 70 % (tokens) |
 | **Icon choice** (Settings) | 40 × 40, radius 8, border | Chosen: `primary` border on a `primary` tint |
 
+Added in M5 (D169, D172 to D174):
+
+| Part | Anatomy and size | States and behaviour |
+|---|---|---|
+| **Toast** (extended) | A 40 px slot (picture, theme icon or glyph), title of two lines, body of three, actions three to a row, an inline-reply field, the application's name in caption size at the end, a 4 px time strip at the top inset 12; every size × `--shelly-toast-scale` | Strip `primary`, low `on_surface` at 90 %, critical `error`; critical border `error`, at least 3 px; flashes from 70 % when it changes |
+| **Thumbnail** | A picture at an exact square, cropped to cover; corners from its container | Never grows with the picture |
+| **History entry** | Card: 32 px icon, "App • 5 min ago" (caption), expand and dismiss icon buttons; title semibold, body `on_surface_variant`; an opened group's header in `surface_container_high`, its entries indented 16 | The chevron appears only when the text was cut |
+| **Unread dot** | 6 px `primary` circle at the bell's top right (`--shelly-notification-dot`) | Hidden with Do Not Disturb |
+| **OSD** | Panel-like card, radius 16, padding 12: glyph 24, 4 px bar on `surface_container_high`, value semibold in tabular figures; 256 × 48, vertical 64 × 256; × `--shelly-osd-scale` | Glyph and bar `primary`; muted or off `on_surface_variant`; above 100 % `error`; text OSDs centre glyph and text |
+
 Also from M2: a Text field has an error state (border in `error`, the reason as tooltip); the Scroll area scrolls while a drag nears its top or bottom edge (D108); a Row can be disabled with a note that shows over its whole width (D94). What M0 left unfinished here (auto-scroll, type-to-search, the colour button) is done.
 
 ## 4. Surfaces
@@ -242,7 +252,7 @@ Width 720. In this order: the thumbnail grid (the current wallpaper carries a `p
 
 ### Toasts and OSD
 
-Toasts: the Toast component, stacked with 8 px between them, at the position the reference's settings give (`NOT-02`). OSD: a pill-shaped Panel, radius 16, holding a 24 px glyph, a 4 px progress bar and the value in tabular figures.
+Toasts: the Toast component, stacked with 8 px between them, at the position the reference's settings give (`NOT-02`). OSD: a pill-shaped Panel, radius 16, holding a 24 px glyph, a 4 px progress bar and the value in tabular figures. Both fade in and slide 8 px from the side they sit at (D169, D174).
 
 ```
 ┌──────────────────────────────┐        ┌───────────────────────────┐

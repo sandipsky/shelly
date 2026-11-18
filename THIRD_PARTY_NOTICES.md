@@ -133,6 +133,9 @@ What Shelly takes from it. Every ported file carries a notice in its header poin
 | `src/core/clipboard.cpp`, `src/services/clipboard_service.cpp`, `src/services/data_control.cpp`, `src/services/virtual_keyboard.cpp`, `src/ui/panels/clipboard_panel.cpp` | `src/shell/wayland/clipboard_service.cpp`, `clipboard_globals.cpp`, `virtual_keyboard_service.cpp`, `src/shell/clipboard/clipboard_panel.cpp`, `clipboard_paste.cpp` | Ported: MIME choice, history rules, manifest, re-offering, auto-paste, the panel (M4) |
 | `src/core/calendar.cpp`, `src/core/time_format.cpp` (`locale_first_weekday`), `src/ui/widgets/clock/calendar_popup.cpp` | `src/shell/calendar/calendar_view.cpp`, `src/shell/control_center/tabs/calendar_tab.cpp`, `src/time/time_format.cpp` | Ported: the month grid, week numbers, the first weekday (M4) |
 | `protocols/wlr-data-control-unstable-v1.xml`, `protocols/virtual-keyboard-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M4) |
+| `src/core/notifications.cpp`, `src/services/notification_service.cpp` | `src/notification/notification_manager.cpp`, `notification_filter.cpp`, `notification_display_name.cpp`, `notification_history_store.cpp`, `src/dbus/notification/notification_service.cpp`, `lib/util/string_utils.h` (`sanitizeMarkup`) | Ported: ingest rules, markup removal, filters, the manager, the history layout, display names (M5) |
+| `src/core/toast_stack.cpp`, `src/ui/notifications/toast_manager.cpp` | `src/shell/notification/notification_toast.cpp` | Ported: placement, queue, `max_visible`, collapse; surfaces and their offsets (M5) |
+| `src/core/osd.cpp`, `src/services/lock_keys_service.cpp`, `src/ui/osd/osd_manager.cpp` | `src/shell/osd/osd_overlay.cpp`, `audio_osd.cpp`, `brightness_osd.cpp`, `lock_keys_osd.cpp`, `src/system/lock_keys_service.cpp`, `src/app/application_internal.h` | Ported: OSD content, trigger rules, lock-key LEDs, anchors (M5) |
 
 ## Wayland protocol XML
 

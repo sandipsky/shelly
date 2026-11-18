@@ -8,6 +8,7 @@
 #include "ui/widgets/clock/clock_widget.hpp"
 #include "ui/widgets/launcher/launcher_widget.hpp"
 #include "ui/widgets/network/network_widget.hpp"
+#include "ui/widgets/notifications/notifications_widget.hpp"
 #include "ui/widgets/session/session_widget.hpp"
 #include "ui/widgets/sysmon/sysmon_widget.hpp"
 #include "ui/widgets/weather/weather_widget.hpp"
@@ -17,7 +18,7 @@ namespace shelly::ui::bar {
 
   std::unique_ptr<BarWidget> create_widget(std::string_view id, const Context& context) {
     // M1: Workspaces, Active window and Clock. M3: the status widgets. M4: Launcher,
-    // Clipboard and Session. Notifications and Wallpaper arrive with M5 and M6.
+    // Clipboard and Session. M5: Notifications. Wallpaper arrives with M6.
     if (id == "workspaces") {
       return std::make_unique<WorkspacesWidget>(context);
     }
@@ -47,6 +48,9 @@ namespace shelly::ui::bar {
     }
     if (id == "clipboard") {
       return std::make_unique<ClipboardWidget>(context);
+    }
+    if (id == "notifications") {
+      return std::make_unique<NotificationsWidget>(context);
     }
     if (id == "session") {
       return std::make_unique<SessionWidget>(context);

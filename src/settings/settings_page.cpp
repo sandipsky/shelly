@@ -2,9 +2,11 @@
 
 #include "core/glyphs.hpp"
 #include "core/tokens.hpp"
+#include "settings/filters_editor.hpp"
 #include "settings/launcher_icon_picker.hpp"
 #include "settings/layout.hpp"
 #include "settings/location_picker.hpp"
+#include "settings/monitors_editor.hpp"
 #include "settings/pages.hpp"
 #include "settings/session_actions_editor.hpp"
 #include "settings/setting_row.hpp"
@@ -28,6 +30,7 @@ namespace shelly::settings {
     constexpr int kRevealAttempts = 30;
 
     constexpr std::string_view kWidgetsGroup = "Widgets";
+    constexpr std::string_view kFilterOrderKey = "notification.filter_order";
 
     // A setting edited by a bespoke editor inside its group, or nothing (Control::Custom
     // settings without one are edited elsewhere: the lanes, the eyes, the place search).
@@ -37,6 +40,12 @@ namespace shelly::settings {
       }
       if (setting.key == "widget.session.actions") {
         return Gtk::make_managed<SessionActionsEditor>(context); // SES-01, with hidden_actions
+      }
+      if (setting.key == "notification.monitors" || setting.key == "osd.monitors") {
+        return Gtk::make_managed<MonitorsEditor>(context, setting.key); // NOT-02, OSD-01
+      }
+      if (setting.key == kFilterOrderKey) {
+        return Gtk::make_managed<FiltersEditor>(context); // NOT-07, with every notification.filter.<name>
       }
       return nullptr;
     }
@@ -209,8 +218,14 @@ namespace shelly::settings {
     if (location_picker_ != nullptr && key.starts_with("location.")) {
       return location_picker_;
     }
-    // The hidden actions are the eyes of the session action list.
-    const std::string_view custom_key = key == "widget.session.hidden_actions" ? "widget.session.actions" : key;
+    // The hidden actions are the eyes of the session action list; every field of every
+    // notification filter is in the filter editor, which edits the order.
+    std::string_view custom_key = key;
+    if (key == "widget.session.hidden_actions") {
+      custom_key = "widget.session.actions";
+    } else if (key.starts_with("notification.filter")) {
+      custom_key = kFilterOrderKey;
+    }
     if (const auto custom = custom_rows_.find(custom_key); custom != custom_rows_.end()) {
       // A picker hidden by "shown only when" points at the setting that would show it.
       if (!custom->second->get_visible()) {

@@ -10,6 +10,7 @@
 #include "services/rfkill.hpp"
 
 #include <algorithm>
+#include <format>
 #include <glibmm/main.h>
 
 namespace shelly::services {
@@ -213,6 +214,35 @@ namespace shelly::services {
     }
     was_powered_ = adapter.powered;
 
+    // Connection notices (docs/parity/bluetooth.md): a flip of Connected that the shell
+    // did not ask for. A device first seen is a baseline, never a flip.
+    if (adapter.powered) {
+      powering_off_ = false;
+    }
+    std::map<std::string, bool> connected_now;
+    for (const bluetooth::Device& device : devices) {
+      connected_now[device.path] = device.connected;
+      const auto before = last_connected_.find(device.path);
+      if (before == last_connected_.end() || before->second == device.connected) {
+        continue;
+      }
+      const auto asked = requested_.find(device.path);
+      if (asked != requested_.end() && asked->second == device.connected) {
+        requested_.erase(asked);
+        continue;
+      }
+      if (!device.connected && (!adapter.powered || powering_off_)) {
+        continue; // The adapter going off takes its devices with it.
+      }
+      signal_notice_.emit(
+          Notice{std::format("{} {}", device.name, device.connected ? "connected" : "disconnected"), {}, false}
+      );
+    }
+    last_connected_ = std::move(connected_now);
+    if (!adapter.powered) {
+      requested_.clear();
+    }
+
     if (adapter == adapter_ && devices == devices_) {
       return;
     }
@@ -227,6 +257,7 @@ namespace shelly::services {
     if (!adapter_.present) {
       return;
     }
+    powering_off_ = !powered;
     const std::string path = adapter_path_;
     const auto write = [this, path, powered] {
       dbus::set_property(
@@ -314,12 +345,20 @@ namespace shelly::services {
       schedule_recompute();
     }
     const std::string name = method;
+    // What this asks for is no surprise when it happens.
+    requested_[path] = name != "Disconnect";
     dbus::call(
         objects_.connection(), kName, path.c_str(), kDevice, method, nullptr, lifetime_,
         [this, path, name, mark_connecting](dbus::Reply reply) {
           if (!reply.ok()) {
             kLog.warning("Bluetooth {} failed: {}", name, reply.error);
             connecting_.erase(path);
+            requested_.erase(path);
+            if (name == "Connect") {
+              const auto device = std::ranges::find(devices_, path, &bluetooth::Device::path);
+              const std::string device_name = device != devices_.end() ? device->name : std::string{"the device"};
+              signal_notice_.emit(Notice{std::format("Could not connect to {}", device_name), reply.error, true});
+            }
             schedule_recompute();
             return;
           }
@@ -404,9 +443,15 @@ namespace shelly::services {
       if (device == devices_.end() || !device->paired || !device->trusted || device->connected || device->connecting) {
         continue;
       }
+      requested_[path] = true; // The pass is the shell's own doing.
       dbus::call(
           objects_.connection(), kName, path.c_str(), kDevice, "Connect", nullptr, lifetime_,
-          [this, generation](dbus::Reply) { connect_next(generation); }
+          [this, generation, path](dbus::Reply reply) {
+            if (!reply.ok()) {
+              requested_.erase(path);
+            }
+            connect_next(generation);
+          }
       );
       return;
     }

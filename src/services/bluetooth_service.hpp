@@ -89,6 +89,16 @@ namespace shelly::services {
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
     [[nodiscard]] sigc::signal<void()>& signal_pairing_requested() { return signal_pairing_requested_; }
 
+    // connection_notifications (docs/parity/bluetooth.md, "Connection notifications"): a
+    // device connected or disconnected on its own, or a connection started here failed.
+    // What the shell started itself, and disconnects while the adapter goes off, say nothing.
+    struct Notice {
+      std::string title;
+      std::string body;
+      bool error = false;
+    };
+    [[nodiscard]] sigc::signal<void(const Notice&)>& signal_notice() { return signal_notice_; }
+
   private:
     void on_changed();
     void schedule_recompute();
@@ -133,9 +143,15 @@ namespace shelly::services {
     GDBusConnection* agent_connection_ = nullptr;
     guint agent_registration_ = 0;
 
+    // Connection notices: the last Connected seen per device, and what the shell asked for.
+    std::map<std::string, bool> last_connected_;
+    std::map<std::string, bool> requested_;
+    bool powering_off_ = false;
+
     sigc::connection recompute_idle_;
     sigc::signal<void()> signal_changed_;
     sigc::signal<void()> signal_pairing_requested_;
+    sigc::signal<void(const Notice&)> signal_notice_;
     GMainContext* context_;
     std::shared_ptr<bool> alive_;
     std::unique_ptr<SerialWorker> worker_;

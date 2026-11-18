@@ -122,7 +122,7 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
     CHECK(widget.milestone <= 9);
   }
 
-  // What M1 to M4 built is editable now; the rest is not shown yet.
+  // What M1 to M5 built is editable now; the rest is not shown yet.
   CHECK(setting("appearance.font_family").is_built());
   CHECK(setting("bar.thickness").is_built());
   CHECK(setting("widget.clock.format").is_built());
@@ -132,9 +132,9 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK_FALSE(setting("bar.autohide").is_built());        // On and Smart are M9.
   CHECK(setting("widget.network.show_label").is_built()); // M3
   CHECK(setting("widget.bluetooth.connect_when_enabled").is_built());
-  CHECK(setting("location.latitude").is_built());                               // The Weather widget's place (WX-04).
-  CHECK_FALSE(setting("widget.bluetooth.connection_notifications").is_built()); // Needs toasts (M5).
-  CHECK_FALSE(setting("location.custom_schedule").is_built());                  // Night light (M8).
+  CHECK(setting("location.latitude").is_built());                         // The Weather widget's place (WX-04).
+  CHECK(setting("widget.bluetooth.connection_notifications").is_built()); // Toasts exist since M5.
+  CHECK_FALSE(setting("location.custom_schedule").is_built());            // Night light (M8).
   CHECK_FALSE(setting("power.battery.suspend_after").is_built());
   CHECK(find_widget("clock")->is_built());
   CHECK(find_widget("battery")->is_built());
@@ -145,8 +145,13 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(setting("launcher.display").is_built());
   CHECK(setting("widget.clipboard.history_max_entries").is_built());
   CHECK(setting("widget.clock.date_format").is_built());
-  CHECK_FALSE(find_widget("notifications")->is_built()); // M5
-  CHECK_FALSE(find_widget("wallpaper")->is_built());     // M6
+  // M5: notifications, the OSD and their pages; night light's kind waits for M8.
+  CHECK(find_widget("notifications")->is_built());
+  CHECK(setting("notification.position").is_built());
+  CHECK(setting("notification.filter.<name>.match").is_built());
+  CHECK(setting("osd.kinds.lock_keys").is_built());
+  CHECK_FALSE(setting("osd.kinds.nightlight").is_built());
+  CHECK_FALSE(find_widget("wallpaper")->is_built()); // M6
 }
 
 TEST_CASE("choices are distinct and labelled", "[schema]") {

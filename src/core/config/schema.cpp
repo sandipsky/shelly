@@ -86,6 +86,47 @@ namespace shelly::config {
       return setting;
     }
 
+    // NOT-02, OSD-01: the reference's colour specs, "a palette role or a hex colour".
+    std::vector<Choice> palette_role_choices() {
+      constexpr const char* kPalette = "Palette";
+      return {
+          {"outline_variant", "Outline variant", kPalette},
+          {"surface", "Surface", kPalette},
+          {"surface_container_low", "Surface container low", kPalette},
+          {"surface_container", "Surface container", kPalette},
+          {"surface_container_high", "Surface container high", kPalette},
+          {"on_surface", "On surface", kPalette},
+          {"on_surface_variant", "On surface variant", kPalette},
+          {"primary", "Primary", kPalette},
+          {"on_primary", "On primary", kPalette},
+          {"secondary", "Secondary", kPalette},
+          {"on_secondary", "On secondary", kPalette},
+          {"tertiary", "Tertiary", kPalette},
+          {"on_tertiary", "On tertiary", kPalette},
+          {"error", "Error", kPalette},
+          {"on_error", "On error", kPalette},
+          {"hover", "Hover", kPalette},
+          {"on_hover", "On hover", kPalette},
+      };
+    }
+
+    Setting color_spec(std::string key, std::string fallback, std::string requirement) {
+      Setting setting = base(std::move(key), Type::ColorSpec, std::move(fallback), std::move(requirement));
+      setting.choices = palette_role_choices();
+      setting.control = Control::ColorButton;
+      return setting;
+    }
+
+    // An integer that may be absent from the file.
+    Setting optional_integer(std::string key, std::int64_t minimum, std::int64_t maximum, std::string requirement) {
+      Setting setting = base(std::move(key), Type::Int, std::monostate{}, std::move(requirement));
+      setting.optional = true;
+      setting.minimum = static_cast<double>(minimum);
+      setting.maximum = static_cast<double>(maximum);
+      setting.control = Control::Custom;
+      return setting;
+    }
+
     Setting time_of_day(std::string key, std::string fallback, std::string requirement) {
       Setting setting = base(std::move(key), Type::Time, std::move(fallback), std::move(requirement));
       setting.control = Control::TimeField;
@@ -607,6 +648,358 @@ namespace shelly::config {
       ));
     }
 
+    // The screen positions of the reference's toasts (docs/parity/notifications.md).
+    std::vector<Choice> toast_position_choices() {
+      return {
+          {"top_right", "Top right", ""},     {"top_left", "Top left", ""},
+          {"top_center", "Top centre", ""},   {"bottom_right", "Bottom right", ""},
+          {"bottom_left", "Bottom left", ""}, {"bottom_center", "Bottom centre", ""},
+      };
+    }
+
+    // The OSD adds the middle row (docs/parity/osd.md).
+    std::vector<Choice> osd_position_choices() {
+      std::vector<Choice> choices = toast_position_choices();
+      choices.push_back({"center_right", "Centre right", ""});
+      choices.push_back({"center_left", "Centre left", ""});
+      choices.push_back({"center", "Centre", ""});
+      return choices;
+    }
+
+    // NOT-01, NOT-02: the reference's [notification] keys (docs/parity/notifications.md),
+    // grouped as its own Settings groups them (REF-12).
+    void add_notifications(std::vector<Setting>& out) {
+      const Page page = Page::Notifications;
+
+      out.push_back(describe(
+          boolean("notification.enable_daemon", true, "NOT-01"), page, "", "General", "Notification daemon",
+          "Receive notifications from applications. Off leaves them to another notification daemon.",
+          {"dbus", "server", "freedesktop"}
+      ));
+      out.push_back(describe(
+          boolean("notification.show_app_name", true, "NOT-02"), page, "", "General", "Show app name",
+          "Show the name of the sending application on toasts.", {"application", "sender"}
+      ));
+      out.push_back(describe(
+          boolean("notification.show_actions", true, "NOT-02"), page, "", "General", "Show actions",
+          "Show a notification's action buttons on its toast. Clicking a toast still runs its default action.",
+          {"buttons", "reply"}
+      ));
+      out.push_back(describe(
+          boolean("notification.show_progress_bar", true, "NOT-02"), page, "", "General", "Show progress bar",
+          "Show the time a toast has left, and a still bar on critical ones.", {"countdown", "timeout", "timer"}
+      ));
+      out.push_back(describe(
+          boolean("notification.collapse_on_dismiss", true, "NOT-02"), page, "", "General", "Collapse on dismiss",
+          "Slide the remaining toasts together when one leaves. Off keeps each toast where it appeared.",
+          {"stack", "gap", "slide"}
+      ));
+
+      out.push_back(describe(
+          choice("notification.layer", "top", {{"top", "Top", ""}, {"overlay", "Overlay", ""}}, "NOT-02"), page, "",
+          "Toasts", "Layer", "Overlay shows toasts above fullscreen applications.", {"fullscreen", "above", "z-order"}
+      ));
+      out.push_back(describe(
+          choice("notification.position", "top_right", toast_position_choices(), "NOT-02"), page, "", "Toasts",
+          "Screen position", "Where toasts appear.", {"corner", "placement", "anchor"}
+      ));
+      out.push_back(describe(
+          boolean("notification.newest_on_edge", false, "NOT-02"), page, "", "Toasts", "Newest toast on edge",
+          "Put each new toast against the screen edge and push older ones away, instead of adding it at the far "
+          "end of the stack.",
+          {"order", "stack", "newest", "oldest"}
+      ));
+      Setting scale = number("notification.scale", 1.0, 0.5, 2.5, "NOT-02");
+      scale.unit = "%";
+      scale.display_scale = 100.0;
+      scale.slider_step = 0.05;
+      out.push_back(
+          describe(std::move(scale), page, "", "Toasts", "Size", "Scale of toasts.", {"scale", "bigger", "smaller"})
+      );
+      Setting width = integer("notification.width", 360, 240, 500, "NOT-02");
+      width.unit = "px";
+      width.step = 10;
+      out.push_back(describe(
+          std::move(width), page, "", "Toasts", "Width", "Width of a toast before its size is applied.",
+          {"wide", "narrow"}
+      ));
+      Setting toast_x = integer("notification.offset_x", 20, 0, 200, "NOT-02");
+      toast_x.unit = "px";
+      out.push_back(describe(
+          std::move(toast_x), page, "", "Toasts", "Horizontal margin",
+          "Distance of toasts from the left or right screen edge.", {"offset", "margin", "gap"}
+      ));
+      Setting toast_y = integer("notification.offset_y", 8, 0, 200, "NOT-02");
+      toast_y.unit = "px";
+      out.push_back(describe(
+          std::move(toast_y), page, "", "Toasts", "Vertical margin",
+          "Distance of toasts from the top or bottom screen edge, or from the bar there.", {"offset", "margin", "gap"}
+      ));
+      out.push_back(describe(
+          integer("notification.max_visible", 0, 0, 20, "NOT-02"), page, "", "Toasts", "Most toasts shown",
+          "How many toasts are on screen at once; 0 fills the space there is. The others wait their turn.",
+          {"maximum", "limit", "count", "max visible"}
+      ));
+      Setting toast_opacity = number("notification.background_opacity", 0.97, 0.0, 1.0, "NOT-02");
+      toast_opacity.unit = "%";
+      toast_opacity.display_scale = 100.0;
+      out.push_back(describe(
+          std::move(toast_opacity), page, "", "Toasts", "Background opacity",
+          "Opacity of the toast background. Text and images stay opaque.", {"transparency", "alpha", "translucent"}
+      ));
+      out.push_back(describe(
+          boolean("notification.border", true, "NOT-02"), page, "", "Toasts", "Border",
+          "Draw an outline around toasts.", {"outline"}
+      ));
+      Setting toast_border_color = color_spec("notification.border_color", "outline_variant", "NOT-02");
+      toast_border_color.enabled_when = when("notification.border", {"true"}, "The border is off.");
+      out.push_back(describe(
+          std::move(toast_border_color), page, "", "Toasts", "Border colour",
+          "Outline colour: a palette role or a hex colour. Critical toasts always use the error colour.",
+          {"outline", "color", "accent"}
+      ));
+      Setting toast_border_width = number("notification.border_width", 1.0, 0.0, 6.0, "NOT-02");
+      toast_border_width.unit = "px";
+      toast_border_width.slider_step = 0.5;
+      toast_border_width.enabled_when = when("notification.border", {"true"}, "The border is off.");
+      out.push_back(describe(
+          std::move(toast_border_width), page, "", "Toasts", "Border width",
+          "Outline width; 0 hides it. Critical toasts use at least 3 px.", {"outline", "thickness"}
+      ));
+      out.push_back(describe(
+          boolean("notification.follow_focused_output", false, "NOT-02"), page, "", "Toasts", "Follow focused output",
+          "Show each new toast on the monitor with keyboard focus. Toasts already shown stay where they are.",
+          {"monitor", "display", "screen", "focus"}
+      ));
+      Setting toast_monitors = list("notification.monitors", {}, {}, "NOT-02");
+      toast_monitors.visible_when = when("notification.follow_focused_output", {"false"});
+      out.push_back(describe(
+          std::move(toast_monitors), page, "", "Toasts", "Monitors",
+          "Monitors that show toasts. With none chosen, every monitor shows them.", {"display", "screen", "output"}
+      ));
+
+      out.push_back(describe(
+          boolean("notification.group_by_app", true, "NOT-02"), page, "", "History", "Group by application",
+          "Group the notification history by the application that sent each notification.", {"bundle", "app"}
+      ));
+      out.push_back(describe(
+          boolean("notification.keep_dismissed_in_history", true, "NOT-02"), page, "", "History",
+          "Keep dismissed notifications", "Keep a notification in the history after its toast is dismissed.",
+          {"dismiss", "remove"}
+      ));
+      Setting retention = integer("notification.history_retention_hours", 0, 0, 8760, "NOT-02");
+      retention.unit = "h";
+      out.push_back(describe(
+          std::move(retention), page, "", "History", "Retention period",
+          "Remove history entries older than this many hours; 0 keeps them.", {"age", "expire", "clean", "hours"}
+      ));
+
+      // Filtering (NOT-07): the order, then the fields of each [notification.filter.<name>].
+      out.push_back(describe(
+          list("notification.filter_order", {}, {}, "NOT-07"), page, "", "Filtering", "Filters",
+          "Per-sender rules for toasts and history. The first enabled filter that matches a notification decides.",
+          {"filter", "block", "mute", "rule", "sender", "blacklist"}
+      ));
+      const auto field = [&](Setting setting, std::string label, std::string description,
+                             std::vector<std::string> keywords) {
+        Setting described = describe(
+            std::move(setting), page, "", "Filtering", std::move(label), std::move(description), std::move(keywords)
+        );
+        described.control = Control::Custom; // Edited in the filter editor.
+        out.push_back(std::move(described));
+      };
+      field(
+          boolean("notification.filter.<name>.enabled", true, "NOT-07"), "Filter enabled",
+          "Whether this filter is used.", {"filter"}
+      );
+      field(
+          text("notification.filter.<name>.match", "", "NOT-07"), "App",
+          "The application name, desktop entry or category this filter matches, ignoring case. Part of an "
+          "application name matches too.",
+          {"filter", "application", "sender", "category"}
+      );
+      field(
+          text("notification.filter.<name>.match_content", "", "NOT-07"), "Content pattern",
+          "A regular expression searched for in the title or body, ignoring case.", {"filter", "regex", "text"}
+      );
+      field(
+          boolean("notification.filter.<name>.show_toast", true, "NOT-07"), "Show toast",
+          "Show a toast for matching notifications.", {"filter", "popup"}
+      );
+      field(
+          boolean("notification.filter.<name>.save_history", true, "NOT-07"), "Save to history",
+          "Keep matching notifications in the history.", {"filter"}
+      );
+      field(
+          boolean("notification.filter.<name>.bypass_dnd", false, "NOT-07"), "Bypass Do Not Disturb",
+          "Show toasts of matching notifications while Do Not Disturb is on.", {"filter", "dnd"}
+      );
+      field(
+          boolean("notification.filter.<name>.allow_permanent", true, "NOT-07"), "Allow permanent",
+          "Let matching notifications stay until dismissed when they ask to. Off closes them after 6 seconds.",
+          {"filter", "persistent", "timeout"}
+      );
+      Setting duration = optional_integer("notification.filter.<name>.override_duration", 0, 3600000, "NOT-07");
+      duration.unit = "ms";
+      field(
+          std::move(duration), "Override duration",
+          "How long toasts of matching notifications stay, whatever they ask for. 0 keeps them until dismissed.",
+          {"filter", "timeout", "duration"}
+      );
+      field(
+          list(
+              "notification.filter.<name>.allowed_urgencies", {},
+              {{"low", "Low", ""}, {"normal", "Normal", ""}, {"critical", "Critical", ""}}, "NOT-07"
+          ),
+          "Allowed urgencies",
+          "Urgencies this filter lets through; the others are dropped entirely. None chosen allows all.",
+          {"filter", "urgency", "critical", "low"}
+      );
+
+      // NTW-01: the widget's own key (docs/parity/notifications.md, Settings).
+      out.push_back(describe(
+          boolean("widget.notifications.hide_when_no_unread", false, "NTW-01"), Page::Bar, "Notifications", "Display",
+          "Hide when nothing is new", "Hide the widget while there are no unread notifications.",
+          {"unread", "hide", "empty"}
+      ));
+    }
+
+    // OSD-01, OSD-02: the reference's [osd] and [osd.kinds] keys (docs/parity/osd.md).
+    void add_osd(std::vector<Setting>& out) {
+      const Page page = Page::Osd;
+      const Condition osd_on = when("osd.enabled", {"true"}, "The OSD is off.");
+      const auto general = [&](Setting setting, std::string label, std::string description,
+                               std::vector<std::string> keywords) {
+        if (!setting.enabled_when) {
+          setting.enabled_when = osd_on;
+        }
+        out.push_back(describe(
+            std::move(setting), page, "", "General", std::move(label), std::move(description), std::move(keywords)
+        ));
+      };
+
+      out.push_back(describe(
+          boolean("osd.enabled", true, "OSD-01"), page, "", "General", "Enable OSD",
+          "Show a small display when volume, brightness and the other kinds below change. Off shows none.",
+          {"on-screen display", "hud", "overlay", "popup"}
+      ));
+      general(
+          choice(
+              "osd.orientation", "horizontal", {{"horizontal", "Horizontal", ""}, {"vertical", "Vertical", ""}},
+              "OSD-01"
+          ),
+          "Orientation", "Layout of an OSD with a level bar. Text OSDs stay horizontal.", {"vertical", "slider"}
+      );
+      general(
+          choice("osd.position", "top_center", osd_position_choices(), "OSD-01"), "Screen position",
+          "Where a horizontal OSD appears.", {"corner", "placement", "anchor"}
+      );
+      general(
+          choice("osd.position_vertical", "top_center", osd_position_choices(), "OSD-01"), "Vertical position",
+          "Where an OSD appears when the orientation is vertical.", {"corner", "placement", "anchor"}
+      );
+      Setting delay = integer("osd.hide_delay_ms", 1400, 250, 10000, "OSD-01");
+      delay.unit = "ms";
+      delay.step = 50;
+      general(std::move(delay), "Hide delay", "How long an OSD stays after the last change.", {"timeout", "duration"});
+      Setting osd_scale = number("osd.scale", 1.0, 0.5, 2.5, "OSD-01");
+      osd_scale.unit = "%";
+      osd_scale.display_scale = 100.0;
+      osd_scale.slider_step = 0.05;
+      general(std::move(osd_scale), "Scale", "Size of the OSD.", {"size", "bigger", "smaller"});
+      Setting osd_x = integer("osd.offset_x", 20, 0, 200, "OSD-01");
+      osd_x.unit = "px";
+      general(
+          std::move(osd_x), "Horizontal margin", "Distance from the left or right screen edge.", {"offset", "margin"}
+      );
+      Setting osd_y = integer("osd.offset_y", 8, 0, 200, "OSD-01");
+      osd_y.unit = "px";
+      general(
+          std::move(osd_y), "Vertical margin", "Distance from the top or bottom screen edge.", {"offset", "margin"}
+      );
+      Setting osd_opacity = number("osd.background_opacity", 0.97, 0.0, 1.0, "OSD-01");
+      osd_opacity.unit = "%";
+      osd_opacity.display_scale = 100.0;
+      general(
+          std::move(osd_opacity), "Background opacity", "Opacity of the OSD background.",
+          {"transparency", "alpha", "translucent"}
+      );
+      general(boolean("osd.border", true, "OSD-01"), "Border", "Draw an outline around the OSD.", {"outline"});
+      Setting osd_border_color = color_spec("osd.border_color", "outline_variant", "OSD-01");
+      osd_border_color.enabled_when = when("osd.border", {"true"}, "The border is off.");
+      general(
+          std::move(osd_border_color), "Border colour", "Outline colour: a palette role or a hex colour.",
+          {"outline", "color", "accent"}
+      );
+      Setting osd_border_width = number("osd.border_width", 1.0, 0.0, 6.0, "OSD-01");
+      osd_border_width.unit = "px";
+      osd_border_width.slider_step = 0.5;
+      osd_border_width.enabled_when = when("osd.border", {"true"}, "The border is off.");
+      general(std::move(osd_border_width), "Border width", "Outline width; 0 hides it.", {"outline", "thickness"});
+      general(
+          boolean("osd.follow_focused_output", false, "OSD-01"), "Follow focused output",
+          "Show the OSD on the monitor with keyboard focus. One already shown stays where it is.",
+          {"monitor", "display", "screen", "focus"}
+      );
+      Setting osd_monitors = list("osd.monitors", {}, {}, "OSD-01");
+      osd_monitors.visible_when = when("osd.follow_focused_output", {"false"});
+      general(
+          std::move(osd_monitors), "Monitors", "Monitors that show the OSD. With none chosen, every monitor shows it.",
+          {"display", "screen", "output"}
+      );
+
+      struct Kind {
+        const char* key;
+        const char* label;
+        const char* description;
+        std::vector<std::string> keywords;
+      };
+      const Kind kinds[] = {
+          {"osd.kinds.volume",
+           "Volume",
+           "Show the OSD when the output or input volume changes.",
+           {"audio", "sound", "speaker", "microphone"}},
+          {"osd.kinds.volume_output",
+           "Output volume",
+           "Show the OSD when the speaker volume or device changes.",
+           {"audio", "speaker", "sink"}},
+          {"osd.kinds.volume_input",
+           "Input volume",
+           "Show the OSD when the microphone volume or device changes.",
+           {"audio", "microphone", "mic", "source"}},
+          {"osd.kinds.brightness",
+           "Brightness",
+           "Show the OSD when the screen brightness changes.",
+           {"backlight", "display"}},
+          {"osd.kinds.bluetooth", "Bluetooth", "Show the OSD when Bluetooth turns on or off.", {"bt", "adapter"}},
+          {"osd.kinds.power_profile",
+           "Power profile",
+           "Show the OSD when the power profile changes.",
+           {"performance", "balanced", "power saver"}},
+          {"osd.kinds.nightlight",
+           "Night light",
+           "Show the OSD when night light turns on or off.",
+           {"night light", "gamma", "warm"}},
+          {"osd.kinds.dnd",
+           "Do Not Disturb",
+           "Show the OSD when Do Not Disturb turns on or off.",
+           {"dnd", "notifications", "silence"}},
+          {"osd.kinds.lock_keys",
+           "Lock keys",
+           "Show the OSD when Caps Lock, Num Lock or Scroll Lock changes.",
+           {"caps lock", "num lock", "scroll lock", "keyboard"}},
+      };
+      for (const Kind& kind : kinds) {
+        Setting setting = boolean(kind.key, true, "OSD-02");
+        const std::string_view key = kind.key;
+        if (key == "osd.kinds.volume_output" || key == "osd.kinds.volume_input") {
+          setting.visible_when = when("osd.kinds.volume", {"true"});
+        }
+        setting.enabled_when = osd_on;
+        out.push_back(describe(std::move(setting), page, "", "Kinds", kind.label, kind.description, kind.keywords));
+      }
+    }
+
     void add_launcher(std::vector<Setting>& out) {
       out.push_back(describe(
           choice("launcher.display", "list", {{"list", "List", ""}, {"grid", "Grid", ""}}, "LCH-01"), Page::Launcher,
@@ -720,6 +1113,10 @@ namespace shelly::config {
           {"widget.launcher.", 4},
           {"widget.session.", 4},
           {"widget.clipboard.", 4},
+          {"widget.notifications.", 5},
+          {"notification.", 5},
+          {"osd.kinds.nightlight", 8}, // Night light arrives with M8.
+          {"osd.", 5},
           {"widget.wallpaper.", 6},
           {"launcher.", 4},
           {"location.name", 3},
@@ -764,6 +1161,8 @@ namespace shelly::config {
         return "a string";
       case Type::Color:
         return "a colour such as \"#0B0B0E\"";
+      case Type::ColorSpec:
+        return "a palette role such as \"primary\" or a colour such as \"#0B0B0E\"";
       case Type::Time:
         return "a time such as \"07:30\"";
       case Type::TimeZone:
@@ -974,6 +1373,8 @@ namespace shelly::config {
       return "choice";
     case Type::Color:
       return "colour";
+    case Type::ColorSpec:
+      return "colour or role";
     case Type::Time:
       return "time";
     case Type::TimeZone:
@@ -1110,6 +1511,21 @@ namespace shelly::config {
       return accepted(std::move(candidate));
     }
 
+    case Type::ColorSpec: {
+      if (!std::holds_alternative<std::string>(candidate)) {
+        return mismatch();
+      }
+      const std::string& text = std::get<std::string>(candidate);
+      const bool role =
+          std::ranges::any_of(setting.choices, [&text](const Choice& entry) { return entry.value == text; });
+      if (!role && !parse_hex_color(text)) {
+        return rejected(
+            setting, std::format("\"{}\" is neither a palette role nor a colour such as \"#0B0B0E\"", text)
+        );
+      }
+      return accepted(std::move(candidate));
+    }
+
     case Type::Time: {
       if (!std::holds_alternative<std::string>(candidate)) {
         return mismatch();
@@ -1168,6 +1584,7 @@ namespace shelly::config {
     case Type::String:
     case Type::Enum:
     case Type::Color:
+    case Type::ColorSpec:
     case Type::Time:
     case Type::TimeZone:
       return Value{std::string{text}};
@@ -1215,11 +1632,26 @@ namespace shelly::config {
     add_bar(settings_);
     add_widget_visibility(settings_);
     add_widgets(settings_);
+    add_notifications(settings_);
+    add_osd(settings_);
     add_launcher(settings_);
     add_location(settings_);
     add_power(settings_);
-    for (Setting& setting : settings_) {
+    for (std::size_t i = 0; i < settings_.size(); ++i) {
+      Setting& setting = settings_[i];
       setting.milestone = milestone_of(setting);
+      if (!setting.is_field()) {
+        continue;
+      }
+      // "notification.filter.<name>.match" belongs to the family "notification.filter".
+      const std::size_t at = setting.key.find(kMemberPlaceholder);
+      const std::string family = setting.key.substr(0, at - 1);
+      auto found = std::ranges::find(families_, family, &Family::key);
+      if (found == families_.end()) {
+        families_.push_back(Family{family, {}});
+        found = families_.end() - 1;
+      }
+      found->fields.push_back(i);
     }
   }
 
@@ -1240,6 +1672,56 @@ namespace shelly::config {
   const Setting* Schema::find(std::string_view key) const {
     const std::optional<std::size_t> index = index_of(key);
     return index ? &settings_[*index] : nullptr;
+  }
+
+  bool Setting::is_field() const { return key.find(kMemberPlaceholder) != std::string::npos; }
+
+  std::string_view MemberKey::field() const {
+    if (setting == nullptr) {
+      return {};
+    }
+    const std::string_view key = setting->key;
+    return key.substr(key.rfind('.') + 1);
+  }
+
+  bool is_member_name(std::string_view name) {
+    if (name.empty()) {
+      return false;
+    }
+    return std::ranges::all_of(name, [](char c) {
+      return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+    });
+  }
+
+  const Family* Schema::find_family(std::string_view key) const {
+    const auto found = std::ranges::find(families_, key, &Family::key);
+    return found == families_.end() ? nullptr : &*found;
+  }
+
+  std::optional<MemberKey> Schema::find_member(std::string_view key) const {
+    for (const Family& family : families_) {
+      if (key.size() <= family.key.size() + 1 || !key.starts_with(family.key) || key[family.key.size()] != '.') {
+        continue;
+      }
+      const std::string_view rest = key.substr(family.key.size() + 1);
+      const std::size_t dot = rest.find('.');
+      const std::string_view name = rest.substr(0, dot);
+      if (!is_member_name(name)) {
+        return std::nullopt;
+      }
+      if (dot == std::string_view::npos) {
+        return MemberKey{&family, std::string{name}, nullptr};
+      }
+      const std::string_view field = rest.substr(dot + 1);
+      for (const std::size_t index : family.fields) {
+        const Setting& setting = settings_[index];
+        if (std::string_view{setting.key}.substr(setting.key.rfind('.') + 1) == field) {
+          return MemberKey{&family, std::string{name}, &setting};
+        }
+      }
+      return std::nullopt;
+    }
+    return std::nullopt;
   }
 
   bool Schema::is_table(std::string_view path) const {

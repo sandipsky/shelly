@@ -28,11 +28,12 @@ namespace shelly::config {
     Int,
     Float,
     String,
-    Enum,     // A string restricted to `choices`.
-    Color,    // "#RRGGBB" or "#RGB".
-    Time,     // "HH:MM", 24-hour.
-    TimeZone, // An IANA zone name such as "Europe/Berlin"; empty for the system's zone.
-    List,     // Strings, restricted to `choices` when that is not empty; no duplicates.
+    Enum,      // A string restricted to `choices`.
+    Color,     // "#RRGGBB" or "#RGB".
+    ColorSpec, // A palette role from `choices` ("outline_variant"), or a colour as for Color.
+    Time,      // "HH:MM", 24-hour.
+    TimeZone,  // An IANA zone name such as "Europe/Berlin"; empty for the system's zone.
+    List,      // Strings, restricted to `choices` when that is not empty; no duplicates.
   };
 
   [[nodiscard]] std::string_view type_name(Type type);
@@ -89,7 +90,7 @@ namespace shelly::config {
   // The milestone whose features are built (requirements §10). Until M9 not every
   // feature exists; Settings shows a setting only once its feature does, and the widget
   // editor marks widgets that are not there yet.
-  inline constexpr int kBuiltMilestone = 4;
+  inline constexpr int kBuiltMilestone = 5;
 
   struct Setting {
     std::string key; // Dotted path in config.toml, for example "bar.thickness".
@@ -114,6 +115,7 @@ namespace shelly::config {
     Control control = Control::Custom;
     std::string unit;                      // "px", "pt", "%".
     std::int64_t step = 1;                 // Int with a Stepper: how far one press moves.
+    double slider_step = 0.0;              // Slider: one step; 0 is one displayed unit, or 1 % of the range.
     double display_scale = 1.0;            // Stored value times this is what the row shows (0.0-1.0 shown as 0-100 %).
     std::optional<Condition> visible_when; // "Shown only when" (SET-11).
     std::optional<Condition> enabled_when; // Disabled with `reason` as a tooltip otherwise (SET-11).
@@ -125,7 +127,33 @@ namespace shelly::config {
 
     // Whether the feature exists yet, so Settings shows the setting (kBuiltMilestone).
     [[nodiscard]] bool is_built() const { return milestone <= kBuiltMilestone; }
+
+    // A field of a family of named tables (see Family): its key holds "<name>".
+    [[nodiscard]] bool is_field() const;
   };
+
+  // Tables the user names, such as [notification.filter.<name>] (NOT-02). The family's
+  // fields are ordinary settings declared once with "<name>" in their key
+  // ("notification.filter.<name>.match"); each table the file holds is a member, and a
+  // member's keys put its name in place of "<name>" ("notification.filter.mail.match").
+  // A family has no members by default.
+  inline constexpr std::string_view kMemberPlaceholder = "<name>";
+
+  struct Family {
+    std::string key;                 // "notification.filter"
+    std::vector<std::size_t> fields; // Indices into Schema::settings(), in declaration order.
+  };
+
+  // A member key resolved against its family.
+  struct MemberKey {
+    const Family* family = nullptr;
+    std::string name;                             // "mail"
+    const Setting* setting = nullptr;             // The field's declaration; null for the member itself.
+    [[nodiscard]] std::string_view field() const; // "match"; empty for the member itself.
+  };
+
+  // Member names are TOML bare keys: letters, digits, '-' and '_' (the reference's rule).
+  [[nodiscard]] bool is_member_name(std::string_view name);
 
   // The outcome of checking a candidate value against a setting.
   struct Checked {
@@ -203,10 +231,17 @@ namespace shelly::config {
     // True when `path` is a table that contains settings ("bar", "widget", "widget.clock").
     [[nodiscard]] bool is_table(std::string_view path) const;
 
+    [[nodiscard]] const std::vector<Family>& families() const { return families_; }
+    [[nodiscard]] const Family* find_family(std::string_view key) const;
+    // "notification.filter.mail.match" (a field of a member) or "notification.filter.mail"
+    // (the member itself); nothing for any other key, or a name that is not allowed.
+    [[nodiscard]] std::optional<MemberKey> find_member(std::string_view key) const;
+
   private:
     Schema();
 
     std::vector<Setting> settings_;
+    std::vector<Family> families_;
   };
 
 } // namespace shelly::config

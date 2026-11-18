@@ -97,6 +97,9 @@ namespace shelly::config {
         }
 
         const Position position = position_of_node(node);
+        if (schema.find_family(path) != nullptr) {
+          continue; // Members are read and reported by load_members().
+        }
         if (schema.is_table(path)) {
           if (const toml::table* child = node.as_table()) {
             report_unknown(*child, path, problems);
@@ -128,6 +131,79 @@ namespace shelly::config {
 
     bool contains(const StringList& list, std::string_view item) { return std::ranges::find(list, item) != list.end(); }
 
+    // The tables of each family: [notification.filter.<name>] (NOT-02).
+    void load_members(const toml::table& root, LoadResult& result) {
+      const Schema& schema = Schema::instance();
+      for (const Family& family : schema.families()) {
+        const toml::node* node = find_node(root, family.key);
+        if (node == nullptr) {
+          continue;
+        }
+        const Position at = position_of_node(*node);
+        const toml::table* table = node->as_table();
+        if (table == nullptr) {
+          result.problems.push_back(
+              {Problem::Severity::Warning, family.key, at.line, at.column,
+               std::format("expected tables such as [{}.example]; ignoring it", family.key)}
+          );
+          continue;
+        }
+        for (auto&& [name_key, child] : *table) {
+          const std::string name{name_key.str()};
+          const std::string path = std::format("{}.{}", family.key, name);
+          const Position position = position_of_node(child);
+          if (!is_member_name(name)) {
+            result.problems.push_back(
+                {Problem::Severity::Warning, path, position.line, position.column,
+                 "a name may hold only letters, digits, '-' and '_'; ignoring it"}
+            );
+            continue;
+          }
+          const toml::table* fields = child.as_table();
+          if (fields == nullptr) {
+            result.problems.push_back(
+                {Problem::Severity::Warning, path, position.line, position.column,
+                 std::format("expected a table ([{}]); ignoring it", path)}
+            );
+            continue;
+          }
+          Member member = default_member(family, name);
+          for (auto&& [field_key, value] : *fields) {
+            const std::string key = std::format("{}.{}", path, field_key.str());
+            const Position field_at = position_of_node(value);
+            const std::optional<MemberKey> resolved = schema.find_member(key);
+            if (!resolved || resolved->setting == nullptr) {
+              result.problems.push_back(
+                  {Problem::Severity::Warning, key, field_at.line, field_at.column, "unknown key; ignoring it"}
+              );
+              continue;
+            }
+            const Setting& setting = *resolved->setting;
+            std::optional<Value> candidate = to_value(value);
+            if (!candidate) {
+              const std::string fallback = to_toml_literal(setting.fallback);
+              result.problems.push_back(
+                  {Problem::Severity::Warning, key, field_at.line, field_at.column,
+                   std::format(
+                       "got {}; {}", node_kind(value),
+                       fallback.empty() ? "leaving it unset" : std::format("using the default {}", fallback)
+                   )}
+              );
+              continue;
+            }
+            Checked checked = check_value(setting, std::move(*candidate));
+            if (checked.outcome != Checked::Outcome::Ok) {
+              result.problems.push_back(
+                  {Problem::Severity::Warning, key, field_at.line, field_at.column, std::move(checked.message)}
+              );
+            }
+            member.values[std::string{resolved->field()}] = std::move(checked.value);
+          }
+          result.snapshot.put_member(family.key, std::move(member));
+        }
+      }
+    }
+
   } // namespace
 
   std::string format_problem(const Problem& problem, const std::filesystem::path& file) {
@@ -151,6 +227,72 @@ namespace shelly::config {
     for (const Setting& setting : settings) {
       values_.push_back(setting.fallback);
     }
+    for (const Family& family : Schema::instance().families()) {
+      members_.emplace(family.key, std::vector<Member>{});
+    }
+  }
+
+  // ---- Members of families ---------------------------------------------------------------------
+
+  const Value& Member::get(std::string_view field) const {
+    const auto found = values.find(field);
+    if (found == values.end()) {
+      throw std::out_of_range(std::format("'{}' is not a field of '{}'", field, name));
+    }
+    return found->second;
+  }
+
+  bool Member::is_set(std::string_view field) const { return !std::holds_alternative<std::monostate>(get(field)); }
+  bool Member::get_bool(std::string_view field) const { return std::get<bool>(get(field)); }
+  std::int64_t Member::get_int(std::string_view field) const { return std::get<std::int64_t>(get(field)); }
+  const std::string& Member::get_string(std::string_view field) const { return std::get<std::string>(get(field)); }
+  const StringList& Member::get_list(std::string_view field) const { return std::get<StringList>(get(field)); }
+
+  Member default_member(const Family& family, std::string name) {
+    Member member;
+    member.name = std::move(name);
+    const std::vector<Setting>& settings = Schema::instance().settings();
+    for (const std::size_t index : family.fields) {
+      const Setting& setting = settings[index];
+      member.values.emplace(setting.key.substr(setting.key.rfind('.') + 1), setting.fallback);
+    }
+    return member;
+  }
+
+  const std::vector<Member>& Snapshot::members(std::string_view family) const {
+    const auto found = members_.find(family);
+    if (found == members_.end()) {
+      throw std::out_of_range(std::format("'{}' is not a family of tables", family));
+    }
+    return found->second;
+  }
+
+  void Snapshot::put_member(std::string_view family, Member member) {
+    std::vector<Member>& list = members_.at(std::string{family});
+    const auto found = std::ranges::find(list, member.name, &Member::name);
+    if (found != list.end()) {
+      *found = std::move(member);
+      return;
+    }
+    const auto place = std::ranges::upper_bound(list, member.name, {}, &Member::name);
+    list.insert(place, std::move(member));
+  }
+
+  void Snapshot::set_member_field(const MemberKey& key, Value value) {
+    std::vector<Member>& list = members_.at(key.family->key);
+    auto found = std::ranges::find(list, key.name, &Member::name);
+    if (found == list.end()) {
+      put_member(key.family->key, default_member(*key.family, key.name));
+      found = std::ranges::find(list, key.name, &Member::name);
+    }
+    if (key.setting != nullptr) {
+      found->values[std::string{key.field()}] = std::move(value);
+    }
+  }
+
+  void Snapshot::remove_member(std::string_view family, std::string_view name) {
+    std::vector<Member>& list = members_.at(std::string{family});
+    std::erase_if(list, [name](const Member& member) { return member.name == name; });
   }
 
   const Value& Snapshot::get(std::string_view key) const { return values_[index_or_throw(key)]; }
@@ -191,6 +333,12 @@ namespace shelly::config {
     for (std::size_t i = 0; i < settings.size(); ++i) {
       if (values_[i] != other.values_[i]) {
         keys.push_back(settings[i].key);
+      }
+    }
+    for (const auto& [family, list] : members_) {
+      const auto theirs = other.members_.find(family);
+      if (theirs == other.members_.end() || theirs->second != list) {
+        keys.push_back(family);
       }
     }
     return keys;
@@ -272,6 +420,9 @@ namespace shelly::config {
 
     Positions positions;
     for (const Setting& setting : Schema::instance().settings()) {
+      if (setting.is_field()) {
+        continue; // Read with its family's members.
+      }
       const toml::node* node = find_node(root, setting.key);
       if (node == nullptr) {
         continue; // Absent: the default stays.
@@ -301,6 +452,7 @@ namespace shelly::config {
       result.snapshot.set(setting.key, std::move(checked.value));
     }
 
+    load_members(root, result);
     report_unknown(root, "", result.problems);
     normalize(result.snapshot, &result.problems, &lookup_position, &positions);
 

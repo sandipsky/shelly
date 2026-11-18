@@ -50,7 +50,7 @@ namespace shelly::settings {
     WidgetEditor* editor_ = nullptr;
     Gtk::Widget* location_picker_ = nullptr; // On the Weather sub-page: edits location.*.
     // Bespoke editors inside a group, by the key they edit (the launcher's icon, the
-    // session actions).
+    // session actions, the monitors of toasts and the OSD, the notification filters).
     std::map<std::string, Gtk::Widget*, std::less<>> custom_rows_;
 
     Gtk::Widget* highlighted_ = nullptr;

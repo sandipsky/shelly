@@ -190,3 +190,50 @@
   outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
   outline-offset: var(--shelly-focus-ring-offset);
 }
+
+/* ---- Monitor lists (NOT-02, OSD-01) and notification filters (NOT-07) ----------- */
+
+/* The rows inside these editors read as rows of the card around them. */
+.shelly-settings-monitors > * + *,
+.shelly-settings-filters > * + * {
+  border-top: var(--shelly-border-width) solid var(--shelly-outline-variant);
+}
+
+.shelly-settings-monitors .shelly-row > .shelly-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-settings-filters-body {
+  padding: var(--shelly-space-2);
+}
+
+/* The caption and the button line up with the drag handles above them. */
+.shelly-settings-filters-empty {
+  padding: var(--shelly-space-1) var(--shelly-space-2);
+}
+
+.shelly-settings-filters-body > .shelly-button {
+  margin-left: var(--shelly-space-2);
+}
+
+.shelly-settings-filter-header {
+  min-height: var(--shelly-control-height-large);
+}
+
+/* The handle sits beside the summary line, not beside an open form
+   (FiltersEditor::rebuild), so it takes the line's height. */
+.shelly-settings-filters .shelly-reorderable-handle {
+  min-height: var(--shelly-control-height-large);
+}
+
+/* An open filter's fields, inset under its summary line. */
+.shelly-settings-filter-form {
+  margin-bottom: var(--shelly-space-2);
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-md);
+  background-color: var(--shelly-surface-container-low);
+}
+
+.shelly-settings-filter-form > * + * {
+  border-top: var(--shelly-border-width) solid var(--shelly-outline-variant);
+}

@@ -70,6 +70,11 @@ namespace shelly::config {
         return out;
       case Type::Color:
         return "`\"#RRGGBB\"` or `\"#RGB\"`";
+      case Type::ColorSpec:
+        for (const Choice& entry : setting.choices) {
+          append(code(std::format("\"{}\"", entry.value)));
+        }
+        return "`\"#RRGGBB\"`, `\"#RGB\"`, or a palette role: " + out;
       case Type::Time:
         return "`\"HH:MM\"`, 24-hour";
       case Type::TimeZone:
@@ -140,11 +145,15 @@ namespace shelly::config {
       if (!out.empty()) {
         out += "\n";
       }
-      out += std::format("[{}]\n", table);
+      // A family of named tables has no members by default: shown as a commented example.
+      const bool family = table.find(kMemberPlaceholder) != std::string_view::npos;
+      const std::string_view prefix = family ? "# " : "";
+      out += std::format("{}[{}]\n", prefix, table);
       for (const Setting& setting : settings) {
         if (table_of(setting.key) != table) {
           continue;
         }
+        out += prefix;
         const std::string literal = to_toml_literal(setting.fallback);
         if (literal.empty()) {
           out += std::format("# {} is not set by default\n", leaf_of(setting.key));
@@ -176,7 +185,10 @@ namespace shelly::config {
         "- `shelly --check-config` validates the file and prints every problem with its line number.\n"
         "\n"
         "This reference lists the settings that exist so far. Settings of features that follow the reference\n"
-        "implementation are added as those features land.\n";
+        "implementation are added as those features land.\n"
+        "\n"
+        "Keys holding `<name>` belong to tables you name yourself, any number of them: `<name>` stands for\n"
+        "the table's name, made of letters, digits, `-` and `_` (for example `[notification.filter.mail]`).\n";
 
     for (const Page page : kPages) {
       // Sub-pages in the order they first appear; "" is the page itself and comes first.

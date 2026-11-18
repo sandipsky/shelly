@@ -64,12 +64,21 @@ namespace shelly::ui {
     field_.entry().set_max_width_chars(8);
     field_.entry().add_css_class("shelly-numeric");
     field_.signal_committed().connect([this](const Glib::ustring& text) {
-      const std::optional<Rgba> parsed = parse_hex_color(text.raw());
-      if (!parsed) {
-        field_.set_error("Not a colour. Use a hex value such as #0B0B0E.");
+      if (const std::optional<Rgba> parsed = parse_hex_color(text.raw())) {
+        choose(*parsed);
         return;
       }
-      choose(*parsed);
+      // A palette role, where allowed; the GNOME accents are presets, not roles.
+      const std::optional<Rgba> role =
+          roles_ && !text.raw().starts_with("gnome:") ? tokens::color_for_role(text.raw()) : std::nullopt;
+      if (role) {
+        choose_role(text.raw(), *role);
+        return;
+      }
+      field_.set_error(
+          roles_ ? "Not a colour. Use a palette role such as primary, or a hex value such as #0B0B0E."
+                 : "Not a colour. Use a hex value such as #0B0B0E."
+      );
     });
     append(field_);
 
@@ -127,17 +136,49 @@ namespace shelly::ui {
 
   void ColorButton::set_color(Rgba color) {
     color_ = color;
+    value_ = to_hex(color);
     swatch_.set_color(color);
-    field_.set_text(to_hex(color));
+    field_.set_text(value_);
+    field_.set_error({});
+    refresh_presets();
+  }
+
+  void ColorButton::allow_roles() {
+    roles_ = true;
+    // Room for "surface_container_high".
+    field_.entry().set_width_chars(16);
+    field_.entry().set_max_width_chars(16);
+  }
+
+  void ColorButton::set_value(const std::string& value) {
+    if (const std::optional<Rgba> color = parse_hex_color(value)) {
+      set_color(*color);
+      return;
+    }
+    const std::optional<Rgba> role = tokens::color_for_role(value);
+    color_ = role.value_or(tokens::surface);
+    value_ = value;
+    swatch_.set_color(color_);
+    field_.set_text(value_);
     field_.set_error({});
     refresh_presets();
   }
 
   void ColorButton::choose(Rgba color) {
-    const bool changed = color != color_;
+    const bool changed = color != color_ || value_ != to_hex(color);
     set_color(color);
     if (changed) {
       signal_changed_.emit(color);
+      signal_value_changed_.emit(value_);
+    }
+  }
+
+  void ColorButton::choose_role(const std::string& role, Rgba color) {
+    const bool changed = role != value_;
+    set_value(role);
+    if (changed) {
+      signal_changed_.emit(color);
+      signal_value_changed_.emit(value_);
     }
   }
 

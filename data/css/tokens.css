@@ -148,6 +148,16 @@
   /* ---- Session panel (SES-05, docs/design/DESIGN.md). ---- */
   --shelly-session-tile: 96px;             /* the square tiles of the grid */
 
+  /* ---- Toasts and the OSD (docs/parity/notifications.md, docs/parity/osd.md). ---- */
+  --shelly-toast-low-progress-opacity: 0.9;  /* a low-urgency toast's time strip */
+  --shelly-toast-refresh-opacity: 0.7;       /* a changed toast flashes from here */
+  --shelly-toast-critical-border: 3px;       /* critical toasts' border, at least */
+  --shelly-notification-list-max-height: 480px; /* the history panel's list scrolls past this */
+  --shelly-osd-width: 256px;                 /* a horizontal OSD; a vertical one is this tall */
+  --shelly-osd-thickness: 48px;              /* a horizontal OSD's height */
+  --shelly-osd-vertical-width: 64px;         /* a vertical OSD's width */
+  --shelly-notification-dot: 6px;            /* the unread dot on the bell (the reference's) */
+
   /* ---- Calendar popup (docs/parity/calendar.md). ---- */
   --shelly-calendar-outside-opacity: 0.75; /* days of the neighbouring months */
   --shelly-calendar-week-opacity: 0.7;     /* ISO week numbers */
