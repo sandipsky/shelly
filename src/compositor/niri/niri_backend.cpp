@@ -48,6 +48,7 @@ namespace shelly::compositor {
     capabilities.maximize = true;
     capabilities.close = true;
     capabilities.overview = true;
+    capabilities.log_out = true;
     return capabilities;
   }
 
@@ -117,6 +118,21 @@ namespace shelly::compositor {
     if (active_window_) {
       action(niri::maximize_column_request());
     }
+  }
+
+  // niri may exit before it answers, so no answer is success, as in the reference; only
+  // an error it sends back is a failure (docs/parity/session.md, "Log out").
+  void NiriBackend::log_out(std::function<void(bool)> done) {
+    ipc::request(
+        socket_path_, niri::quit_request(), request_options(),
+        [done = std::move(done)](std::optional<std::string> reply) {
+          const bool refused = reply.has_value() && !niri::reply_is_ok(*reply);
+          if (refused) {
+            kLog.warning("niri refused to quit: {}", *reply);
+          }
+          done(!refused);
+        }
+    );
   }
 
   void NiriBackend::close_active_window() {

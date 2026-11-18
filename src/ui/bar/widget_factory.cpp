@@ -4,8 +4,11 @@
 #include "ui/widgets/audio/audio_widget.hpp"
 #include "ui/widgets/battery/battery_widget.hpp"
 #include "ui/widgets/bluetooth/bluetooth_widget.hpp"
+#include "ui/widgets/clipboard/clipboard_widget.hpp"
 #include "ui/widgets/clock/clock_widget.hpp"
+#include "ui/widgets/launcher/launcher_widget.hpp"
 #include "ui/widgets/network/network_widget.hpp"
+#include "ui/widgets/session/session_widget.hpp"
 #include "ui/widgets/sysmon/sysmon_widget.hpp"
 #include "ui/widgets/weather/weather_widget.hpp"
 #include "ui/widgets/workspaces/workspaces_widget.hpp"
@@ -13,8 +16,8 @@
 namespace shelly::ui::bar {
 
   std::unique_ptr<BarWidget> create_widget(std::string_view id, const Context& context) {
-    // M1: Workspaces, Active window and Clock. M3: the status widgets. The rest arrive
-    // with M4 to M6.
+    // M1: Workspaces, Active window and Clock. M3: the status widgets. M4: Launcher,
+    // Clipboard and Session. Notifications and Wallpaper arrive with M5 and M6.
     if (id == "workspaces") {
       return std::make_unique<WorkspacesWidget>(context);
     }
@@ -38,6 +41,15 @@ namespace shelly::ui::bar {
     }
     if (id == "weather") {
       return std::make_unique<WeatherWidget>(context);
+    }
+    if (id == "launcher") {
+      return std::make_unique<LauncherWidget>(context);
+    }
+    if (id == "clipboard") {
+      return std::make_unique<ClipboardWidget>(context);
+    }
+    if (id == "session") {
+      return std::make_unique<SessionWidget>(context);
     }
     if (id == "cpu") {
       return std::make_unique<SysmonWidget>(context, services::SystemMonitor::Metric::Cpu);

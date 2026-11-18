@@ -24,6 +24,8 @@ namespace shelly::compositor::niri {
   [[nodiscard]] std::string focus_workspace_request(std::uint64_t id);
   [[nodiscard]] std::string maximize_column_request();
   [[nodiscard]] std::string close_window_request();
+  // Ends the session without niri's own confirmation dialog (SES-06).
+  [[nodiscard]] std::string quit_request();
 
   // Whether a reply is niri's {"Ok":...}.
   [[nodiscard]] bool reply_is_ok(const std::string& reply);

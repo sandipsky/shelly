@@ -11,6 +11,8 @@ Two companion documents sit beside it; the requirements win where they disagree:
 
 ## Status
 
+**M4 (Panels) is built; its exit criterion is verified in a headless sway only.** The launcher (List and Grid, the reference's ranking with its usage boost, detached launching with terminal wrapping and the activation token, the libqalculate calculator on a worker), the Launcher widget with its icon picker and bundled SVGs, the session service and panel (logind actions, log out through uwsm, the compositor or logind; Lock disabled until M7), clipboard history on ext/wlr data-control (history files, pins, re-offering after an app closes, image action, auto-paste through a virtual keyboard) with its panel and widget, the calendar popup of the clock, and the `launcher`, `clipboard` and `session` IPC toggles on the focused output. Checked against a fake logind, fake session commands and real sway clipboard traffic; not on Hyprland, niri or Mango (V7). The M4 decisions are D144 to D163; the owner's questions Q31 to Q37. Unit tests and the running shell are clean under ASan and UBSan.
+
 **M3 (Status widgets) is built; its exit criterion is verified against fake daemons only.** The panel manager (one panel at a time, near-widget placement, click shield, Escape), the CPU, RAM, Network (Wi-Fi panel, secret agent), Audio (Output and Input popup), Battery (battery, brightness, power profile, refresh rate, health), Bluetooth (panel, pairing agent) and Weather widgets, their services, the location search in Settings and the widget editor's availability hints. Checked in a headless sway against python-dbusmock's UPower, NetworkManager, BlueZ and power-profiles-daemon, a real PipeWire with null devices and the real Open-Meteo; not on real hardware, real daemons or the three target compositors (V6). The M3 decisions are D122 to D143; the owner's questions Q18 to Q30. Unit tests and the running shell are clean under ASan and UBSan.
 
 **M2 (Settings app) is built.** The window with its sidebar, search, the Appearance page (font family and size, applied to GSettings by the shell), the Bar page with the widget editor, and the sub-pages of Workspaces, Active window and Clock. Every built setting is editable live and searchable; this was checked in a headless sway with the shell running, not on the three target compositors. The tree builds clean and 165 test cases pass, also under ASan and UBSan, and the Settings app ran clean under ASan. The M2 decisions are D86 to D112 in `docs/DECISIONS.md`. The owner answered every open question of M1 and M2 on 2026-11-17 (D113 to D121); what is still unverified is in `docs/OPEN_QUESTIONS.md` (V1 to V5).
@@ -21,7 +23,7 @@ Settings shows a setting only once its feature is built: each schema entry names
 
 M0 (Foundations) is complete and the owner agreed `docs/design/DESIGN.md` (D38).
 
-Not yet: Launcher, Session, Clipboard and the calendar (M4), Notifications and the OSD (M5), Wallpaper (M6), auto-hide On and Smart (M9). The OSD on volume and brightness scroll waits for M5; the services already announce the changes.
+Not yet: Notifications and the OSD (M5), Wallpaper (M6), auto-hide On and Smart (M9). The OSD on volume and brightness scroll waits for M5; the services already announce the changes.
 
 Read `docs/DECISIONS.md` before changing how something already built works, `docs/parity/REFERENCE.md` before reading the reference, and the feature's `docs/parity/<feature>.md` before touching a `[REF]` feature.
 
@@ -53,7 +55,7 @@ shelly msg lock
 shelly msg settings
 ```
 
-M3 needs, beyond M2: `libwireplumber-0.5-dev` (PipeWire), `libsoup-3.0-dev` and glib-networking at run time (weather). For manual tests without hardware, python3-dbusmock fakes UPower, NetworkManager, BlueZ and power-profiles-daemon on a private system bus (`docs/TESTING.md`, M3).
+M3 needs, beyond M2: `libwireplumber-0.5-dev` (PipeWire), `libsoup-3.0-dev` and glib-networking at run time (weather). M4 adds `libqalculate-dev` (the calculator) and xkbcommon (already pulled in by GTK); `wl-clipboard` helps testing the clipboard by hand. For manual tests without hardware, python3-dbusmock fakes UPower, NetworkManager, BlueZ and power-profiles-daemon on a private system bus (`docs/TESTING.md`, M3).
 
 Running from the build tree (`BLD-02`): the executables are `build/src/shelly`, `build/src/shelly-settings` and the dev-only `build/src/shelly-gallery`. They find their CSS, font and icon through `SHELLY_DATA_DIR`, which `meson devenv` sets to `build/data`:
 

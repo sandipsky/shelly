@@ -71,7 +71,8 @@ namespace shelly::ui::bar {
   } // namespace
 
   void BarWidget::toggle_panel(
-      const std::string& panel_id, std::function<Gtk::Widget*()> build, ui::PanelPlacement placement
+      const std::string& panel_id, std::function<Gtk::Widget*()> build, ui::PanelPlacement placement,
+      std::string layer_namespace
   ) {
     // The host spans the bar's thickness and carries the hover tint, so it is the anchor
     // (DS-40: it keeps the tint while the popup is open).
@@ -83,6 +84,7 @@ namespace shelly::ui::bar {
             .monitor = {},
             .bar_edge = position_of(context_.edge),
             .placement = placement,
+            .layer_namespace = std::move(layer_namespace),
             .build = std::move(build),
         }
     );

@@ -49,4 +49,8 @@ namespace shelly::time_format {
   // tabs and colons becomes a line break, so "21:15" reads 21 over 15.
   [[nodiscard]] std::string split_for_vertical(std::string_view text);
 
+  // The first day of the week in the user's locale (LC_TIME), 0 = Sunday to 6 =
+  // Saturday. Monday where the C library does not say (CLK-04, docs/parity/calendar.md).
+  [[nodiscard]] int locale_first_weekday();
+
 } // namespace shelly::time_format

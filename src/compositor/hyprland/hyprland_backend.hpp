@@ -44,6 +44,8 @@ namespace shelly::compositor {
     [[nodiscard]] const std::optional<Window>& active_window() const override { return windows_->active_window(); }
     void toggle_maximize() override { windows_->toggle_maximize(); }
     void close_active_window() override { windows_->close_active_window(); }
+    void log_out(std::function<void(bool)> done) override;
+    void focus_output(const std::string& output) override;
 
   private:
     void on_event(const std::string& line);

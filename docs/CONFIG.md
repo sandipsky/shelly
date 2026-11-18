@@ -82,6 +82,8 @@ implementation are added as those features land.
 | `widget.clock.tooltip_format` | Format › Tooltip format | string | `"{:%A, %B %d, %Y}"` | Any text | What the tooltip shows. Empty means no tooltip. | `CLK-01` |
 | `widget.clock.timezone` | Format › Time zone | time zone | `""` | A time zone name, or empty | A zone name such as Europe/Berlin, for a clock in another zone. Empty uses the system's zone. | `CLK-01` |
 | `widget.clock.font_weight` | Display › Font boldness | integer | `0` | `0` (Inherit from bar), `400` (Regular), `500` (Medium), `600` (Semibold), `700` (Bold) | Weight of the clock text. Overrides the bar's font boldness for this widget only. | `CLK-02` |
+| `widget.clock.date_format` | Popup › Calendar date format | string | `"%A, %x"` | Any text | The date above the calendar's month grid, in the same tokens as the clock format. Empty shows none. | `CLK-04` |
+| `widget.clock.show_week_numbers` | Popup › Week numbers | boolean | `false` | `true`, `false` | Show ISO 8601 week numbers beside the calendar's month grid. | `CLK-04` |
 
 ### Bar › Widgets › Weather
 
@@ -119,6 +121,12 @@ implementation are added as those features land.
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.clipboard.visible` | Widget › Show on bar | boolean | `true` | `true`, `false` | Whether the Clipboard widget is shown on the bar. | `WGT-01` |
+| `widget.clipboard.enabled` | General › Record clipboard history | boolean | `true` | `true`, `false` | Record copied text and images, and offer them in the clipboard panel. Off records and stores nothing. | `CLW-03` |
+| `widget.clipboard.keep_from_closed_apps` | General › Keep clipboard from closed apps | boolean | `true` | `true`, `false` | Keep the last copied item available to paste after the application you copied it from closes. | `CLW-03` |
+| `widget.clipboard.history_max_entries` | General › History size | integer | `100` | 10 to 10000 | Most unpinned entries kept in clipboard history. Pinned entries do not count. Editable only when `widget.clipboard.enabled` is `true`. | `CLW-03` |
+| `widget.clipboard.confirm_clear_history` | General › Confirm clear history | boolean | `true` | `true`, `false` | Ask before clearing the history or deleting an unpinned entry. Pinned entries always ask. Editable only when `widget.clipboard.enabled` is `true`. | `CLW-03` |
+| `widget.clipboard.auto_paste` | General › Auto-paste | choice | `"auto"` | `"off"`, `"auto"`, `"ctrl_v"`, `"ctrl_shift_v"`, `"shift_insert"` | Paste a chosen entry into the focused window. Auto uses Ctrl+Shift+V for text and Ctrl+V for images. Editable only when `widget.clipboard.enabled` is `true`. | `CLW-03` |
+| `widget.clipboard.image_action_command` | General › Image action command | string | `""` | Any text | Command offered on image entries, such as "gimp {path}" or "satty -f -". {path} is the image file; without it the image arrives on standard input. Editable only when `widget.clipboard.enabled` is `true`. | `CLW-03` |
 
 ### Bar › Widgets › Network
 
@@ -243,6 +251,8 @@ vertical_format = ""
 tooltip_format = "{:%A, %B %d, %Y}"
 timezone = ""
 font_weight = 0
+date_format = "%A, %x"
+show_week_numbers = false
 
 [widget.weather]
 visible = false
@@ -262,6 +272,12 @@ open_near_widget = false
 
 [widget.clipboard]
 visible = true
+enabled = true
+keep_from_closed_apps = true
+history_max_entries = 100
+confirm_clear_history = true
+auto_paste = "auto"
+image_action_command = ""
 
 [widget.network]
 visible = true

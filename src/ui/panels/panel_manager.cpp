@@ -22,8 +22,8 @@ namespace shelly::ui {
 
     constexpr log::Domain kLog{"panels"};
 
-    // ARCH-25: users write compositor layer rules (blur, animations) against these.
-    constexpr const char* kPanelNamespace = "shelly-panel";
+    // ARCH-25: users write compositor layer rules (blur, animations) against the
+    // namespaces. Panels name theirs in the request ("shelly-panel", "shelly-launcher").
     // The shield gets its own namespace, so a rule meant for panels (blur, say) never
     // covers the whole screen.
     constexpr const char* kShieldNamespace = "shelly-panel-shield";
@@ -79,7 +79,7 @@ namespace shelly::ui {
   public:
     PanelWindow(
         const Glib::RefPtr<Gdk::Monitor>& monitor, PanelPlacement placement, Gtk::PositionType edge,
-        Gtk::Widget& content, std::function<void()> on_dismiss
+        const std::string& layer_namespace, Gtk::Widget& content, std::function<void()> on_dismiss
     )
         : monitor_(monitor), placement_(placement), edge_(edge), content_(content), on_dismiss_(std::move(on_dismiss)) {
       add_css_class(kRootClass);
@@ -91,7 +91,7 @@ namespace shelly::ui {
 
       GtkWindow* window = gobj();
       gtk_layer_init_for_window(window);
-      gtk_layer_set_namespace(window, kPanelNamespace);
+      gtk_layer_set_namespace(window, layer_namespace.c_str());
       gtk_layer_set_layer(window, GTK_LAYER_SHELL_LAYER_OVERLAY);
       if (monitor_) {
         gtk_layer_set_monitor(window, monitor_->gobj());
@@ -440,6 +440,9 @@ namespace shelly::ui {
     if (!monitor && request.anchor != nullptr) {
       monitor = monitor_of(*request.anchor);
     }
+    if (!monitor && request.anchor == nullptr && focused_monitor_) {
+      monitor = focused_monitor_(); // IPC-02
+    }
     if (!monitor && monitors_ && monitors_->get_n_items() > 0) {
       monitor = std::dynamic_pointer_cast<Gdk::Monitor>(monitors_->get_object(0));
     }
@@ -464,7 +467,10 @@ namespace shelly::ui {
     open->placement = placement;
     // Dismissal arrives from inside the panel's own event handlers; the window is only
     // destroyed later, by close()'s timer.
-    open->window = std::make_unique<PanelWindow>(monitor, placement, request.bar_edge, *content, [this] { close(); });
+    open->window =
+        std::make_unique<PanelWindow>(monitor, placement, request.bar_edge, request.layer_namespace, *content, [this] {
+          close();
+        });
 
     if (request.anchor != nullptr) {
       graphene_rect_t bounds;

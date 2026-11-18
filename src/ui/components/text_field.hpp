@@ -5,7 +5,9 @@
 #include <gtkmm/box.h>
 #include <gtkmm/text.h>
 #include <optional>
+#include <sigc++/connection.h>
 #include <sigc++/signal.h>
+#include <vector>
 
 namespace shelly::ui {
 
@@ -13,6 +15,9 @@ namespace shelly::ui {
   class TextField : public Gtk::Box {
   public:
     explicit TextField(std::optional<glyphs::Glyph> leading_icon = std::nullopt);
+    ~TextField() override;
+    TextField(const TextField&) = delete;
+    TextField& operator=(const TextField&) = delete;
 
     // Does not emit signal_committed().
     void set_text(const Glib::ustring& text);
@@ -38,6 +43,9 @@ namespace shelly::ui {
     Gtk::Text entry_;
     Glib::ustring committed_;
     bool updating_ = false;
+    // Ended with the field: GTK can still report the entry losing focus while the window
+    // around it is torn down, after this object is gone.
+    std::vector<sigc::connection> connections_;
     sigc::signal<void(const Glib::ustring&)> signal_changed_;
     sigc::signal<void(const Glib::ustring&)> signal_committed_;
   };

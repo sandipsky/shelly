@@ -25,6 +25,20 @@ Each was built as the parity file proposed; the decision named says what Shelly 
 | Q29 | Weather details: the cloud glyph alone before the first data; plain tooltip lines rather than the reference's two-column table; mph with Fahrenheit; the reference's descriptions verbatim ("Drizzle" for rain, "Cloudy" for partly cloudy)? | As asked (D137) |
 | Q30 | Open-Meteo's licence (CC BY 4.0) asks for a credit where its data is shown. A caption on the Weather sub-page ("Weather data by Open-Meteo.com, places by GeoNames") and the notices file: enough? | As asked (D139) |
 
+## Questions raised in M4
+
+Each was built as the parity file proposed; the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q31 | The calculator evaluates any query with a digit, as the reference does, so application names with one (`python3`, `7zip`, `gimp 2`) put a nonsense calculation above the application they name. Keep the reference's rule, or show no calculation when the query also matches an application by name? | The reference's rule (D150) |
+| Q32 | Which SVGs should the launcher widget offer in `data/icons/launcher/` (`LW-02`)? The reference bundles none. Distribution logos (Arch, NixOS, Fedora, Debian, …) are what users usually want, but each is a trademark with its own rules. | Three original marks drawn for Shelly (D151) |
+| Q33 | Clipboard auto-paste: the reference's default `auto` types Ctrl+Shift+V or Ctrl+V into the focused window after an entry is chosen. Keep that default, or default to `off`? | `auto`, as the reference (D156) |
+| Q34 | Shut down drawn in the error colour (the reference's destructive style), or five equal tiles as `DESIGN.md` sketched? | Destructive (D153) |
+| Q35 | Two departures in the session actions: they go through logind over D-Bus and are disabled when logind says "na" or "no" (the reference runs `systemctl` and never checks); and a failed compositor log out falls through to logind's session commands (the reference then does nothing). Keep both? | Both (D152) |
+| Q37 | libqalculate, which the requirements name for the calculator (§3.1, §8) and the reference links, is GPL-2.0-or-later. Shelly's source stays MIT, but a distributed `shelly` binary falls under the GPL's terms. Acceptable? | Linked, as the requirements say (D161; `THIRD_PARTY_NOTICES.md`) |
+| Q36 | The calendar follows the system's time zone even when the clock shows another (`widget.clock.timezone`), as in the reference; its right click opens the default calendar application. Keep both? | Both (D159) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -34,6 +48,7 @@ Each was built as the parity file proposed; the decision named says what Shelly 
 | V3 | **`DS-04` for the clock** | Tabular figures only. A format with day or month names still changes width (D84). |
 | V4 | **M2's exit criterion: "every setting that exists so far is editable live and searchable".** | Met in a headless sway session with the shell running on the generic backend (`docs/TESTING.md`, M2): every control type was used from Settings and the bar followed within a second (height, colour, lanes by drag and by keyboard, font family and size through to GSettings). Not every key was changed from Settings one by one; the bar's response to each key was checked in M1 by editing the file, and Settings writes the same file. A unit test checks that every built setting is searchable. Not tried on Hyprland, niri or Mango; Settings itself does not depend on the compositor, but the bar's live response does (V1). |
 | V5 | **The remembered window size when tiled or maximized** (D105) | Checked with a floating window in sway only. |
+| V7 | **M4's exit criterion: "all panels keyboard-complete; IPC toggles work".** | Met in a headless sway session (`docs/TESTING.md`, M4): launcher, calculator, clipboard, session and calendar by keyboard and pointer; the three IPC toggles open and close; Suspend reached a fake logind; Log out went through fake `uwsm` and `systemctl`. Not tried: Hyprland's `dispatch exit` and `focusmonitor`, niri's `Quit`, Mango's `dispatch quit`, the activation token giving the launched window focus, and which data-control version and virtual keyboard each target compositor offers. Auto-paste typed its chord in sway; that the chord pasted into a real application was not checked. |
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 
 ## Work left over (not questions)

@@ -6,8 +6,12 @@
 #include "services/audio_service.hpp"
 #include "services/bluetooth_service.hpp"
 #include "services/brightness_service.hpp"
+#include "services/calculator.hpp"
+#include "services/clipboard_service.hpp"
+#include "services/launcher_service.hpp"
 #include "services/network_service.hpp"
 #include "services/power_profiles_service.hpp"
+#include "services/session_service.hpp"
 #include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
 #include "services/upower_service.hpp"
@@ -45,6 +49,10 @@ namespace shelly::ui::bar {
     services::NetworkService& network;
     services::BluetoothService& bluetooth;
     services::WeatherService& weather;
+    services::SessionService& session;
+    services::LauncherService& launcher;
+    services::CalculatorService& calculator;
+    services::ClipboardService& clipboard;
   };
 
   // What a bar widget is given when it is built. A bar is rebuilt when its position
@@ -110,7 +118,7 @@ namespace shelly::ui::bar {
     // returns the popup's body as a managed widget; it runs each time the popup opens.
     void toggle_panel(
         const std::string& panel_id, std::function<Gtk::Widget*()> build,
-        ui::PanelPlacement placement = ui::PanelPlacement::NearWidget
+        ui::PanelPlacement placement = ui::PanelPlacement::NearWidget, std::string layer_namespace = "shelly-panel"
     );
     // Whether this widget's popup `panel_id` is open.
     [[nodiscard]] bool panel_open(const std::string& panel_id) const;

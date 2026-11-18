@@ -1,6 +1,7 @@
 #include "ui/widgets/clock/clock_widget.hpp"
 
 #include "core/time_format.hpp"
+#include "ui/widgets/clock/calendar_popup.hpp"
 
 #include <format>
 #include <gtkmm/eventcontrollermotion.h>
@@ -43,6 +44,15 @@ namespace shelly::ui::bar {
 
     watch_ = services().time.watch([this] { refresh(); });
     apply_settings();
+  }
+
+  void ClockWidget::primary_click() {
+    config::Store& config = services().config;
+    services::TimeService& time = services().time;
+    ui::PanelManager& panels = services().panels;
+    toggle_panel("calendar", [&config, &time, &panels] {
+      return Gtk::make_managed<CalendarPopup>(config, time, [&panels] { panels.close(); });
+    });
   }
 
   void ClockWidget::apply_settings() {

@@ -10,6 +10,8 @@
 #include <string_view>
 #include <vector>
 
+struct wl_registry;
+
 namespace shelly::settings {
 
   // Whether a built widget can show anything on this system, for the widget editor's
@@ -20,6 +22,8 @@ namespace shelly::settings {
   //   audio       PipeWire's socket
   //   bluetooth   an adapter in BlueZ's object tree
   //   weather     a place set in [location]
+  //   clipboard   history switched on, and a data-control protocol among the
+  //               compositor's globals (ARCH-27)
   //
   // Network and Battery stay on the bar without their services (NET-04, BAT-05), so
   // they never get a hint.
@@ -40,6 +44,8 @@ namespace shelly::settings {
     dbus::ObjectManager bluez_;
     bool proc_stat_ = true;
     bool proc_meminfo_ = true;
+    wl_registry* registry_ = nullptr;
+    bool data_control_ = false;
     std::vector<sigc::connection> connections_;
     sigc::signal<void()> signal_changed_;
   };

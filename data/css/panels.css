@@ -87,3 +87,295 @@ progressbar.shelly-progress.low > trough > progress {
 .shelly-wifi-empty {
   padding: var(--shelly-space-2) var(--shelly-space-3);
 }
+
+/* ---- Calendar popup (CLK-04) --------------------------------------------------- */
+
+.shelly-calendar-popup .shelly-panel-content {
+  border-spacing: var(--shelly-space-2);
+}
+
+/* The date line: a quiet button back to today. */
+.shelly-calendar-heading {
+  all: unset;
+  padding: 0 var(--shelly-space-1);
+  border-radius: var(--shelly-radius-sm);
+  color: var(--shelly-secondary);
+  font-size: var(--shelly-font-size-title);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-calendar-title {
+  all: unset;
+  padding: 0 var(--shelly-space-2);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface);
+  font-size: var(--shelly-font-size-heading);
+  font-weight: var(--shelly-font-weight-bold);
+}
+
+.shelly-calendar-title > label {
+  font-feature-settings: "tnum";
+}
+
+.shelly-calendar-heading:hover,
+.shelly-calendar-title:hover {
+  background-color: alpha(currentColor, var(--shelly-state-hover));
+}
+
+.shelly-calendar-heading:focus-visible,
+.shelly-calendar-title:focus-visible,
+.shelly-calendar-day:focus-visible {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: calc(-1 * var(--shelly-focus-ring-width));
+}
+
+.shelly-calendar-weekday {
+  font-size: var(--shelly-font-size-caption);
+  font-weight: var(--shelly-font-weight-medium);
+  color: var(--shelly-on-surface-variant);
+}
+
+/* Saturday and Sunday, as the reference marks them. */
+.shelly-calendar-weekday.weekend {
+  color: var(--shelly-secondary);
+}
+
+.shelly-calendar-day {
+  all: unset;
+  min-height: var(--shelly-control-height);
+  border-radius: var(--shelly-radius-md);
+  color: var(--shelly-on-surface);
+  font-weight: var(--shelly-font-weight-bold);
+  font-feature-settings: "tnum";
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-calendar-day:hover {
+  background-color: alpha(currentColor, var(--shelly-state-hover));
+}
+
+.shelly-calendar-day:active {
+  background-color: alpha(currentColor, var(--shelly-state-pressed));
+}
+
+.shelly-calendar-day.outside {
+  color: alpha(var(--shelly-on-surface-variant), var(--shelly-calendar-outside-opacity));
+  font-weight: var(--shelly-font-weight-regular);
+}
+
+.shelly-calendar-day.today {
+  color: var(--shelly-primary);
+}
+
+.shelly-calendar-day.selected {
+  background-color: var(--shelly-primary);
+  color: var(--shelly-on-primary);
+  font-weight: var(--shelly-font-weight-regular);
+}
+
+.shelly-calendar-day.selected:hover {
+  background-image: image(alpha(currentColor, var(--shelly-state-hover)));
+}
+
+.shelly-calendar-week {
+  min-height: var(--shelly-control-height);
+  padding: 0 var(--shelly-space-1);
+  font-size: var(--shelly-font-size-caption);
+  font-feature-settings: "tnum";
+  color: alpha(var(--shelly-on-surface-variant), var(--shelly-calendar-week-opacity));
+}
+
+separator.shelly-calendar-divider {
+  min-width: var(--shelly-border-width);
+  margin: var(--shelly-space-1) 0;
+  background-color: var(--shelly-outline-variant);
+}
+
+/* ---- Session panel (SES-05) ---------------------------------------------------- */
+
+.shelly-session-tile,
+.shelly-session-row {
+  all: unset;
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-lg);
+  background-color: var(--shelly-surface-container);
+  color: var(--shelly-on-surface);
+  font-weight: var(--shelly-font-weight-medium);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+.shelly-session-tile {
+  min-width: var(--shelly-session-tile);
+  min-height: var(--shelly-session-tile);
+}
+
+.shelly-session-row {
+  min-width: var(--shelly-popup-width);
+  min-height: var(--shelly-control-height-large);
+  padding: 0 var(--shelly-space-3);
+  border-radius: var(--shelly-radius-md);
+}
+
+.shelly-session-tile:hover,
+.shelly-session-row:hover {
+  background-color: var(--shelly-surface-container-high);
+}
+
+.shelly-session-tile:active,
+.shelly-session-row:active {
+  background-color: var(--shelly-outline-variant);
+}
+
+/* The keyboard's selection (SES-07): the focus ring, since no tile takes focus itself. */
+.shelly-session-tile.selected,
+.shelly-session-row.selected {
+  outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
+  outline-offset: var(--shelly-focus-ring-offset);
+}
+
+/* Shut down ends everything (docs/parity/session.md, point 11). */
+.shelly-session-tile.destructive,
+.shelly-session-row.destructive {
+  border-color: var(--shelly-error);
+  background-color: var(--shelly-error);
+  color: var(--shelly-on-error);
+}
+
+.shelly-session-tile.destructive:hover,
+.shelly-session-row.destructive:hover {
+  background-image: image(alpha(currentColor, var(--shelly-state-hover)));
+}
+
+.shelly-session-tile:disabled,
+.shelly-session-row:disabled {
+  opacity: var(--shelly-disabled-opacity);
+}
+
+/* ---- Launcher (LCH-01 to LCH-06) ------------------------------------------------ */
+
+.shelly-launcher {
+  min-width: var(--shelly-launcher-width);
+  min-height: var(--shelly-launcher-height);
+}
+
+.shelly-launcher .shelly-panel-content {
+  border-spacing: var(--shelly-space-2);
+}
+
+listview.shelly-launcher-list,
+gridview.shelly-launcher-grid,
+listview.shelly-clipboard-list {
+  all: unset;
+}
+
+listview.shelly-launcher-list > row,
+listview.shelly-clipboard-list > row {
+  all: unset;
+  margin-bottom: var(--shelly-space-1);
+  padding: var(--shelly-space-1) var(--shelly-space-2);
+  border-radius: var(--shelly-radius-md);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+gridview.shelly-launcher-grid > child {
+  all: unset;
+  margin: var(--shelly-space-1);
+  padding: var(--shelly-space-2);
+  border-radius: var(--shelly-radius-md);
+  transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
+}
+
+listview.shelly-launcher-list > row:hover,
+gridview.shelly-launcher-grid > child:hover,
+listview.shelly-clipboard-list > row:hover {
+  background-color: var(--shelly-surface-container);
+}
+
+/* The selection (docs/parity/launcher.md, notes: Shelly's own selection colours). */
+listview.shelly-launcher-list > row:selected,
+gridview.shelly-launcher-grid > child:selected,
+listview.shelly-clipboard-list > row:selected {
+  background-color: var(--shelly-surface-container-high);
+}
+
+.shelly-launcher-name {
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-launcher-tile .shelly-launcher-name {
+  font-size: var(--shelly-font-size-caption);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+.shelly-launcher-description {
+  font-size: var(--shelly-font-size-caption);
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-launcher-icon .shelly-icon {
+  color: var(--shelly-on-surface-variant);
+}
+
+/* ---- Clipboard panel (CLW-01) ------------------------------------------------- */
+
+.shelly-clipboard-panel {
+  min-width: var(--shelly-clipboard-width);
+  min-height: var(--shelly-clipboard-height);
+}
+
+.shelly-clipboard-panel > .shelly-panel-content {
+  border-spacing: var(--shelly-space-3);
+}
+
+.shelly-clipboard-left {
+  min-width: var(--shelly-clipboard-list-width);
+}
+
+.shelly-clipboard-title {
+  font-weight: var(--shelly-font-weight-semibold);
+}
+
+.shelly-clipboard-leading .shelly-icon {
+  color: var(--shelly-primary);
+}
+
+.shelly-clipboard-leading .shelly-icon.image {
+  color: var(--shelly-secondary);
+}
+
+.shelly-clipboard-thumbnail,
+.shelly-clipboard-image {
+  border-radius: var(--shelly-radius-sm);
+}
+
+.shelly-clipboard-preview-card {
+  border: var(--shelly-border-width) solid var(--shelly-outline-variant);
+  border-radius: var(--shelly-radius-lg);
+  background-color: var(--shelly-surface-container-low);
+}
+
+.shelly-clipboard-preview {
+  padding: var(--shelly-space-3);
+}
+
+.shelly-clipboard-image {
+  min-height: var(--shelly-clipboard-image-height);
+}
+
+.shelly-clipboard-text {
+  font-family: monospace;
+  font-size: var(--shelly-font-size-body);
+}
+
+/* The inline confirmation above both columns. */
+.shelly-clipboard-confirm {
+  padding: var(--shelly-space-3);
+  border: var(--shelly-border-width) solid var(--shelly-error);
+  border-radius: var(--shelly-radius-lg);
+  background-color: alpha(var(--shelly-error), var(--shelly-state-hover));
+}
+
+/* A pinned entry's pin button is marked. */
+.shelly-icon-button.active {
+  color: var(--shelly-primary);
+}

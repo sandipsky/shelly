@@ -64,6 +64,11 @@ wireplumber_dep = dependency('wireplumber-0.5', include_type: 'system')
 # Weather and the place search (WX-01, WX-03): HTTP on the main loop (D2). HTTPS needs
 # glib-networking at run time.
 soup_dep = dependency('libsoup-3.0', include_type: 'system')
+# The launcher's calculator (LCH-05): the reference's engine, used offline.
+qalculate_dep = dependency('libqalculate', include_type: 'system')
+# Clipboard auto-paste types a chord through a virtual keyboard with a fixed keymap, as the
+# reference does (CLW-03). GTK already depends on it.
+xkbcommon_dep = dependency('xkbcommon', include_type: 'system')
 
 # ---- Owner-supplied assets ------------------------------------------------------------
 #

@@ -107,6 +107,8 @@ namespace shelly::compositor::niri {
   // `id` null means the focused window; niri wants the key written out.
   std::string close_window_request() { return "{\"Action\":{\"CloseWindow\":{\"id\":null}}}\n"; }
 
+  std::string quit_request() { return "{\"Action\":{\"Quit\":{\"skip_confirmation\":true}}}\n"; }
+
   bool reply_is_ok(const std::string& reply) {
     const json parsed = json::parse(reply, nullptr, false);
     return parsed.is_object() && parsed.contains("Ok");

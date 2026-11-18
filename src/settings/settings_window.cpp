@@ -214,10 +214,18 @@ namespace shelly::settings {
   }
 
   void SettingsWindow::reveal(const config::Setting& setting) {
-    // Settings with a bespoke editor live on the page itself (the widget editor), not on
-    // the widget's sub-page.
-    Location location{setting.page, setting.control == config::Control::Custom ? std::string{} : setting.subpage};
-    navigate(location);
+    // A setting lives on its sub-page, unless only the page itself can show it: the
+    // widget editor's lanes and eyes are on the Bar page. A bespoke editor on a sub-page
+    // (the launcher's icon, the session actions, the place search) is found there.
+    if (!setting.subpage.empty()) {
+      const Location sub{setting.page, setting.subpage};
+      if (SettingsPage* page = page_at(sub); page != nullptr && page->row_for(setting.key) != nullptr) {
+        navigate(sub);
+        page->reveal(setting.key);
+        return;
+      }
+    }
+    navigate(Location{setting.page, {}});
     if (SettingsPage* page = page_at(current_)) {
       page->reveal(setting.key);
     }

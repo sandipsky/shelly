@@ -93,6 +93,7 @@ namespace shelly::compositor {
     capabilities.workspace_occupancy = true;
     capabilities.workspace_by_number = true; // `workspace N` creates it.
     capabilities.global_workspace_numbers = true;
+    capabilities.log_out = events_.connected();
     return capabilities;
   }
 
@@ -214,6 +215,25 @@ namespace shelly::compositor {
         kLog.warning("no answer to \"{}\"", command);
       }
     });
+  }
+
+  // As the reference: any answer counts as success (docs/parity/session.md, "Log out").
+  void HyprlandBackend::log_out(std::function<void(bool)> done) {
+    const std::string command = hyprland::dispatch_exit(lua_.value_or(false));
+    ipc::request(
+        paths_.requests, command, request_options(), [done = std::move(done)](std::optional<std::string> reply) {
+          if (!reply) {
+            kLog.warning("Hyprland did not answer the exit request");
+          }
+          done(reply.has_value());
+        }
+    );
+  }
+
+  void HyprlandBackend::focus_output(const std::string& output) {
+    if (!output.empty()) {
+      dispatch(hyprland::dispatch_focus_monitor(output, lua_.value_or(false)));
+    }
   }
 
   void HyprlandBackend::switch_to(const Workspace& workspace) {

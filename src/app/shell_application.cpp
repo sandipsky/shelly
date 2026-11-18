@@ -6,8 +6,12 @@
 #include "services/audio_service.hpp"
 #include "services/bluetooth_service.hpp"
 #include "services/brightness_service.hpp"
+#include "services/calculator.hpp"
+#include "services/clipboard_service.hpp"
+#include "services/launcher_service.hpp"
 #include "services/network_service.hpp"
 #include "services/power_profiles_service.hpp"
+#include "services/session_service.hpp"
 #include "services/system_font.hpp"
 #include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
@@ -17,11 +21,14 @@
 #include "ui/bar/bar_manager.hpp"
 #include "ui/components/stylesheet.hpp"
 #include "ui/panels/panel_manager.hpp"
+#include "ui/panels/shell_panels.hpp"
 
 #include <filesystem>
 #include <format>
+#include <gdk/wayland/gdkwayland.h>
 #include <gdkmm/display.h>
 #include <gdkmm/monitor.h>
+#include <gdkmm/seat.h>
 #include <glibmm/miscutils.h>
 #include <glibmm/spawn.h>
 #include <gtk4-layer-shell.h>
@@ -192,16 +199,46 @@ namespace shelly {
     for (const char* key : {"location.name", "location.latitude", "location.longitude"}) {
       config_->connect(key, follow_location);
     }
+    session_ = std::make_unique<services::SessionService>(*compositor_);
+    launcher_ = std::make_unique<services::LauncherService>(*apps_, paths::state_dir() / "launcher-usage.json");
+    calculator_ = std::make_unique<services::CalculatorService>();
+
+    // ARCH-27: clipboard history through data-control, on GDK's connection and seat.
+    wl_display* wayland = nullptr;
+    wl_seat* seat = nullptr;
+    if (GdkDisplay* display = gdk_display_get_default(); display != nullptr && GDK_IS_WAYLAND_DISPLAY(display)) {
+      wayland = gdk_wayland_display_get_wl_display(display);
+      if (GdkSeat* default_seat = gdk_display_get_default_seat(display); default_seat != nullptr) {
+        seat = gdk_wayland_seat_get_wl_seat(default_seat);
+      }
+    }
+    clipboard_ = std::make_unique<services::ClipboardService>(wayland, seat, paths::state_dir() / "clipboard");
+    const auto follow_clipboard = [this] {
+      const config::Snapshot& snapshot = config_->snapshot();
+      clipboard_->set_options(
+          services::ClipboardService::Options{
+              .enabled = snapshot.get_bool("widget.clipboard.enabled"),
+              .keep_from_closed_apps = snapshot.get_bool("widget.clipboard.keep_from_closed_apps"),
+              .max_entries = static_cast<std::size_t>(snapshot.get_int("widget.clipboard.history_max_entries")),
+          }
+      );
+    };
+    follow_clipboard();
+    for (const char* key :
+         {"widget.clipboard.enabled", "widget.clipboard.keep_from_closed_apps",
+          "widget.clipboard.history_max_entries"}) {
+      config_->connect(key, follow_clipboard);
+    }
+
     // DS-42. Hyprland delivers pointer events to a layer surface only when it may take
     // the keyboard, so the click shields ask for it there (D8).
     panels_ = std::make_unique<ui::PanelManager>(*this, compositor_->name() == "hyprland");
-    bars_ = std::make_unique<ui::bar::BarManager>(
-        *this,
-        ui::bar::Services{
-            *config_, *compositor_, *time_, *apps_, *panels_, *sysmon_, *audio_, *upower_, *power_profiles_,
-            *brightness_, *network_, *bluetooth_, *weather_
-        }
-    );
+    panels_->set_focused_monitor([this] { return focused_monitor(); });
+    services_ = std::make_unique<ui::bar::Services>(ui::bar::Services{
+        *config_, *compositor_, *time_, *apps_, *panels_, *sysmon_, *audio_, *upower_, *power_profiles_, *brightness_,
+        *network_, *bluetooth_, *weather_, *session_, *launcher_, *calculator_, *clipboard_
+    });
+    bars_ = std::make_unique<ui::bar::BarManager>(*this, *services_);
 
     // The shell outlives its surfaces: with every output unplugged there is no bar,
     // and the process must still be there when one comes back.
@@ -219,6 +256,22 @@ namespace shelly {
       }
     }
     brightness_->set_outputs(std::move(connectors));
+  }
+
+  Glib::RefPtr<Gdk::Monitor> ShellApplication::focused_monitor() const {
+    const std::string connector = compositor_->focused_output();
+    const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default();
+    if (connector.empty() || !display) {
+      return {};
+    }
+    const Glib::RefPtr<Gio::ListModel> monitors = display->get_monitors();
+    for (guint i = 0; i < monitors->get_n_items(); ++i) {
+      auto monitor = std::dynamic_pointer_cast<Gdk::Monitor>(monitors->get_object(i));
+      if (monitor && monitor->get_connector() == connector) {
+        return monitor;
+      }
+    }
+    return {};
   }
 
   // Declared here, where the types of the members are complete.
@@ -257,8 +310,18 @@ namespace shelly {
   ) {
     kIpcLog.debug("received '{}'", ipc::to_string(command));
 
-    if (command == ipc::Command::Settings) {
+    switch (command) {
+    case ipc::Command::Settings:
       return open_settings(command_line);
+    case ipc::Command::LauncherToggle:
+      return toggle_panel(ui::kLauncherPanel, command_line);
+    case ipc::Command::ClipboardToggle:
+      return toggle_panel(ui::kClipboardPanel, command_line);
+    case ipc::Command::SessionToggle:
+      return toggle_panel(ui::kSessionPanel, command_line);
+    case ipc::Command::WallpaperToggle:
+    case ipc::Command::Lock:
+      break;
     }
 
     // The remaining handlers arrive with their features. Until then the command is
@@ -270,6 +333,17 @@ namespace shelly {
         )}
     );
     return 1;
+  }
+
+  // IPC-01, IPC-02: open or close a panel on the focused output. A panel that cannot open
+  // says why, with exit status 1 (D23).
+  int ShellApplication::toggle_panel(const char* id, const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line) {
+    if (const std::optional<std::string> reason = ui::toggle_from_ipc(id, *services_)) {
+      kIpcLog.debug("cannot open the {} panel: {}", id, *reason);
+      command_line->printerr(Glib::ustring{std::format("shelly: {}\n", *reason)});
+      return 1;
+    }
+    return 0;
   }
 
   // `shelly msg settings`: start the Settings app. If it is already open, its own

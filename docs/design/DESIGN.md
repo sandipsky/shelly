@@ -121,6 +121,15 @@ Added in M3:
 | **Spinner** | The Tabler `loader-2` glyph at a glyph size, `on_surface_variant` | Turns once a second (`--shelly-motion-spinner`); stands still with GTK's animations off (D142) |
 | **Pick list** | A list of rows (`.shelly-device-list`, `.shelly-network-list`): at least 32 high, padding 4 8, radius 8; optional heading rows with a Chip | Hover and pressed state layers, the focus ring drawn inside; used for networks, devices and places |
 
+Added in M4 (styled in `panels.css` and `settings.css`, tokens only):
+
+| Part | Anatomy and size | States and behaviour |
+|---|---|---|
+| **Result list and grid** (launcher, clipboard) | GTK list views without stock styling: rows radius 8, padding 4 8; grid tiles radius 8, padding 8, five to a row | Hover `surface_container`, selected `surface_container_high` (D146) |
+| **Session tile** | 96 × 96 (`--shelly-session-tile`), radius 12, border, glyph 24 over the label; list rows 40 high | Keyboard selection drawn as the focus ring; Shut down in `error` / `on_error` (D153) |
+| **Calendar day** | Control height, radius 8, tabular figures; weekday names caption | Today `primary` text, selected `primary` fill, neighbouring days `on_surface_variant` at 75 %, week numbers at 70 % (tokens) |
+| **Icon choice** (Settings) | 40 × 40, radius 8, border | Chosen: `primary` border on a `primary` tint |
+
 Also from M2: a Text field has an error state (border in `error`, the reason as tooltip); the Scroll area scrolls while a drag nears its top or bottom edge (D108); a Row can be disabled with a note that shows over its whole width (D94). What M0 left unfinished here (auto-scroll, type-to-search, the colour button) is done.
 
 ## 4. Surfaces
@@ -198,7 +207,15 @@ Width 560. A text field with a search glyph has focus on opening. List: rows 48 
 
 ### Session panel (`SES-05`)
 
-Grid: square buttons of 96, a 24 px glyph above the label, in one row or wrapped. List: one action per row, glyph then label. Arrow keys move, Enter activates, Escape closes.
+Grid: square buttons of 96, a 24 px glyph above the label, in one row or wrapped (three to a row). List: one action per row, glyph then label. Arrow keys move, Enter activates, Escape closes. Shut down is drawn in the error colour (D153, Q34).
+
+### Clipboard panel (`CLW-01`, `CLW-02`)
+
+Centred, 720 × 560. Two columns, 2 : 3: the title "Clipboard" with a clear button, a search field and the history list (thumbnail, swatch or glyph; the entry; "5 min ago  •  1.2 KB"; a pin); then the selected entry with copy, image action, pin and delete buttons, its meta line and the preview in a card. Confirmations appear inline above both columns (D158).
+
+### Calendar popup (`CLK-04`)
+
+Near the clock. The date line in `secondary`, then previous, the month and year (heading size, bold), next; weekday names; six rows of days; ISO week numbers with a divider when switched on (D159).
 
 ```
 ┌────────────────────────────────────────────────┐

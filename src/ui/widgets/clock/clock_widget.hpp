@@ -17,10 +17,13 @@ namespace shelly::ui::bar {
   // vertical format is used, or the format split at its colons and spaces.
   //
   // It wakes on the minute, or on the second while a format that is showing has
-  // seconds in it, and never otherwise (NFR-02). The calendar popup (CLK-04) is M4.
+  // seconds in it, and never otherwise (NFR-02). A left click opens the calendar
+  // popup near the widget (CLK-04, DS-44).
   class ClockWidget final : public BarWidget {
   public:
     explicit ClockWidget(const Context& context);
+
+    void primary_click() override;
 
   private:
     void apply_settings();

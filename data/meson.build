@@ -1,9 +1,13 @@
-# Shelly's data directory: CSS, the icon font, and (uninstalled only) the application icon.
+# Shelly's data directory: CSS, the icon font, the launcher widget's bundled SVGs (LW-02),
+# and (uninstalled only) the application icon.
 #
 # Everything is staged under <build>/data in the installed layout, so pointing
 # SHELLY_DATA_DIR at that directory runs both executables without installing (BLD-02).
 
 staged_data_dir = meson.current_build_dir()
+
+# The launcher widget's bundled SVGs (LW-02): data/icons/launcher/<name>.svg.
+launcher_svgs = ['orbit-symbolic.svg', 'shell-symbolic.svg', 'shell.svg']
 
 # gallery.css styles the dev-only gallery and is staged but never installed.
 installed_css_files = ['tokens.css', 'components.css', 'bar.css', 'panels.css', 'settings.css']
@@ -22,6 +26,9 @@ stage_data = custom_target(
       'css/gallery.css',
       'css/bar.css',
       'css/panels.css',
+      'icons/launcher/orbit-symbolic.svg',
+      'icons/launcher/shell-symbolic.svg',
+      'icons/launcher/shell.svg',
     ),
   ],
   output: 'stage-data.stamp',
@@ -38,6 +45,9 @@ stage_data = custom_target(
     '--copy', '@INPUT5@', 'css/gallery.css',
     '--copy', '@INPUT6@', 'css/bar.css',
     '--copy', '@INPUT7@', 'css/panels.css',
+    '--copy', '@INPUT8@', 'icons/launcher/orbit-symbolic.svg',
+    '--copy', '@INPUT9@', 'icons/launcher/shell-symbolic.svg',
+    '--copy', '@INPUT10@', 'icons/launcher/shell.svg',
   ],
   build_by_default: true,
 )
@@ -46,6 +56,10 @@ stage_data = custom_target(
 
 foreach name : installed_css_files
   install_data('css' / name, install_dir: pkgdatadir / 'css')
+endforeach
+
+foreach name : launcher_svgs
+  install_data('icons/launcher' / name, install_dir: pkgdatadir / 'icons' / 'launcher')
 endforeach
 
 # DS-30 names data/fonts/tabler-icons.ttf; the source is the owner's assets/tabler.ttf.

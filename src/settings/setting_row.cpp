@@ -144,7 +144,7 @@ namespace shelly::settings {
     case Control::Stepper: {
       const int minimum = static_cast<int>(s.minimum.value_or(0.0));
       const int maximum = static_cast<int>(s.maximum.value_or(minimum));
-      auto* control = Gtk::make_managed<ui::Stepper>(minimum, maximum);
+      auto* control = Gtk::make_managed<ui::Stepper>(minimum, maximum, static_cast<int>(s.step));
       control->set_unit(unit_suffix(s.unit));
       control->signal_value_changed().connect([this](int value) { write(static_cast<std::int64_t>(value)); });
       show_ = [control](const Value& value) { control->set_value(static_cast<int>(std::get<std::int64_t>(value))); };

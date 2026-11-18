@@ -62,6 +62,8 @@ namespace shelly::compositor::hyprland {
 
   // The commands, in the syntax of the session's config language.
   [[nodiscard]] std::string dispatch_workspace(std::string_view selector, bool lua);
+  // Ends the session (SES-06; docs/parity/session.md, "Log out").
+  [[nodiscard]] std::string dispatch_exit(bool lua);
   [[nodiscard]] std::string dispatch_focus_monitor(std::string_view monitor, bool lua);
 
   // Whether an event can change anything the model holds.

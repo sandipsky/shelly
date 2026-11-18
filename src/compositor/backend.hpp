@@ -2,6 +2,7 @@
 
 #include "compositor/output_management.hpp"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <sigc++/signal.h>
@@ -91,11 +92,26 @@ namespace shelly::compositor {
     // Nothing when no window has focus.
     [[nodiscard]] virtual const std::optional<Window>& active_window() const = 0;
 
+    // The connector of the output with keyboard focus (IPC-02): the one showing the
+    // focused workspace, else the focused window's. Empty when neither is known.
+    [[nodiscard]] std::string focused_output() const;
+
     // Maximizes or restores the focused window; fullscreen where the compositor has no
     // maximize (AW-06). Does nothing without a focused window.
     virtual void toggle_maximize() = 0;
 
     virtual void close_active_window() = 0;
+
+    // SES-06: ends the session through the compositor's own exit, without asking
+    // (docs/parity/session.md, "Log out"). `done` runs on the main loop: true when the
+    // compositor took the request. Backends without a native exit answer false at once,
+    // and the session service falls back to logind's session commands.
+    virtual void log_out(std::function<void(bool)> done) { done(false); }
+
+    // Gives `output` the focus before the launcher starts an application, so its window
+    // opens there (LCH-07). Only Hyprland needs it; elsewhere the activation token does
+    // (docs/parity/launcher.md, point 12).
+    virtual void focus_output(const std::string& /*output*/) {}
 
     // ARCH-11: the outputs with their modes, and switching one to another of its modes
     // (BAT-03 row 4). The same for every backend, through wlr-output-management (D129):

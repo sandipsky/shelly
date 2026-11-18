@@ -20,17 +20,23 @@ namespace shelly::ui {
     entry_.set_valign(Gtk::Align::CENTER);
     append(entry_);
 
-    entry_.signal_changed().connect([this] {
+    connections_.push_back(entry_.signal_changed().connect([this] {
       if (!updating_) {
         set_error({});
         signal_changed_.emit(entry_.get_text());
       }
-    });
-    entry_.signal_activate().connect([this] { commit(); });
+    }));
+    connections_.push_back(entry_.signal_activate().connect([this] { commit(); }));
 
     const auto focus = Gtk::EventControllerFocus::create();
-    focus->signal_leave().connect([this] { commit(); });
+    connections_.push_back(focus->signal_leave().connect([this] { commit(); }));
     entry_.add_controller(focus);
+  }
+
+  TextField::~TextField() {
+    for (sigc::connection& connection : connections_) {
+      connection.disconnect();
+    }
   }
 
   void TextField::set_text(const Glib::ustring& text) {

@@ -8,7 +8,7 @@ How Shelly is tested, and what has and has not been checked (`TEST-02`). Updated
 
 | Test | Covers |
 |---|---|
-| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written. From M3 (`[sysmon]`, `[audio]`, `[battery]`, `[network]`, `[bluetooth]`, `[weather]`): `/proc` parsing and the CPU delta, audio glyphs and the scroll target, battery glyphs, thresholds, times, health, brightness steps and refresh-rate lists, Wi-Fi security, merging and texts, Bluetooth kinds, order, tooltips and service names, and Open-Meteo's forecast and place-search responses with unit conversion (`TEST-01`) |
+| `unit` | Catch2 suite (`TEST-01`): config schema, validation and atomic writes; the store's live reload; glyphs; tokens and contrast; IPC parsing; the workspace model (Fixed and Dynamic, labels, states, scrolling with and without wraparound); scroll steps; clock formats and time zones; window-icon matching; the Hyprland, niri and Mango protocol models; the three IPC backends against fake compositors on real sockets, including reconnecting and time-outs. From M2: the Settings search (`SET-21`, `SET-25`), the system font's parsing and what is applied (`APP-03`, `APP-04`), the remembered window size (`SET-06`), which settings are built, forced values (`WS-13`), and how floats are written. From M3 (`[sysmon]`, `[audio]`, `[battery]`, `[network]`, `[bluetooth]`, `[weather]`): `/proc` parsing and the CPU delta, audio glyphs and the scroll target, battery glyphs, thresholds, times, health, brightness steps and refresh-rate lists, Wi-Fi security, merging and texts, Bluetooth kinds, order, tooltips and service names, and Open-Meteo's forecast and place-search responses with unit conversion (`TEST-01`). From M4 (`[launcher]`, `[calculator]`, `[calendar]`, `[clipboard]`, `[session]`): fzy and the launcher's ranking against the parity file's 20 worked examples with and without usage, the 50-result cut, Exec preparation and terminal wrapping (the reference's own cases), the usage file; the calculator against libqalculate itself (`TEST-01`), including the switched-off `command`; the month grid, ISO weeks and the turn of the year; clipboard type choice, previews, duplicates, pins, trimming by count and bytes, and the manifest |
 | `command-line` | `shelly --version`, `--check-config` with line numbers, argument errors, `msg` without a running shell |
 | `link-order` | `ARCH-20`: gtk4-layer-shell before libwayland-client in the `shelly` binary |
 | `config-doc-is-current` | `docs/CONFIG.md` matches the schema |
@@ -108,6 +108,32 @@ In a headless sway session with the services faked: python-dbusmock's UPower, Ne
 
 **How the M3 session is set up.** `dbus-daemon --session --fork --print-address` gives a private bus, exported as `DBUS_SYSTEM_BUS_ADDRESS`; `python3 -m dbusmock --system -t upower` (and `networkmanager`, `bluez5`, `upower_power_profiles_daemon`) runs each template on it, and their `org.freedesktop.DBus.Mock` (BlueZ: `org.bluez.Mock`) methods add a battery, a Wi-Fi device with access points, an adapter with devices. Inside `dbus-run-session`, `pipewire` and `wireplumber` run with `XDG_RUNTIME_DIR` set, and `pw-cli create-node adapter '{ factory.name=support.null-audio-sink … }'` makes the test devices. NetworkManager's mock needs `AddProperty` for `PrimaryConnection` and `ActiveAccessPoint`, and a hand-emitted `PropertiesChanged` for the shell to see them.
 
+## What was checked by hand in M4
+
+In a headless sway session (generic backend), with a private session bus, python-dbusmock's logind template on a private system bus, and `loginctl`, `systemctl` and `uwsm` replaced in `PATH` by scripts that only log (D162). Test applications were desktop files in `$XDG_DATA_HOME/applications`; clipboard traffic came from `wl-copy` and `wl-paste` inside the session. Pointer, `wtype` and grim as in M2.
+
+| Check | How | Result |
+|---|---|---|
+| Launcher opens centred on the bar's output, field focused, alphabetical list, theme icons with the glyph as fallback, `NoDisplay` left out (`LCH-02`, `LCH-03`) | Launcher widget | Pass |
+| Ranking while typing (`LCH-04`) | "f i" | Pass: "Foot Client" (the space matched, as in the reference) |
+| Calculation as the first row; Enter copies it and closes (`LCH-05`) | `12*3.5` | Pass: `= 42`; `wl-paste` in the session gave `42` |
+| Grid: five to a row, names under icons (`LCH-01`) | `[launcher] display = "grid"` while running | Pass |
+| Launching detached, terminal wrapping, usage counted (`LCH-07`) | "texted" and a `Terminal=true` entry, Enter | Pass: the program in a session of its own, the terminal entry inside foot; `launcher-usage.json` mode 600 |
+| Clipboard history: A, B, A gives three; image thumbnail; colour swatch; the calculator's copy listed (`CLW-01`) | `wl-copy` of text, a colour, a PNG | Pass; files 0600 in directories 0700 |
+| Persistence and the start-up capture (`CLW-04`, point 14) | Shell restarted with a selection present | Pass: history back from disk, no duplicate of the current selection (after D155's fix) |
+| Keep from closed apps (`CLW-03`) | `wl-copy`, then the owner killed | Pass: `wl-paste` still gave the text; no duplicate entry |
+| Search, keys, delete confirmation, Enter copies and closes (`CLW-01`) | "SPACES", Down, Delete, Escape, Enter | Pass: case folded; the inline confirmation; the full text with its original spacing on the clipboard |
+| History off: widget hidden, rows disabled, IPC refused (`WGT-03`, point 2) | Settings switch | Pass: "shelly: Clipboard history is off", status 1 |
+| Session panel: grid and list, Lock disabled, keys (`SES-02`–`SES-07`) | Widget and IPC; Right, Down, Enter | Pass: nothing selected on opening; Lock passed over |
+| Suspend through logind; Can* asked (`SES-06`) | Fake logind | Pass: `Suspend(true)`; `CanSuspend`, `CanReboot`, `CanPowerOff` on opening |
+| Log out: uwsm, then the login-session commands (`SES-06`) | Fake `uwsm`, then without it | Pass: `uwsm check is-active compositor-only`, `uwsm stop`; then `systemctl --user stop graphical-session.target` |
+| Calendar near the clock; Page Down keeps the day focused; week numbers live (`CLK-04`) | Clock click; `show_week_numbers` set while open | Pass: weeks 49 to 53, then 01 |
+| IPC toggles open and close on the focused output (`IPC-01`, `IPC-02`) | The launcher, clipboard and session toggles of `shelly msg`, twice each | Pass, status 0 |
+| Settings: Launcher, Clipboard and Session sub-pages, icon picker, action list, search into them (`LW-02`, `SES-01`, `CLW-03`, `SET-23`) | Search "launcher icon", "hidden actions", "clipboard history" | Pass after D160 (search opened the Bar page) |
+| Sanitizers on the running shell (`NFR-08`) | ASan build through every panel, IPC toggles and two restarts | Pass after D163 |
+
+**Not checked:** Hyprland, niri and Mango (log out, `focusmonitor`, the activation token giving focus, their data-control and virtual-keyboard support; V7); a real logind (Reboot and Shut down were not run, even against the fake); auto-paste reaching a real application (sway accepted the virtual keyboard; nothing was focused to receive it); the image action command; a `DBusActivatable` application; a vertical bar and two monitors for the new panels.
+
 ## Verifying M1 on a real machine
 
 For a Linux machine running Hyprland, niri or MangoWM. Nothing needs installing system-wide: Shelly runs from its build directory.
@@ -164,6 +190,13 @@ Show CPU, RAM and Weather (Settings › Bar › Widgets, the eyes), choose a pla
 3. **Battery** (`BAT-01`–`BAT-05`): on a laptop the level and time; the wheel changes the brightness of that monitor; the popup's brightness slider, power profiles, refresh rates (on a monitor with several) and health.
 4. **Bluetooth** (`BTW-01`, `BTW-02`): switch the adapter, scan, pair a device (any PIN or code prompt shows in the panel), connect, disconnect, forget.
 5. Every panel: a second click on its widget, Escape and a click elsewhere close it; only one is open at a time.
+
+### 4c. Panels (M4)
+
+1. **Launcher** (`LCH-01`–`LCH-07`): `shelly msg launcher toggle` from a key binding; type, arrows, Enter; the window gets focus; a terminal application opens in your terminal; `2+2` Enter puts 4 on the clipboard.
+2. **Clipboard** (`CLW-01`–`CLW-04`): copy text and a screenshot in other applications; open the panel; Enter on an entry pastes it into the focused window (auto-paste); pin, delete, clear.
+3. **Session** (`SES-01`–`SES-07`): open, move with the arrows, Escape. **Suspend, Reboot, Shut down and Log out act at once**; try them only when that is wanted.
+4. **Calendar** (`CLK-04`): click the clock; Page Up and Page Down; the date line returns to today.
 
 ### 5. What to send back
 

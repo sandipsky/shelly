@@ -508,6 +508,72 @@ namespace shelly::config {
           {"weight", "bold"}
       ));
 
+      // The calendar popup (CLK-04): the reference's [shell] date_format and
+      // [control_center.calendar] show_week_numbers, moved under the clock that opens it
+      // (docs/parity/calendar.md, points 2 and 3).
+      out.push_back(describe(
+          text("widget.clock.date_format", "%A, %x", "CLK-04"), page, "Clock", "Popup", "Calendar date format",
+          "The date above the calendar's month grid, in the same tokens as the clock format. Empty shows none.",
+          {"calendar", "date", "heading", "strftime"}
+      ));
+      out.push_back(describe(
+          boolean("widget.clock.show_week_numbers", false, "CLK-04"), page, "Clock", "Popup", "Week numbers",
+          "Show ISO 8601 week numbers beside the calendar's month grid.", {"calendar", "week", "iso"}
+      ));
+
+      // Clipboard: the reference's [shell] clipboard_* keys, without the prefix the table
+      // name now carries (CLW-03; docs/parity/clipboard.md, points 1 to 4).
+      out.push_back(describe(
+          boolean("widget.clipboard.enabled", true, "CLW-03"), page, "Clipboard", "General", "Record clipboard history",
+          "Record copied text and images, and offer them in the clipboard panel. Off records and stores nothing.",
+          {"history", "privacy", "record", "copy"}
+      ));
+      out.push_back(describe(
+          boolean("widget.clipboard.keep_from_closed_apps", true, "CLW-03"), page, "Clipboard", "General",
+          "Keep clipboard from closed apps",
+          "Keep the last copied item available to paste after the application you copied it from closes.",
+          {"persist", "paste", "closed", "quit"}
+      ));
+      const Condition history_on = when("widget.clipboard.enabled", {"true"}, "Clipboard history is off.");
+      Setting history_size = integer("widget.clipboard.history_max_entries", 100, 10, 10000, "CLW-03");
+      history_size.step = 10;
+      history_size.enabled_when = history_on;
+      out.push_back(describe(
+          std::move(history_size), page, "Clipboard", "General", "History size",
+          "Most unpinned entries kept in clipboard history. Pinned entries do not count.",
+          {"entries", "limit", "count", "max"}
+      ));
+      Setting confirm_clear = boolean("widget.clipboard.confirm_clear_history", true, "CLW-03");
+      confirm_clear.enabled_when = history_on;
+      out.push_back(describe(
+          std::move(confirm_clear), page, "Clipboard", "General", "Confirm clear history",
+          "Ask before clearing the history or deleting an unpinned entry. Pinned entries always ask.",
+          {"confirm", "delete", "clear"}
+      ));
+      Setting auto_paste = choice(
+          "widget.clipboard.auto_paste", "auto",
+          {{"off", "Off", ""},
+           {"auto", "Auto", ""},
+           {"ctrl_v", "Ctrl+V", ""},
+           {"ctrl_shift_v", "Ctrl+Shift+V", ""},
+           {"shift_insert", "Shift+Insert", ""}},
+          "CLW-03"
+      );
+      auto_paste.enabled_when = history_on;
+      out.push_back(describe(
+          std::move(auto_paste), page, "Clipboard", "General", "Auto-paste",
+          "Paste a chosen entry into the focused window. Auto uses Ctrl+Shift+V for text and Ctrl+V for images.",
+          {"paste", "type", "keyboard", "shortcut"}
+      ));
+      Setting image_action = text("widget.clipboard.image_action_command", "", "CLW-03");
+      image_action.enabled_when = history_on;
+      out.push_back(describe(
+          std::move(image_action), page, "Clipboard", "General", "Image action command",
+          "Command offered on image entries, such as \"gimp {path}\" or \"satty -f -\". {path} is the image file; "
+          "without it the image arrives on standard input.",
+          {"image", "edit", "screenshot", "command"}
+      ));
+
       // Session
       StringList default_actions;
       for (const std::string_view action : kSessionActions) {
@@ -640,6 +706,8 @@ namespace shelly::config {
           {"bar.", 1},
           {"widget.workspaces.", 1},
           {"widget.active_window.", 1},
+          {"widget.clock.date_format", 4}, // The calendar popup (CLK-04).
+          {"widget.clock.show_week_numbers", 4},
           {"widget.clock.", 1},
           {"widget.weather.", 3},
           {"widget.cpu.", 3},
@@ -651,6 +719,7 @@ namespace shelly::config {
           {"widget.audio.", 3},
           {"widget.launcher.", 4},
           {"widget.session.", 4},
+          {"widget.clipboard.", 4},
           {"widget.wallpaper.", 6},
           {"launcher.", 4},
           {"location.name", 3},

@@ -43,6 +43,40 @@ SOFTWARE.
 - **Licence:** GPL-2.0-or-later, the licence of gnome-control-center (its `meson.build` declares `GPL2+`; `COPYING` is the GPL version 2 text). Upstream states no separate licence for the icon, and the SVG carries no licence or copyright text of its own (checked 2026-11-16). This one file stays under the GPL; the rest of Shelly is MIT.
 - **Copyright:** the GNOME Project and the gnome-control-center contributors. Upstream names no individual holder for this file. Accepted by the owner (`docs/DECISIONS.md`, D58).
 
+### fzy — `src/core/fuzzy_match.cpp`
+
+- **What:** the fuzzy scorer of the launcher (`LCH-04`), ported to C++ from the copy the reference vendors in `third_party/fzy` (`match.c`, `bonus.h`, `config.h`). The reference's wrapper (`src/launcher/fuzzy_match.cpp`) is ported with it.
+- **Origin:** <https://github.com/jhawthorn/fzy>.
+- **Licence:** MIT.
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2014 John Hawthorn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+### Launcher widget SVGs — `data/icons/launcher/`
+
+`shell.svg`, `shell-symbolic.svg` and `orbit-symbolic.svg` were drawn for Shelly (M4, D151) and are under Shelly's own licence. No third-party artwork.
+
 ## Ported or copied from Noctalia
 
 Noctalia v5 is the reference implementation (§2 of the requirements). It is MIT-licensed:
@@ -92,6 +126,13 @@ What Shelly takes from it. Every ported file carries a notice in its header poin
 | `src/core/weather.cpp`, `src/services/weather_service.cpp` | `src/system/weather_service.cpp`, `src/shell/bar/widgets/weather_widget.cpp` | Ported: weather codes, glyphs, conversions, parsing, refresh and retry (M3) |
 | `protocols/wlr-foreign-toplevel-management-unstable-v1.xml` | `protocols/` | Copied unchanged; see below |
 | `protocols/wlr-output-management-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M3) |
+| `src/core/launcher.cpp`, `src/services/launcher_service.cpp`, `src/services/app_index.cpp` (launcher entries), `src/ui/panels/launcher_panel.cpp` | `src/launcher/app_provider.cpp`, `src/shell/launcher/launcher_panel.cpp`, `src/system/desktop_entry_launch.cpp`, `src/system/terminal_launch.cpp` | Ported: scoring, usage boost, Exec handling, terminal wrapping, D-Bus activation, the Simple layout (M4) |
+| `src/core/fuzzy_match.cpp` | `src/launcher/fuzzy_match.cpp` and the vendored fzy (above) | Ported (M4) |
+| `src/services/calculator.cpp` | `src/launcher/math_provider.cpp` | Ported: libqalculate set-up and evaluation (M4) |
+| `src/services/session_service.cpp`, the log-out requests of the three backends | `src/shell/session/session_action_runner.cpp`, `session_action_meta.cpp`, `src/compositors/compositor_platform.cpp` | Ported: command lists, log-out chain, glyphs (M4) |
+| `src/core/clipboard.cpp`, `src/services/clipboard_service.cpp`, `src/services/data_control.cpp`, `src/services/virtual_keyboard.cpp`, `src/ui/panels/clipboard_panel.cpp` | `src/shell/wayland/clipboard_service.cpp`, `clipboard_globals.cpp`, `virtual_keyboard_service.cpp`, `src/shell/clipboard/clipboard_panel.cpp`, `clipboard_paste.cpp` | Ported: MIME choice, history rules, manifest, re-offering, auto-paste, the panel (M4) |
+| `src/core/calendar.cpp`, `src/core/time_format.cpp` (`locale_first_weekday`), `src/ui/widgets/clock/calendar_popup.cpp` | `src/shell/calendar/calendar_view.cpp`, `src/shell/control_center/tabs/calendar_tab.cpp`, `src/time/time_format.cpp` | Ported: the month grid, week numbers, the first weekday (M4) |
+| `protocols/wlr-data-control-unstable-v1.xml`, `protocols/virtual-keyboard-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M4) |
 
 ## Wayland protocol XML
 
@@ -131,7 +172,54 @@ purpose.  It is provided "as is" without express or implied
 warranty.
 ```
 
-The ext-* protocols are not copied: they come from the system's wayland-protocols at build time.
+`protocols/wlr-data-control-unstable-v1.xml` is the wlroots protocol, copied from the reference's `protocols/` directory unchanged (M4). Its own notice, which the file keeps:
+
+```
+Copyright © 2018 Simon Ser
+Copyright © 2019 Ivan Molodetskikh
+
+Permission to use, copy, modify, distribute, and sell this
+software and its documentation for any purpose is hereby granted
+without fee, provided that the above copyright notice appear in
+all copies and that both that copyright notice and this permission
+notice appear in supporting documentation, and that the name of
+the copyright holders not be used in advertising or publicity
+pertaining to distribution of the software without specific,
+written prior permission.  The copyright holders make no
+representations about the suitability of this software for any
+purpose.  It is provided "as is" without express or implied
+warranty.
+```
+
+`protocols/virtual-keyboard-unstable-v1.xml` is the virtual-keyboard protocol, copied from the reference's `protocols/` directory unchanged (M4). Its own notice, which the file keeps:
+
+```
+Copyright © 2008-2011 Kristian Høgsberg
+Copyright © 2010-2013 Intel Corporation
+Copyright © 2012-2013 Collabora, Ltd.
+Copyright © 2018 Purism SPC
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+The ext-* protocols (ext-workspace-v1, ext-data-control-v1) are not copied: they come from the system's wayland-protocols at build time.
 
 ## Data services
 
@@ -155,3 +243,5 @@ Shelly links these as system libraries. They are not distributed with Shelly's s
 | nlohmann/json (header-only) | Compositor IPC, Open-Meteo responses | MIT |
 | WirePlumber (libwireplumber-0.5), PipeWire | Audio | MIT |
 | libsoup 3 | HTTP for weather and the place search | LGPL-2.0-or-later |
+| libqalculate | The launcher's calculator (`LCH-05`) | **GPL-2.0-or-later.** The reference links it too. A distributed `shelly` binary therefore falls under the GPL's terms; Shelly's own source stays MIT. |
+| xkbcommon | The keymap of clipboard auto-paste | MIT |

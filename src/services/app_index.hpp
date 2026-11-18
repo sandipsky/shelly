@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/launcher.hpp"
 #include "services/app_identity.hpp"
 
 #include <memory>
@@ -15,6 +16,23 @@ namespace shelly {
 
 namespace shelly::services {
 
+  // One application the launcher offers (LCH-03; docs/parity/launcher.md, "Application
+  // entries"): shown in menus (NoDisplay, Hidden, OnlyShowIn and NotShowIn honoured).
+  struct LaunchableApp {
+    std::string id;                // The desktop id without ".desktop".
+    std::string path;              // The desktop file: the key of its launch count.
+    std::string name;              // Name=, localised.
+    std::string description;       // GenericName=, else Comment= (LCH-03).
+    std::string icon;              // Icon=: a themed name or a path; empty for none.
+    std::string exec;              // Exec=, raw: escapes not yet decoded.
+    std::string working_directory; // Path=
+    bool terminal = false;         // Terminal=
+    bool dbus_activatable = false; // DBusActivatable=
+    launcher::Searchable searchable;
+
+    bool operator==(const LaunchableApp&) const = default;
+  };
+
   // The installed applications, as far as window icons and names need them (AW-04).
   //
   // Reading every desktop file is a file scan, so it runs on a worker thread and the
@@ -22,7 +40,7 @@ namespace shelly::services {
   // empty and callers fall back to what they have. The list is read again when
   // applications are installed or removed.
   //
-  // The launcher's application list (M4) will grow out of this.
+  // The same scan gives the launcher's list (LCH-03).
   class AppIndex {
   public:
     AppIndex();
@@ -33,12 +51,17 @@ namespace shelly::services {
     // Sorted by name. Empty until the first scan has finished.
     [[nodiscard]] const std::vector<AppEntry>& entries() const { return entries_; }
 
+    // What the launcher lists, in its alphabetical order (strcoll on the lower-cased
+    // name, as the reference). Empty until the first scan has finished.
+    [[nodiscard]] const std::vector<LaunchableApp>& launchable() const { return launchable_; }
+
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
 
   private:
     void rescan();
 
     std::vector<AppEntry> entries_;
+    std::vector<LaunchableApp> launchable_;
     sigc::signal<void()> signal_changed_;
 
     GMainContext* context_;

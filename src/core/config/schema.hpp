@@ -89,7 +89,7 @@ namespace shelly::config {
   // The milestone whose features are built (requirements §10). Until M9 not every
   // feature exists; Settings shows a setting only once its feature does, and the widget
   // editor marks widgets that are not there yet.
-  inline constexpr int kBuiltMilestone = 3;
+  inline constexpr int kBuiltMilestone = 4;
 
   struct Setting {
     std::string key; // Dotted path in config.toml, for example "bar.thickness".
@@ -113,6 +113,7 @@ namespace shelly::config {
     std::string group;   // Card title on the page (SET-04).
     Control control = Control::Custom;
     std::string unit;                      // "px", "pt", "%".
+    std::int64_t step = 1;                 // Int with a Stepper: how far one press moves.
     double display_scale = 1.0;            // Stored value times this is what the row shows (0.0-1.0 shown as 0-100 %).
     std::optional<Condition> visible_when; // "Shown only when" (SET-11).
     std::optional<Condition> enabled_when; // Disabled with `reason` as a tooltip otherwise (SET-11).

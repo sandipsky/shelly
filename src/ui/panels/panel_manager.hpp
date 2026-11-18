@@ -36,6 +36,9 @@ namespace shelly::ui {
     // The screen edge of the bar the anchor sits on.
     Gtk::PositionType bar_edge = Gtk::PositionType::TOP;
     PanelPlacement placement = PanelPlacement::NearWidget;
+    // The layer surface's namespace, for compositor layer rules (ARCH-25): the launcher
+    // has its own; every other panel is "shelly-panel".
+    std::string layer_namespace = "shelly-panel";
     // Returns the panel body, a managed widget (normally a ui::Panel).
     std::function<Gtk::Widget*()> build;
   };
@@ -63,12 +66,22 @@ namespace shelly::ui {
     PanelManager(const PanelManager&) = delete;
     PanelManager& operator=(const PanelManager&) = delete;
 
+    // IPC-02: where a panel without an anchor or a monitor opens, normally the output
+    // with keyboard focus. Without a resolver, or when it has no answer, the first
+    // output is used.
+    void set_focused_monitor(std::function<Glib::RefPtr<Gdk::Monitor>()> resolver) {
+      focused_monitor_ = std::move(resolver);
+    }
+
     // Opens the panel, or closes it if this very panel is open from this anchor.
     void toggle(PanelRequest request);
     // Opens the panel, closing any other first.
     void open(PanelRequest request);
     // Closes the open panel, if any, with its closing animation.
     void close();
+    // Closes it at once, without the animation, so the keyboard goes straight back to the
+    // window underneath (clipboard auto-paste).
+    void close_immediately() { close_now(); }
 
     [[nodiscard]] bool is_open() const;
     // The id of the open panel; empty when none is open.
@@ -93,6 +106,7 @@ namespace shelly::ui {
 
     Gtk::Application& application_;
     bool exclusive_shield_;
+    std::function<Glib::RefPtr<Gdk::Monitor>()> focused_monitor_;
     Glib::RefPtr<Gio::ListModel> monitors_;
     std::unique_ptr<Open> open_;
     // A panel that is playing its closing animation; destroyed when it ends.

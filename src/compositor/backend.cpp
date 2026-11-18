@@ -58,6 +58,16 @@ namespace shelly::compositor {
     return Kind::Generic;
   }
 
+  std::string Backend::focused_output() const {
+    for (const Workspace& workspace : workspaces()) {
+      if (workspace.focused && !workspace.output.empty()) {
+        return workspace.output;
+      }
+    }
+    const std::optional<Window>& window = active_window();
+    return window ? window->output : std::string{};
+  }
+
   const std::vector<Output>& Backend::outputs() const {
     static const std::vector<Output> kNone;
     return outputs_ ? outputs_->outputs() : kNone;

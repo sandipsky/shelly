@@ -2,9 +2,11 @@
 
 #include "core/glyphs.hpp"
 #include "core/tokens.hpp"
+#include "settings/launcher_icon_picker.hpp"
 #include "settings/layout.hpp"
 #include "settings/location_picker.hpp"
 #include "settings/pages.hpp"
+#include "settings/session_actions_editor.hpp"
 #include "settings/setting_row.hpp"
 #include "settings/widget_editor.hpp"
 #include "ui/components/card.hpp"
@@ -26,6 +28,18 @@ namespace shelly::settings {
     constexpr int kRevealAttempts = 30;
 
     constexpr std::string_view kWidgetsGroup = "Widgets";
+
+    // A setting edited by a bespoke editor inside its group, or nothing (Control::Custom
+    // settings without one are edited elsewhere: the lanes, the eyes, the place search).
+    Gtk::Widget* make_custom_editor(Context& context, const config::Setting& setting) {
+      if (setting.key == "widget.launcher.icon") {
+        return Gtk::make_managed<LauncherIconPicker>(context); // LW-02
+      }
+      if (setting.key == "widget.session.actions") {
+        return Gtk::make_managed<SessionActionsEditor>(context); // SES-01, with hidden_actions
+      }
+      return nullptr;
+    }
 
   } // namespace
 
@@ -142,7 +156,19 @@ namespace shelly::settings {
 
       ui::Card* card = nullptr;
       for (const config::Setting& setting : all) {
-        if (!here(setting) || setting.group != group || setting.control == config::Control::Custom) {
+        if (!here(setting) || setting.group != group) {
+          continue;
+        }
+        if (setting.control == config::Control::Custom) {
+          Gtk::Widget* editor = make_custom_editor(context_, setting);
+          if (editor == nullptr) {
+            continue;
+          }
+          if (card == nullptr) {
+            card = Gtk::make_managed<ui::Card>(group);
+          }
+          card->add(*editor);
+          custom_rows_.emplace(setting.key, editor);
           continue;
         }
         if (card == nullptr) {
@@ -182,6 +208,18 @@ namespace shelly::settings {
     }
     if (location_picker_ != nullptr && key.starts_with("location.")) {
       return location_picker_;
+    }
+    // The hidden actions are the eyes of the session action list.
+    const std::string_view custom_key = key == "widget.session.hidden_actions" ? "widget.session.actions" : key;
+    if (const auto custom = custom_rows_.find(custom_key); custom != custom_rows_.end()) {
+      // A picker hidden by "shown only when" points at the setting that would show it.
+      if (!custom->second->get_visible()) {
+        const config::Setting* setting = config::Schema::instance().find(custom_key);
+        if (setting != nullptr && setting->visible_when) {
+          return row_for(setting->visible_when->key);
+        }
+      }
+      return custom->second;
     }
     return editor_ != nullptr ? editor_->row_for(key) : nullptr;
   }

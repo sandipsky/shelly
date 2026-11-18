@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <format>
 #include <glib.h>
+#include <langinfo.h>
 #include <locale>
 #include <optional>
 #include <stdexcept>
@@ -259,6 +261,31 @@ namespace shelly::time_format {
       out.push_back(c);
     }
     return out;
+  }
+
+  int locale_first_weekday() {
+    // The reference's localeFirstDayOfWeek(). The _NL_TIME_* week items are glibc's
+    // own; elsewhere the week starts on Monday.
+#ifdef __GLIBC__
+    // WEEK_1STDAY is a YYYYMMDD date packed into the low 32 bits of the returned
+    // pointer; FIRST_WEEKDAY is a 1-based offset from that date's weekday, in its first byte.
+    const char* first_weekday_info = nl_langinfo(_NL_TIME_FIRST_WEEKDAY);
+    const auto week_1stday =
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(nl_langinfo(_NL_TIME_WEEK_1STDAY)));
+    if (first_weekday_info != nullptr && week_1stday > 0) {
+      const int first_weekday = static_cast<unsigned char>(*first_weekday_info);
+      const std::chrono::year_month_day anchor{
+          std::chrono::year{static_cast<int>(week_1stday / 10000)}
+          / std::chrono::month{static_cast<unsigned>((week_1stday / 100) % 100)}
+          / std::chrono::day{static_cast<unsigned>(week_1stday % 100)}
+      };
+      if (first_weekday >= 1 && anchor.ok()) {
+        const auto anchor_weekday = static_cast<int>(std::chrono::weekday{std::chrono::sys_days{anchor}}.c_encoding());
+        return (anchor_weekday + first_weekday - 1) % 7;
+      }
+    }
+#endif
+    return 1;
   }
 
 } // namespace shelly::time_format

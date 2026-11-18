@@ -66,6 +66,7 @@ namespace shelly::compositor {
     capabilities.active_window = true;
     capabilities.maximize = true;
     capabilities.close = true;
+    capabilities.log_out = true;
     return capabilities;
   }
 
@@ -125,6 +126,20 @@ namespace shelly::compositor {
         );
       }
     });
+  }
+
+  // The reference runs `mmsg dispatch quit`; this sends the same command over the socket
+  // the backend already uses (docs/parity/session.md, "Log out").
+  void MangoBackend::log_out(std::function<void(bool)> done) {
+    ipc::request(
+        socket_path_, "dispatch quit\n", request_options(), [done = std::move(done)](std::optional<std::string> reply) {
+          const bool ok = reply.has_value() && mango::reply_is_success(*reply);
+          if (!ok) {
+            kLog.warning("Mango did not accept quit: {}", reply.value_or("no reply"));
+          }
+          done(ok);
+        }
+    );
   }
 
   void MangoBackend::switch_to(const Workspace& workspace) {

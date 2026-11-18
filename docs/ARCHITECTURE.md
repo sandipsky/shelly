@@ -7,7 +7,7 @@ Statements here are of two kinds:
 - **Required** — taken from the requirements, cited by ID.
 - **Proposed** — a design choice made here to fill a gap. Marked "(proposed)". Each one must be confirmed against the Noctalia reference during M0 and recorded in `docs/DECISIONS.md`, or replaced.
 
-This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98). Since M3 the panel manager (§7.3) and the status services (§6) exist as D122 to D143 describe: system daemons are read through a shared GDBus layer (`services/dbus.hpp`) whose proxies and object managers follow their peer's name owner; audio runs on WirePlumber's client library on GTK's own main context, with no PipeWire thread (§8 is corrected); output modes come from `wlr-output-management` for every backend (D129). Settings also uses services for the place search and for the widget editor's availability hints (D139, D140).
+This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98). Since M3 the panel manager (§7.3) and the status services (§6) exist as D122 to D143 describe: system daemons are read through a shared GDBus layer (`services/dbus.hpp`) whose proxies and object managers follow their peer's name owner; audio runs on WirePlumber's client library on GTK's own main context, with no PipeWire thread (§8 is corrected); output modes come from `wlr-output-management` for every backend (D129). Settings also uses services for the place search and for the widget editor's availability hints (D139, D140). Since M4 the launcher, clipboard and session panels exist as D144 to D163 describe: the shell's IPC toggles open them on the focused output; clipboard history speaks data-control on GDK's connection and keeps its files on a worker; the calculator runs libqalculate on a worker; session actions go through logind over D-Bus.
 
 ## 1. System overview
 
@@ -152,14 +152,14 @@ Each service is a main-thread object holding state, emitting change signals and 
 | Weather | Open-Meteo over HTTP | Weather widget |
 | Location and sun times | Local computation; Open-Meteo geocoding | Weather, night light |
 | Notifications | Owns `org.freedesktop.Notifications` | Toasts, history panel, widget, OSD (DND) |
-| Clipboard history | `ext-data-control-v1` or `wlr-data-control` (`ARCH-27`) | Clipboard widget and panel |
-| Applications | Desktop entries, usage counts | Launcher, active window icon |
-| Calculator | libqalculate, offline | Launcher |
+| Clipboard history | `ext-data-control-v1` or `wlr-data-control` (`ARCH-27`), chosen once the first list of globals has arrived (D155); a virtual keyboard for auto-paste (D156) | Clipboard widget and panel, the launcher's calculator copy |
+| Applications | Desktop entries through GIO (D147), usage counts (D148) | Launcher, active window icon |
+| Calculator | libqalculate, offline, on a worker (D150) | Launcher |
 | Wallpaper | Folder scan, slideshow timer, image decode | Wallpaper surfaces, picker, lock background |
 | Idle | `ext-idle-notify-v1`, Wayland and `org.freedesktop.ScreenSaver` inhibitors | Power feature |
 | Gamepad (new) | libudev + libevdev | Idle |
 | Night light | `wlr-gamma-control` | Night Light page, OSD |
-| Session | logind, compositor backend | Session panel, lock screen, idle |
+| Session | logind over D-Bus, the compositor's log out, uwsm (D152) | Session panel, lock screen, idle |
 | Authentication | PAM, service name `shelly` | Lock screen |
 | Accounts | AccountsService (optional), `~/.face`, GECOS | Lock screen |
 | System font (new) | GSettings `org.gnome.desktop.interface` | The shell applies Appearance › Font to it; the Appearance page reads it (D98) |
@@ -275,7 +275,7 @@ SettingsWindow
 | Worker threads or async I/O | PAM, image decoding and thumbnailing, folder scans, HTTP, libqalculate evaluation if it can be slow |
 | PipeWire | No thread of its own: WirePlumber's `WpCore` runs on the main context, as the reference also dispatches PipeWire on its main thread (D127) |
 
-Service state is only touched on the main thread. Workers hand results back through the main context (`post_to_main_context`). Since M3 the workers are: the system monitor's `/proc` reads, backlight discovery and the sysfs fallback write, rfkill, and the weather cache (each a `SerialWorker`).
+Service state is only touched on the main thread. Workers hand results back through the main context (`post_to_main_context`). Since M3 the workers are: the system monitor's `/proc` reads, backlight discovery and the sysfs fallback write, rfkill, and the weather cache (each a `SerialWorker`). M4 adds the calculator (libqalculate lives on its worker for its whole life), the launcher's usage file, the clipboard's files and checksums, and the clipboard panel's image decoding.
 
 ## 9. IPC
 

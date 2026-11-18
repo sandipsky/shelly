@@ -235,3 +235,10 @@ window.shelly-bar {
 .shelly-bar-widget-pill.shelly-battery.low {
   color: var(--shelly-error);
 }
+
+/* ---- Launcher widget (LW-01 to LW-04) ------------------------------------------ */
+
+/* A bundled or chosen SVG, at the size of a bar glyph (LW-02). */
+.shelly-launcher-widget-image {
+  -gtk-icon-size: var(--shelly-bar-glyph-scale);
+}

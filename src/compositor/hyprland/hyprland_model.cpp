@@ -246,6 +246,8 @@ namespace shelly::compositor::hyprland {
                : std::format("dispatch workspace {}", selector);
   }
 
+  std::string dispatch_exit(bool lua) { return lua ? "dispatch hl.dsp.exit()" : "dispatch exit"; }
+
   std::string dispatch_focus_monitor(std::string_view monitor, bool lua) {
     return lua ? std::format("dispatch hl.dsp.focus({{ monitor = \"{}\" }})", monitor)
                : std::format("dispatch focusmonitor {}", monitor);

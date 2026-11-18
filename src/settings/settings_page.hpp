@@ -33,10 +33,12 @@ namespace shelly::settings {
     // has no row on this page.
     bool reveal(const std::string& key);
 
+    // The row, editor or picker that shows `key` on this page; nullptr when none does.
+    [[nodiscard]] Gtk::Widget* row_for(std::string_view key) const;
+
   private:
     void build_header();
     void build_groups();
-    [[nodiscard]] Gtk::Widget* row_for(std::string_view key) const;
     void highlight(Gtk::Widget& row);
     void stop_highlight();
 
@@ -47,6 +49,9 @@ namespace shelly::settings {
     std::map<std::string, SettingRow*, std::less<>> rows_;
     WidgetEditor* editor_ = nullptr;
     Gtk::Widget* location_picker_ = nullptr; // On the Weather sub-page: edits location.*.
+    // Bespoke editors inside a group, by the key they edit (the launcher's icon, the
+    // session actions).
+    std::map<std::string, Gtk::Widget*, std::less<>> custom_rows_;
 
     Gtk::Widget* highlighted_ = nullptr;
     sigc::connection highlighted_destroyed_;

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Part of Shelly, MIT licence. -->
+  <path fill="#2e3436" d="M8.00 13.50 L0.22 8.05 A9.5 9.5 0 0 1 2.39 5.83 Z"/>
+  <path fill="#2e3436" d="M8.00 13.50 L2.94 5.46 A9.5 9.5 0 0 1 5.80 4.26 Z"/>
+  <path fill="#2e3436" d="M8.00 13.50 L6.45 4.13 A9.5 9.5 0 0 1 9.55 4.13 Z"/>
+  <path fill="#2e3436" d="M8.00 13.50 L10.20 4.26 A9.5 9.5 0 0 1 13.06 5.46 Z"/>
+  <path fill="#2e3436" d="M8.00 13.50 L13.61 5.83 A9.5 9.5 0 0 1 15.78 8.05 Z"/>
+  <rect fill="#2e3436" x="6" y="13" width="4" height="2.5" rx="1"/>
+</svg>
