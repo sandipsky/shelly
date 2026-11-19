@@ -65,6 +65,8 @@ namespace shelly::compositor::hyprland {
   // Ends the session (SES-06; docs/parity/session.md, "Log out").
   [[nodiscard]] std::string dispatch_exit(bool lua);
   [[nodiscard]] std::string dispatch_focus_monitor(std::string_view monitor, bool lua);
+  // PWR-11: every monitor off or on (the reference's hyprland_output_backend.cpp).
+  [[nodiscard]] std::string dispatch_dpms(bool on, bool lua);
 
   // Whether an event can change anything the model holds.
   [[nodiscard]] bool event_changes_model(std::string_view name);

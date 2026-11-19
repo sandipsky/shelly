@@ -134,8 +134,8 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(setting("widget.bluetooth.connect_when_enabled").is_built());
   CHECK(setting("location.latitude").is_built());                         // The Weather widget's place (WX-04).
   CHECK(setting("widget.bluetooth.connection_notifications").is_built()); // Toasts exist since M5.
-  CHECK_FALSE(setting("location.custom_schedule").is_built());            // Night light (M8).
-  CHECK_FALSE(setting("power.battery.suspend_after").is_built());
+  CHECK(setting("location.custom_schedule").is_built());                  // Night light (M8).
+  CHECK(setting("power.battery.suspend_after").is_built());
   CHECK(find_widget("clock")->is_built());
   CHECK(find_widget("battery")->is_built());
   // M4: the panels, their widgets and the calendar's keys.
@@ -145,12 +145,12 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(setting("launcher.display").is_built());
   CHECK(setting("widget.clipboard.history_max_entries").is_built());
   CHECK(setting("widget.clock.date_format").is_built());
-  // M5: notifications, the OSD and their pages; night light's kind waits for M8.
+  // M5: notifications, the OSD and their pages; night light's kind came with M8.
   CHECK(find_widget("notifications")->is_built());
   CHECK(setting("notification.position").is_built());
   CHECK(setting("notification.filter.<name>.match").is_built());
   CHECK(setting("osd.kinds.lock_keys").is_built());
-  CHECK_FALSE(setting("osd.kinds.nightlight").is_built());
+  CHECK(setting("osd.kinds.nightlight").is_built());
   // M6: the wallpaper, its widget, the backdrop and the per-monitor folders.
   CHECK(find_widget("wallpaper")->is_built());
   CHECK(setting("wallpaper.transition").is_built());
@@ -161,7 +161,30 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(setting("lockscreen.enabled").is_built());
   CHECK(setting("lockscreen.transition").is_built());
   CHECK(setting("lockscreen.monitors").is_built());
-  CHECK_FALSE(setting("power.plugged_in.screen_off_after").is_built()); // M8
+  // M8: power, night light and their pages; auto-hide's On and Smart wait for M9.
+  CHECK(setting("power.plugged_in.screen_off_after").is_built());
+  CHECK(setting("nightlight.temperature_night").is_built());
+  CHECK(setting("location.sunrise").is_built());
+}
+
+TEST_CASE("night light keeps the reference's keys and defaults", "[schema]") {
+  // NL-01 to NL-06; docs/parity/nightlight.md, "Settings".
+  const Snapshot defaults;
+  CHECK_FALSE(defaults.get_bool("nightlight.enabled"));
+  CHECK_FALSE(defaults.get_bool("nightlight.force"));
+  CHECK(defaults.get_int("nightlight.temperature_day") == 6500);
+  CHECK(defaults.get_int("nightlight.temperature_night") == 4000);
+  CHECK(setting("nightlight.temperature_day").minimum == 1000.0);
+  CHECK(setting("nightlight.temperature_day").maximum == 10000.0);
+  CHECK(setting("nightlight.temperature_night").page == Page::NightLight);
+  CHECK_FALSE(defaults.get_bool("location.custom_schedule"));
+  CHECK(defaults.get_string("location.sunset") == "20:30");
+  CHECK(defaults.get_string("location.sunrise") == "07:30");
+  // PWR-01 to PWR-04: the defaults of Appendix A, Never as 0.
+  CHECK(defaults.get_int("power.battery.screen_off_after") == 300);
+  CHECK(defaults.get_int("power.battery.suspend_after") == 900);
+  CHECK(defaults.get_int("power.plugged_in.screen_off_after") == 600);
+  CHECK(defaults.get_int("power.plugged_in.suspend_after") == 0);
 }
 
 TEST_CASE("the lock screen keeps the reference's keys and defaults", "[schema]") {

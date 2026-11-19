@@ -2,8 +2,8 @@
 #
 # wayland-scanner turns each XML into a client header and a C source. The ext-*
 # protocols come from the system's wayland-protocols package; the wlr-* ones are not
-# part of it, so their XML is kept here (taken from the reference, see
-# THIRD_PARTY_NOTICES.md).
+# part of it, so their XML is kept here (taken from the reference, and one from upstream
+# wlr-protocols; see THIRD_PARTY_NOTICES.md).
 
 wayland_protocols_dir = wayland_protocols_dep.get_variable('pkgdatadir')
 
@@ -18,6 +18,13 @@ protocol_xmls = {
   'virtual-keyboard-unstable-v1': meson.current_source_dir() / 'virtual-keyboard-unstable-v1.xml',
   # The lock screen's desktop capture, for its transitions and blurred_desktop (LOCK-07).
   'wlr-screencopy-unstable-v1': meson.current_source_dir() / 'wlr-screencopy-unstable-v1.xml',
+  # Idle time (PWR-10).
+  'ext-idle-notify-v1': wayland_protocols_dir / 'staging' / 'ext-idle-notify' / 'ext-idle-notify-v1.xml',
+  # Screens off and on where the compositor has no IPC of its own for it (PWR-11). Not in
+  # the reference: taken from upstream wlr-protocols.
+  'wlr-output-power-management-unstable-v1': meson.current_source_dir() / 'wlr-output-power-management-unstable-v1.xml',
+  # Night light's colour temperature (NL-10).
+  'wlr-gamma-control-unstable-v1': meson.current_source_dir() / 'wlr-gamma-control-unstable-v1.xml',
 }
 
 protocol_headers = []

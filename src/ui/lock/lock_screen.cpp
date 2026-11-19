@@ -113,7 +113,8 @@ namespace shelly::ui::lock_ui {
       kLog.warning("XDG_RUNTIME_DIR is not set: no lock marker, so a crash while locked cannot relock (LOCK-22)");
     }
     s_.lock.set_supported(supported_);
-    s_.lock.set_locker([this] { return lock(false); });
+    // LOCK-07: no transition while the screens are off (PWR-17).
+    s_.lock.set_locker([this](bool instant) { return lock(instant); });
 
     fingerprint_.set_authenticated([this] {
       if (locked_state()) {

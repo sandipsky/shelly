@@ -1,5 +1,8 @@
 #include "settings/availability.hpp"
 
+#include "compositor/backend.hpp"
+
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <gdk/wayland/gdkwayland.h>
@@ -28,6 +31,7 @@ namespace shelly::settings {
       : store_(store), bluez_(G_BUS_TYPE_SYSTEM, "org.bluez", "/"), proc_stat_(readable("/proc/stat")),
         proc_meminfo_(readable("/proc/meminfo")) {
     bluez_.signal_changed().connect([this] { signal_changed_.emit(); });
+    upower_.signal_changed().connect([this] { signal_changed_.emit(); }); // PWR-14
     // Whether the compositor offers clipboard access: its globals, read on GDK's own
     // connection (ARCH-21). They arrive on the main loop; until then, no hint.
     data_control_ = true;
@@ -49,6 +53,15 @@ namespace shelly::settings {
                 if (std::strcmp(interface, "zwlr_screencopy_manager_v1") == 0) {
                   self->saw_screencopy_ = true;
                 }
+                if (std::strcmp(interface, "ext_idle_notifier_v1") == 0) {
+                  self->saw_idle_notify_ = true;
+                }
+                if (std::strcmp(interface, "zwlr_output_power_manager_v1") == 0) {
+                  self->saw_output_power_ = true;
+                }
+                if (std::strcmp(interface, "zwlr_gamma_control_manager_v1") == 0) {
+                  self->saw_gamma_ = true;
+                }
               },
           .global_remove = [](void*, wl_registry*, std::uint32_t) {},
       };
@@ -63,6 +76,9 @@ namespace shelly::settings {
             self->sync_ = nullptr;
             self->session_lock_ = self->saw_session_lock_;
             self->screencopy_ = self->saw_screencopy_;
+            self->idle_notify_ = self->saw_idle_notify_;
+            self->output_power_ = self->saw_output_power_;
+            self->gamma_ = self->saw_gamma_;
             self->signal_changed_.emit();
           },
       };
@@ -98,6 +114,36 @@ namespace shelly::settings {
         || key == "lockscreen.edge_smoothness";
     if (needs_capture && !screencopy_) {
       return "Not available: the compositor offers no screen capture (wlr-screencopy), which this needs.";
+    }
+    return std::nullopt;
+  }
+
+  std::optional<std::string> WidgetAvailability::power_reason(std::string_view key) const {
+    if (!idle_notify_) {
+      return "Not available: this compositor does not report idle time (it lacks ext-idle-notify-v1).";
+    }
+    if (key.starts_with("power.battery.")) {
+      if (!upower_.running()) {
+        return "Not available: UPower is not running, so Shelly cannot tell battery from mains power. The Plugged in "
+               "times apply.";
+      }
+      if (!upower_.battery()) {
+        return "Not available: this machine has no battery. The Plugged in times always apply.";
+      }
+    }
+    // Hyprland, niri and Mango turn screens off through their own IPC (docs/parity/idle.md,
+    // point 3); any other compositor needs the protocol.
+    const bool native = compositor::detect([](const char* name) -> const char* { return std::getenv(name); })
+        != compositor::Kind::Generic;
+    if (key.ends_with(".screen_off_after") && !native && !output_power_) {
+      return "Not available: this compositor cannot turn screens off (it lacks wlr-output-power-management).";
+    }
+    return std::nullopt;
+  }
+
+  std::optional<std::string> WidgetAvailability::night_light_reason() const {
+    if (!gamma_) {
+      return "Not available: this compositor cannot change colour temperature (it lacks wlr-gamma-control).";
     }
     return std::nullopt;
   }

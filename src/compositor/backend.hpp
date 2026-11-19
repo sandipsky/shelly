@@ -2,6 +2,7 @@
 
 #include "compositor/fullscreen_watch.hpp"
 #include "compositor/output_management.hpp"
+#include "compositor/output_power.hpp"
 
 #include <functional>
 #include <memory>
@@ -55,11 +56,12 @@ namespace shelly::compositor {
     bool maximize = false;      // toggle_maximize() maximizes; otherwise it falls back to fullscreen (AW-06).
     bool close = false;         // close_active_window() works.
 
-    // Declared for ARCH-11; implemented with their consumers in later milestones. The
-    // output list with its modes is the same for every backend: see Backend::outputs().
-    bool output_power = false; // Screens on and off (PWR-11, M8).
-    bool log_out = false;      // Ending the session (SES-06, M4).
-    bool overview = false;     // Overview state (BAR-15, M9).
+    // The output list with its modes is the same for every backend: see Backend::outputs().
+    // Screens on and off through the compositor's own IPC (PWR-11). Elsewhere
+    // wlr-output-power-management may still do it: see Backend::can_power_outputs().
+    bool output_power = false;
+    bool log_out = false;  // Ending the session (SES-06, M4).
+    bool overview = false; // Overview state (BAR-15, M9).
 
     bool operator==(const Capabilities&) const = default;
   };
@@ -133,6 +135,15 @@ namespace shelly::compositor {
     // For create_backend().
     void attach_fullscreen_watch(std::unique_ptr<FullscreenWatch> watch);
 
+    // PWR-11: every screen off, or back on. Hyprland, niri and Mango through their IPC, as
+    // the reference does (power_outputs()); any other compositor through
+    // wlr-output-power-management (docs/parity/idle.md, point 3). Nothing happens where
+    // neither works.
+    [[nodiscard]] bool can_power_outputs() const;
+    void set_output_power(bool on);
+    // For create_backend().
+    void attach_output_power(std::unique_ptr<OutputPower> power);
+
     [[nodiscard]] sigc::signal<void()>& signal_workspaces_changed() { return signal_workspaces_changed_; }
     [[nodiscard]] sigc::signal<void()>& signal_active_window_changed() { return signal_active_window_changed_; }
     // connected() or capabilities() changed.
@@ -140,6 +151,10 @@ namespace shelly::compositor {
 
   protected:
     Backend() = default;
+
+    // The compositor's own screen power, for a backend whose capabilities() say
+    // output_power.
+    virtual void power_outputs(bool /*on*/) {}
 
     sigc::signal<void()> signal_workspaces_changed_;
     sigc::signal<void()> signal_active_window_changed_;
@@ -150,6 +165,7 @@ namespace shelly::compositor {
     sigc::signal<void()> signal_outputs_changed_;
     std::unique_ptr<FullscreenWatch> fullscreen_;
     sigc::signal<void()> signal_fullscreen_changed_;
+    std::unique_ptr<OutputPower> output_power_;
   };
 
   // Which backend the environment calls for (ARCH-12).

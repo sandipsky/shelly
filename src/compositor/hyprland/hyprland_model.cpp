@@ -253,6 +253,13 @@ namespace shelly::compositor::hyprland {
                : std::format("dispatch focusmonitor {}", monitor);
   }
 
+  std::string dispatch_dpms(bool on, bool lua) {
+    if (lua) {
+      return std::format("dispatch hl.dsp.dpms({{ action = \"{}\"}})", on ? "enable" : "disable");
+    }
+    return on ? "dispatch dpms on" : "dispatch dpms off";
+  }
+
   bool event_changes_model(std::string_view name) {
     constexpr std::string_view kEvents[] = {
         "configreloaded",     "focusedmonv2",    "workspacev2",

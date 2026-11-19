@@ -7,6 +7,7 @@
 #include "services/bluetooth_service.hpp"
 #include "services/brightness_service.hpp"
 #include "services/lock_keys_service.hpp"
+#include "services/night_light_service.hpp"
 #include "services/notification_service.hpp"
 #include "services/power_profiles_service.hpp"
 
@@ -25,7 +26,7 @@ namespace shelly::ui {
   //
   // It listens to the services and shows whatever changed, whoever changed it (OSD-04):
   // volume and device of the default output and input, brightness, Bluetooth power, the
-  // power profile, Do Not Disturb, and the lock keys. The newest change replaces what is
+  // power profile, night light, Do Not Disturb, and the lock keys. The newest change replaces what is
   // shown; the OSD hides hide_delay_ms after the last one. Surfaces exist only while it
   // shows.
   class OsdManager {
@@ -37,6 +38,7 @@ namespace shelly::ui {
       services::PowerProfilesService& power_profiles;
       services::NotificationService& notifications;
       services::LockKeysService& lock_keys;
+      services::NightLightService& night_light;
     };
 
     OsdManager(config::Store& config, compositor::Backend& compositor, Sources sources);

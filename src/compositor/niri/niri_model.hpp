@@ -26,6 +26,8 @@ namespace shelly::compositor::niri {
   [[nodiscard]] std::string close_window_request();
   // Ends the session without niri's own confirmation dialog (SES-06).
   [[nodiscard]] std::string quit_request();
+  // PWR-11: PowerOffMonitors or PowerOnMonitors, as the reference sends them.
+  [[nodiscard]] std::string power_monitors_request(bool on);
 
   // Whether a reply is niri's {"Ok":...}.
   [[nodiscard]] bool reply_is_ok(const std::string& reply);

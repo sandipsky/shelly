@@ -4,6 +4,7 @@
 #include "core/color.hpp"
 #include "core/config/snapshot.hpp"
 #include "core/glyphs.hpp"
+#include "core/night_light.hpp"
 #include "core/time_format.hpp"
 #include "core/tokens.hpp"
 #include "core/wallpaper.hpp"
@@ -41,6 +42,8 @@ namespace shelly::settings {
     constexpr std::string_view kSystemFontSizeKey = "appearance.system_font_size";
     constexpr std::string_view kThicknessKey = "bar.thickness";
     constexpr std::string_view kPositionKey = "bar.position";
+    constexpr std::string_view kDayTemperatureKey = "nightlight.temperature_day";
+    constexpr std::string_view kNightTemperatureKey = "nightlight.temperature_night";
 
     // A value as the bare text a choice control uses for its ids: top, true, 500.
     std::string bare_literal(const Value& value) {
@@ -184,7 +187,14 @@ namespace shelly::settings {
           : (s.display_scale > 1.0 ? 1.0 / s.display_scale : (maximum - minimum) / 100.0);
       auto* control = Gtk::make_managed<ui::Slider>(minimum, maximum, step);
       control->set_unit(unit_suffix(s.unit), s.display_scale);
-      control->signal_value_changed().connect([this](double value) { write_soon(value); });
+      control->signal_value_changed().connect([this](double value) {
+        // An integer setting on a slider (a colour temperature, NL-03) is written whole.
+        if (setting_.type == config::Type::Int) {
+          write_soon(static_cast<std::int64_t>(std::llround(value)));
+        } else {
+          write_soon(value);
+        }
+      });
       show_ = [control](const Value& value) {
         const auto* integer = std::get_if<std::int64_t>(&value);
         control->set_value(integer != nullptr ? static_cast<double>(*integer) : std::get<double>(value));
@@ -427,8 +437,11 @@ namespace shelly::settings {
     if (setting_.key == kFontFamilyKey || setting_.key == kSystemFontSizeKey) {
       connections_.push_back(context_.system_font.signal_changed().connect(on_change)); // APP-04
     }
-    if (setting_.key.starts_with("lockscreen.")) {
-      connections_.push_back(context_.availability.signal_changed().connect(on_change)); // LOCK-20, SET-15
+    if (setting_.key.starts_with("lockscreen.")
+        || setting_.key.starts_with("power.")
+        || setting_.page == config::Page::NightLight) {
+      // LOCK-20, PWR-14, NL-12, SET-15.
+      connections_.push_back(context_.availability.signal_changed().connect(on_change));
     }
   }
 
@@ -477,6 +490,12 @@ namespace shelly::settings {
     if (setting_.key.starts_with("lockscreen.")) {
       return context_.availability.lock_reason(setting_.key); // LOCK-20, SET-15
     }
+    if (setting_.key.starts_with("power.")) {
+      return context_.availability.power_reason(setting_.key); // PWR-14, SET-15
+    }
+    if (setting_.page == config::Page::NightLight) {
+      return context_.availability.night_light_reason(); // NL-12
+    }
     return std::nullopt;
   }
 
@@ -521,6 +540,30 @@ namespace shelly::settings {
   }
 
   void SettingRow::write(config::Value value) {
+    // NL-04: dragging one temperature past the other pushes the other along, as the
+    // reference's sliders do; both are written.
+    if ((setting_.key == kDayTemperatureKey || setting_.key == kNightTemperatureKey)
+        && std::holds_alternative<std::int64_t>(value)) {
+      const config::Snapshot& snapshot = context_.store.snapshot();
+      const night_light::Temperatures current{
+          static_cast<int>(snapshot.get_int(kDayTemperatureKey)),
+          static_cast<int>(snapshot.get_int(kNightTemperatureKey))
+      };
+      const bool day = setting_.key == kDayTemperatureKey;
+      const night_light::Temperatures next =
+          night_light::linked_temperatures(current, day, static_cast<int>(std::get<std::int64_t>(value)));
+      const int other = day ? next.night : next.day;
+      if (other != (day ? current.night : current.day)) {
+        if (!context_.store.set_all({
+                {std::string{kDayTemperatureKey}, config::Value{std::int64_t{next.day}}},
+                {std::string{kNightTemperatureKey}, config::Value{std::int64_t{next.night}}},
+            })) {
+          refresh();
+        }
+        return;
+      }
+      value = std::int64_t{day ? next.day : next.night};
+    }
     if (!context_.store.set(setting_.key, std::move(value))) {
       refresh(); // Refused: show what is really in effect.
     }

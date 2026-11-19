@@ -18,13 +18,17 @@ namespace shelly::services {
   class BrightnessService;
   class CalculatorService;
   class ClipboardService;
+  class GamepadService;
+  class IdleService;
   class LauncherService;
   class LockKeysService;
   class LockService;
   class LoginSession;
   class NetworkService;
+  class NightLightService;
   class NotificationService;
   class PowerProfilesService;
+  class ScreenSaverService;
   class SessionService;
   class SystemFont;
   class SystemMonitor;
@@ -68,7 +72,7 @@ namespace shelly {
     int on_command_line(const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line) override;
 
   private:
-    // The connectors of the outputs present, for services that work per output.
+    // The outputs present, for services that work per output (brightness, night light).
     void sync_outputs();
     // NOT-01, NOT-02: the [notification] keys the service follows.
     void follow_notification_settings();
@@ -101,9 +105,13 @@ namespace shelly {
     std::unique_ptr<services::NetworkService> network_;
     std::unique_ptr<services::BluetoothService> bluetooth_;
     std::unique_ptr<services::WeatherService> weather_;
+    std::unique_ptr<services::NightLightService> night_light_;
     std::unique_ptr<services::LockService> lock_;
     std::unique_ptr<services::LoginSession> login_;
     std::unique_ptr<services::SessionService> session_;
+    std::unique_ptr<services::ScreenSaverService> screensaver_;
+    std::unique_ptr<services::GamepadService> gamepad_;
+    std::unique_ptr<services::IdleService> idle_; // Gives the screens back before the above go.
     std::unique_ptr<services::LauncherService> launcher_;
     std::unique_ptr<services::CalculatorService> calculator_;
     std::unique_ptr<services::ClipboardService> clipboard_;

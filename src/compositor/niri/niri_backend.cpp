@@ -49,8 +49,12 @@ namespace shelly::compositor {
     capabilities.close = true;
     capabilities.overview = true;
     capabilities.log_out = true;
+    capabilities.output_power = true;
     return capabilities;
   }
+
+  // PWR-11. niri also wakes its monitors by itself at the next input.
+  void NiriBackend::power_outputs(bool on) { action(niri::power_monitors_request(on)); }
 
   void NiriBackend::on_line(const std::string& line) {
     const bool had_workspaces = model_.has_workspaces();

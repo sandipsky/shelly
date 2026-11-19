@@ -2,6 +2,7 @@
 
 #include "core/log.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <glibmm/main.h>
 #include <sys/stat.h>
@@ -67,7 +68,26 @@ namespace shelly::compositor {
     capabilities.maximize = true;
     capabilities.close = true;
     capabilities.log_out = true;
+    capabilities.output_power = true;
     return capabilities;
+  }
+
+  // PWR-11: one output at a time, every output ever seen, as the reference does.
+  void MangoBackend::power_outputs(bool on) {
+    const auto remember = [this](const std::string& name) {
+      if (!name.empty() && std::ranges::find(known_outputs_, name) == known_outputs_.end()) {
+        known_outputs_.push_back(name);
+      }
+    };
+    for (const Output& output : outputs()) {
+      remember(output.name);
+    }
+    for (const Workspace& workspace : workspaces_) {
+      remember(workspace.output);
+    }
+    for (const std::string& name : known_outputs_) {
+      dispatch(mango::monitor_power_request(on, name));
+    }
   }
 
   void MangoBackend::on_line(const std::string& line) {

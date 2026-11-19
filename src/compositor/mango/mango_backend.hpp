@@ -34,12 +34,15 @@ namespace shelly::compositor {
     void log_out(std::function<void(bool)> done) override;
 
   private:
+    void power_outputs(bool on) override;
     void on_line(const std::string& line);
     void schedule_clients();
     void publish();
     void dispatch(std::string command);
 
     std::string socket_path_;
+    // Every output ever seen: one that sleeps may leave the lists, and must still wake.
+    std::vector<std::string> known_outputs_;
     ipc::LineStream events_;
     mango::Model model_;
     std::vector<Workspace> workspaces_;

@@ -87,6 +87,25 @@ namespace shelly::osd {
     return content;
   }
 
+  // The reference's nightLightOsdContent, except that off says off even with force on:
+  // force applies only while night light is on (docs/parity/nightlight.md, point 5).
+  Content night_light_content(bool enabled, bool forced, bool night) {
+    Content content;
+    content.kind = Kind::NightLight;
+    if (!enabled) {
+      content.glyph = glyphs::glyph("moon-off");
+      content.text = "Night Light Off";
+      content.inactive = true;
+    } else if (forced) {
+      content.glyph = glyphs::glyph("moon-stars");
+      content.text = "Always On";
+    } else {
+      content.glyph = glyphs::glyph("moon");
+      content.text = night ? "Running" : "Scheduled";
+    }
+    return content;
+  }
+
   Content dnd_content(bool on) {
     Content content;
     content.kind = Kind::Dnd;

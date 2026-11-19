@@ -24,8 +24,8 @@ namespace shelly::services {
       Unlocking, // The password was accepted; the unlock animation runs.
     };
 
-    // Starts a lock; why it cannot, or nothing.
-    using Locker = std::function<std::optional<std::string>()>;
+    // Starts a lock; why it cannot, or nothing. `instant`: no capture and no transition.
+    using Locker = std::function<std::optional<std::string>(bool instant)>;
 
     explicit LockService(config::Store& config);
     ~LockService();
@@ -36,6 +36,10 @@ namespace shelly::services {
     void set_locker(Locker locker) { locker_ = std::move(locker); }
     // Whether the compositor offers ext-session-lock-v1 (LOCK-20).
     void set_supported(bool supported);
+    // Set by the idle service while it holds the screens off (PWR-11). A lock taken then
+    // has no transition (LOCK-07, PWR-17).
+    void set_screens_off(bool off) { screens_off_ = off; }
+    [[nodiscard]] bool screens_off() const { return screens_off_; }
 
     // [lockscreen] enabled.
     [[nodiscard]] bool enabled() const;
@@ -71,6 +75,7 @@ namespace shelly::services {
     config::Store& config_;
     Locker locker_;
     bool supported_ = false;
+    bool screens_off_ = false;
     State state_ = State::Unlocked;
     bool shown_ = false;
     std::function<void()> then_;

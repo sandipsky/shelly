@@ -94,8 +94,12 @@ namespace shelly::compositor {
     capabilities.workspace_by_number = true; // `workspace N` creates it.
     capabilities.global_workspace_numbers = true;
     capabilities.log_out = events_.connected();
+    capabilities.output_power = events_.connected();
     return capabilities;
   }
+
+  // PWR-11. Hyprland keeps them off until it is told otherwise.
+  void HyprlandBackend::power_outputs(bool on) { dispatch(hyprland::dispatch_dpms(on, lua_.value_or(false))); }
 
   void HyprlandBackend::on_connection_changed(bool connected) {
     ++generation_;

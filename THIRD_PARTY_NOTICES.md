@@ -145,6 +145,11 @@ What Shelly takes from it. Every ported file carries a notice in its header poin
 | `src/ui/wallpaper/gl_renderer.cpp` (the cover program) | `src/shell/render/programs/lockscreen_transition_program.cpp` | Ported: the lock transition shader, verbatim (M7) |
 | `src/core/lock.cpp`, `src/ui/lock/lock_screen.cpp`, `lock_window.cpp` | `src/shell/lockscreen/lock_screen.cpp`, `lock_surface.cpp`, `lockscreen_session_actions.cpp`, `src/app/application_services.cpp`, `application_ui.cpp` | Ported: the transition choice and parameters, the grace window, the status rules, the lock and unlock sequence, lock before sleep, Do Not Disturb while locked (M7) |
 | `protocols/wlr-screencopy-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M7) |
+| `src/core/idle.cpp`, `src/services/idle_service.cpp` | `src/idle/idle_manager.cpp` | Ported: idle notifications per timeout, the ScreenSaver release debounce and the restart of countdowns at a release (M8) |
+| `src/services/screensaver_service.cpp` | `src/dbus/idle/screensaver_service.cpp` | Ported: `org.freedesktop.ScreenSaver` at both paths, sender tracking, logind's idle block (M8) |
+| The screen power requests of the three backends | `src/compositors/hyprland/hyprland_output_backend.cpp`, `niri/niri_output_backend.cpp`, `mango/mango_output_backend.cpp` | Ported: `dpms`, `PowerOffMonitors` and `PowerOnMonitors`, `sleep_monitor` and `wakeup_monitor` (M8) |
+| `src/core/night_light.cpp`, `src/services/night_light_service.cpp` | `src/system/day_night_schedule.cpp`, `src/system/gamma_service.cpp`, `src/config/schema/config_schema_system.cpp`, `src/shell/settings/settings_registry_location.cpp` | Ported: sunrise and sunset, the schedule, the centred one-hour fade, the colour of a temperature and its gamma ramp, the day-and-night rule, the linked sliders (M8) |
+| `protocols/wlr-gamma-control-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M8) |
 
 ## Wayland protocol XML
 
@@ -231,13 +236,66 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-The ext-* protocols (ext-workspace-v1, ext-data-control-v1) are not copied: they come from the system's wayland-protocols at build time.
+The ext-* protocols (ext-workspace-v1, ext-data-control-v1, ext-idle-notify-v1) are not copied: they come from the system's wayland-protocols at build time.
 
 `protocols/wlr-screencopy-unstable-v1.xml` is the wlroots protocol, copied from the reference's `protocols/` directory unchanged (M7). Its own notice, which the file keeps:
 
 ```
 Copyright © 2018 Simon Ser
 Copyright © 2019 Andri Yngvason
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
+`protocols/wlr-gamma-control-unstable-v1.xml` is the wlroots protocol, copied from the reference's `protocols/` directory unchanged (M8). Its own notice, which the file keeps:
+
+```
+Copyright © 2015 Giulio camuffo
+Copyright © 2018 Simon Ser
+
+Permission to use, copy, modify, distribute, and sell this
+software and its documentation for any purpose is hereby granted
+without fee, provided that the above copyright notice appear in
+all copies and that both that copyright notice and this permission
+notice appear in supporting documentation, and that the name of
+the copyright holders not be used in advertising or publicity
+pertaining to distribution of the software without specific,
+written prior permission.  The copyright holders make no
+representations about the suitability of this software for any
+purpose.  It is provided "as is" without express or implied
+warranty.
+
+THE COPYRIGHT HOLDERS DISCLAIM ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS, IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY
+SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN
+AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+```
+
+`protocols/wlr-output-power-management-unstable-v1.xml` is the wlroots protocol, which the reference does not carry: it was taken unchanged from upstream wlr-protocols (`https://gitlab.freedesktop.org/wlroots/wlr-protocols`, `unstable/`) in M8. Its own notice, which the file keeps:
+
+```
+Copyright © 2019 Purism SPC
 
 Permission is hereby granted, free of charge, to any person obtaining a
 copy of this software and associated documentation files (the "Software"),
@@ -284,3 +342,5 @@ Shelly links these as system libraries. They are not distributed with Shelly's s
 | libqalculate | The launcher's calculator (`LCH-05`) | **GPL-2.0-or-later.** The reference links it too. A distributed `shelly` binary therefore falls under the GPL's terms; Shelly's own source stays MIT. |
 | xkbcommon | The keymap of clipboard auto-paste | MIT |
 | Linux-PAM (libpam) | `shelly-pam-helper` only (`LOCK-06`) | BSD-3-Clause or GPL-2.0-or-later, at the user's choice |
+| libudev (systemd) | Finding game controllers and their hot-plugging (`PWR-21`) | LGPL-2.1-or-later |
+| libevdev | Reading game controller input (`PWR-20`, `PWR-22`) | MIT |

@@ -317,6 +317,14 @@ namespace shelly::ui {
       }
     };
     connections_.push_back(sources_.notifications.signal_state().connect([on_dnd] { on_dnd(false); }));
+    // Night light: its explicit toggles, never the schedule (docs/parity/nightlight.md).
+    connections_.push_back(sources_.night_light.signal_toggled().connect([this] {
+      show(
+          osd::night_light_content(
+              sources_.night_light.enabled(), sources_.night_light.forced(), sources_.night_light.night()
+          )
+      );
+    }));
     connections_.push_back(sources_.lock_keys.signal_changed().connect([this] {
       if (const std::optional<osd::Content> content = lock_keys_.update(sources_.lock_keys.state())) {
         show(*content);

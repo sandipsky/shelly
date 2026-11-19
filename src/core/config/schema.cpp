@@ -1,6 +1,7 @@
 #include "core/config/schema.hpp"
 
 #include "core/color.hpp"
+#include "core/night_light.hpp"
 #include "core/wallpaper.hpp"
 
 #include <algorithm>
@@ -1256,6 +1257,45 @@ namespace shelly::config {
           {"feather", "soft", "blur"});
     }
 
+    // NL-01 to NL-04: the reference's [nightlight] keys (docs/parity/nightlight.md). Like the
+    // other pages (D178, D216), the rows under the switch are disabled while it is off.
+    void add_night_light(std::vector<Setting>& out) {
+      const Page page = Page::NightLight;
+      const char* group = "Night light";
+      const Condition on = when("nightlight.enabled", {"true"}, "Night light is off.");
+
+      out.push_back(describe(
+          boolean("nightlight.enabled", false, "NL-01"), page, "", group, "Night light",
+          "Warm the screens' colours at night, following the schedule below.",
+          {"blue light", "warm", "colour temperature", "redshift", "gamma", "evening"}
+      ));
+      Setting force = boolean("nightlight.force", false, "NL-02");
+      force.enabled_when = on;
+      out.push_back(describe(
+          std::move(force), page, "", group, "Always on", "Hold the night temperature now and ignore the schedule.",
+          {"force", "manual", "override"}
+      ));
+      // Point 1: one range for the file and the slider, the one the colour maths accepts.
+      const auto temperature = [&](const char* key, std::int64_t fallback, const char* requirement) {
+        Setting setting =
+            integer(key, fallback, night_light::kTemperatureMin, night_light::kTemperatureMax, requirement);
+        setting.control = Control::Slider;
+        setting.unit = "K";
+        setting.slider_step = night_light::kTemperatureGap;
+        setting.enabled_when = on;
+        return setting;
+      };
+      out.push_back(describe(
+          temperature("nightlight.temperature_day", 6500, "NL-03"), page, "", group, "Day temperature",
+          "Colour temperature in the day. 6500 K leaves colours as they are.", {"kelvin", "daytime"}
+      ));
+      out.push_back(describe(
+          temperature("nightlight.temperature_night", 4000, "NL-04"), page, "", group, "Night temperature",
+          "Colour temperature at night: lower is warmer. Always at least 100 K below the day temperature.",
+          {"kelvin", "evening", "warmth"}
+      ));
+    }
+
     // [location] is shared: the Weather widget's picker writes the place, the Night Light page
     // edits the schedule (WX-04, NL-05, NL-06).
     void add_location(std::vector<Setting>& out) {
@@ -1275,7 +1315,10 @@ namespace shelly::config {
           "Longitude of the chosen place in degrees. Written by the location search.", {"coordinates"}
       ));
 
+      // Only night light follows the schedule: its rows wait for it, as the others do.
+      const Condition night_light_on = when("nightlight.enabled", {"true"}, "Night light is off.");
       Setting custom = boolean("location.custom_schedule", false, "NL-05");
+      custom.enabled_when = night_light_on;
       custom.control = Control::Segmented;
       custom.choices = {{"false", "Sunrise and sunset", ""}, {"true", "Custom times", ""}};
       out.push_back(describe(
@@ -1284,12 +1327,14 @@ namespace shelly::config {
       ));
       Setting sunset = time_of_day("location.sunset", "20:30", "NL-06");
       sunset.visible_when = when("location.custom_schedule", {"true"});
+      sunset.enabled_when = night_light_on;
       out.push_back(describe(
           std::move(sunset), Page::NightLight, "", "Schedule", "Night starts",
           "Time the night temperature takes over, as HH:MM.", {"sunset", "evening"}
       ));
       Setting sunrise = time_of_day("location.sunrise", "07:30", "NL-06");
       sunrise.visible_when = when("location.custom_schedule", {"true"});
+      sunrise.enabled_when = night_light_on;
       out.push_back(describe(
           std::move(sunrise), Page::NightLight, "", "Schedule", "Day starts",
           "Time the day temperature takes over, as HH:MM.", {"sunrise", "morning"}
@@ -1305,22 +1350,23 @@ namespace shelly::config {
         const char* description;
         const char* requirement;
       };
+      // PWR-17: screen-off is also the time to lock; PWR-12: suspend locks first.
       const Timeout timeouts[] = {
           {"power.battery.screen_off_after", 300, "On battery", "Turn screen off after",
-           "Idle time before the screens turn off while on battery.", "PWR-01"},
+           "Idle time on battery before the screens turn off. The session locks 2 seconds later.", "PWR-01"},
           {"power.battery.suspend_after", 900, "On battery", "Suspend after",
-           "Idle time before the machine suspends while on battery.", "PWR-02"},
+           "Idle time on battery before the machine suspends.", "PWR-02"},
           {"power.plugged_in.screen_off_after", 600, "Plugged in", "Turn screen off after",
-           "Idle time before the screens turn off while plugged in.", "PWR-03"},
+           "Idle time on mains power before the screens turn off. The session locks 2 seconds later.", "PWR-03"},
           {"power.plugged_in.suspend_after", 0, "Plugged in", "Suspend after",
-           "Idle time before the machine suspends while plugged in.", "PWR-04"},
+           "Idle time on mains power before the machine suspends.", "PWR-04"},
       };
       for (const Timeout& entry : timeouts) {
         Setting setting = integer_choice(entry.key, entry.fallback, timeout_choices(), entry.requirement);
         setting.unit = "s";
         out.push_back(describe(
             std::move(setting), Page::Power, "", entry.group, entry.label, entry.description,
-            {"idle", "timeout", "sleep", "dpms", "blank"}
+            {"idle", "timeout", "sleep", "dpms", "blank", "lock", "display", "monitor"}
         ));
       }
     }
@@ -1364,6 +1410,7 @@ namespace shelly::config {
           {"notification.", 5},
           {"osd.kinds.nightlight", 8}, // Night light arrives with M8.
           {"osd.", 5},
+          {"nightlight.", 8},
           {"widget.wallpaper.", 6},
           {"wallpaper.", 6},
           {"backdrop.", 6},
@@ -1893,6 +1940,7 @@ namespace shelly::config {
     add_osd(settings_);
     add_launcher(settings_);
     add_lockscreen(settings_);
+    add_night_light(settings_);
     add_location(settings_);
     add_power(settings_);
     for (std::size_t i = 0; i < settings_.size(); ++i) {

@@ -82,6 +82,10 @@ namespace shelly::compositor::mango {
                            : std::format("dispatch viewcrossmon,{},{}\n", tag, monitor);
   }
 
+  std::string monitor_power_request(bool on, const std::string& connector) {
+    return std::format("dispatch {},{}\n", on ? "wakeup_monitor" : "sleep_monitor", connector);
+  }
+
   bool reply_is_success(const std::string& reply) {
     const json parsed = json::parse(reply, nullptr, false);
     return parsed.is_object() && bool_field(parsed, "success");

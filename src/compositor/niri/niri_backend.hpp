@@ -34,6 +34,7 @@ namespace shelly::compositor {
     void log_out(std::function<void(bool)> done) override;
 
   private:
+    void power_outputs(bool on) override;
     void on_line(const std::string& line);
     void action(std::string request);
 

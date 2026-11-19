@@ -101,6 +101,25 @@ namespace shelly::compositor {
     }
   }
 
+  bool Backend::can_power_outputs() const {
+    return capabilities().output_power || (output_power_ && output_power_->available());
+  }
+
+  void Backend::set_output_power(bool on) {
+    if (capabilities().output_power) {
+      power_outputs(on);
+    } else if (output_power_) {
+      output_power_->set_all(on);
+    }
+  }
+
+  void Backend::attach_output_power(std::unique_ptr<OutputPower> power) {
+    output_power_ = std::move(power);
+    if (output_power_) {
+      output_power_->signal_changed().connect([this] { signal_availability_changed_.emit(); });
+    }
+  }
+
   namespace {
 
     std::unique_ptr<Backend> create_for_environment() {
@@ -147,6 +166,8 @@ namespace shelly::compositor {
     // Outputs and modes are the same for every compositor (D129).
     backend->attach_output_management(std::make_unique<OutputManagement>(gdk_wl_display()));
     backend->attach_fullscreen_watch(std::make_unique<FullscreenWatch>(gdk_wl_display()));
+    // PWR-11 for compositors without a way of their own (docs/parity/idle.md, point 3).
+    backend->attach_output_power(std::make_unique<OutputPower>(gdk_wl_display()));
     return backend;
   }
 

@@ -298,18 +298,22 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
-| `power.battery.screen_off_after` | On battery › Turn screen off after | integer | `300` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the screens turn off while on battery. | `PWR-01` |
-| `power.battery.suspend_after` | On battery › Suspend after | integer | `900` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the machine suspends while on battery. | `PWR-02` |
-| `power.plugged_in.screen_off_after` | Plugged in › Turn screen off after | integer | `600` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the screens turn off while plugged in. | `PWR-03` |
-| `power.plugged_in.suspend_after` | Plugged in › Suspend after | integer | `0` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time before the machine suspends while plugged in. | `PWR-04` |
+| `power.battery.screen_off_after` | On battery › Turn screen off after | integer | `300` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on battery before the screens turn off. The session locks 2 seconds later. | `PWR-01` |
+| `power.battery.suspend_after` | On battery › Suspend after | integer | `900` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on battery before the machine suspends. | `PWR-02` |
+| `power.plugged_in.screen_off_after` | Plugged in › Turn screen off after | integer | `600` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on mains power before the screens turn off. The session locks 2 seconds later. | `PWR-03` |
+| `power.plugged_in.suspend_after` | Plugged in › Suspend after | integer | `0` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on mains power before the machine suspends. | `PWR-04` |
 
 ## Night Light
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
-| `location.custom_schedule` | Schedule › Schedule | boolean | `false` | `true`, `false` | Follow sunrise and sunset at the weather location, or use fixed times. | `NL-05` |
-| `location.sunset` | Schedule › Night starts | time | `"20:30"` | `"HH:MM"`, 24-hour | Time the night temperature takes over, as HH:MM. Shown only when `location.custom_schedule` is `true`. | `NL-06` |
-| `location.sunrise` | Schedule › Day starts | time | `"07:30"` | `"HH:MM"`, 24-hour | Time the day temperature takes over, as HH:MM. Shown only when `location.custom_schedule` is `true`. | `NL-06` |
+| `nightlight.enabled` | Night light › Night light | boolean | `false` | `true`, `false` | Warm the screens' colours at night, following the schedule below. | `NL-01` |
+| `nightlight.force` | Night light › Always on | boolean | `false` | `true`, `false` | Hold the night temperature now and ignore the schedule. Editable only when `nightlight.enabled` is `true`. | `NL-02` |
+| `nightlight.temperature_day` | Night light › Day temperature | integer | `6500` | 1000 to 10000 | Colour temperature in the day. 6500 K leaves colours as they are. Editable only when `nightlight.enabled` is `true`. | `NL-03` |
+| `nightlight.temperature_night` | Night light › Night temperature | integer | `4000` | 1000 to 10000 | Colour temperature at night: lower is warmer. Always at least 100 K below the day temperature. Editable only when `nightlight.enabled` is `true`. | `NL-04` |
+| `location.custom_schedule` | Schedule › Schedule | boolean | `false` | `true`, `false` | Follow sunrise and sunset at the weather location, or use fixed times. Editable only when `nightlight.enabled` is `true`. | `NL-05` |
+| `location.sunset` | Schedule › Night starts | time | `"20:30"` | `"HH:MM"`, 24-hour | Time the night temperature takes over, as HH:MM. Shown only when `location.custom_schedule` is `true`. Editable only when `nightlight.enabled` is `true`. | `NL-06` |
+| `location.sunrise` | Schedule › Day starts | time | `"07:30"` | `"HH:MM"`, 24-hour | Time the day temperature takes over, as HH:MM. Shown only when `location.custom_schedule` is `true`. Editable only when `nightlight.enabled` is `true`. | `NL-06` |
 
 ## Defaults
 
@@ -531,6 +535,12 @@ tint_color = "surface"
 transition = ["fade", "wipe", "disc", "stripes", "zoom", "honeycomb", "vortex", "pixel", "diamond", "golden", "melt", "crt"]
 transition_duration = 1500.0
 edge_smoothness = 0.3
+
+[nightlight]
+enabled = false
+force = false
+temperature_day = 6500
+temperature_night = 4000
 
 [location]
 name = ""

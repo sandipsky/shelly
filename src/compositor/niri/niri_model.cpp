@@ -109,6 +109,10 @@ namespace shelly::compositor::niri {
 
   std::string quit_request() { return "{\"Action\":{\"Quit\":{\"skip_confirmation\":true}}}\n"; }
 
+  std::string power_monitors_request(bool on) {
+    return on ? "{\"Action\":{\"PowerOnMonitors\":{}}}\n" : "{\"Action\":{\"PowerOffMonitors\":{}}}\n";
+  }
+
   bool reply_is_ok(const std::string& reply) {
     const json parsed = json::parse(reply, nullptr, false);
     return parsed.is_object() && parsed.contains("Ok");

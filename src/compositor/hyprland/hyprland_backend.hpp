@@ -48,6 +48,7 @@ namespace shelly::compositor {
     void focus_output(const std::string& output) override;
 
   private:
+    void power_outputs(bool on) override;
     void on_event(const std::string& line);
     void on_connection_changed(bool connected);
     void schedule_refresh();

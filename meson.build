@@ -79,6 +79,10 @@ pam_dep = dependency('pam', required: false, include_type: 'system')
 if not pam_dep.found()
   pam_dep = cpp.find_library('pam', has_headers: ['security/pam_appl.h'])
 endif
+# Game controller input for idle (PWR-20, PWR-21): joystick devices from udev, their
+# events through libevdev (requirements 3.1).
+udev_dep = dependency('libudev', include_type: 'system')
+evdev_dep = dependency('libevdev', include_type: 'system')
 
 # ---- Owner-supplied assets ------------------------------------------------------------
 #

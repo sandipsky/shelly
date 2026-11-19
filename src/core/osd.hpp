@@ -45,6 +45,8 @@ namespace shelly::osd {
   [[nodiscard]] Content bluetooth_content(bool powered);
   [[nodiscard]] Content power_profile_content(const std::string& profile);
   [[nodiscard]] Content dnd_content(bool on);
+  // `night`: the schedule says night now (docs/parity/nightlight.md, point 5).
+  [[nodiscard]] Content night_light_content(bool enabled, bool forced, bool night);
 
   enum class LockKey { Caps, Num, Scroll };
   [[nodiscard]] Content lock_key_content(LockKey key, bool on);

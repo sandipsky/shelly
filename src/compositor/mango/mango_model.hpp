@@ -21,6 +21,10 @@ namespace shelly::compositor::mango {
   // `dispatch viewcrossmon,<tag>,<monitor>`, or `dispatch view,<tag>` without a monitor.
   [[nodiscard]] std::string view_tag_request(int tag, const std::string& monitor);
 
+  // PWR-11: `dispatch sleep_monitor,<connector>` or `dispatch wakeup_monitor,<connector>`,
+  // one output at a time, as the reference sends them.
+  [[nodiscard]] std::string monitor_power_request(bool on, const std::string& connector);
+
   // Whether a reply is Mango's {"success":true}.
   [[nodiscard]] bool reply_is_success(const std::string& reply);
 

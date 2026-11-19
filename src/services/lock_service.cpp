@@ -44,7 +44,7 @@ namespace shelly::services {
     if (std::optional<std::string> reason = unavailable_reason()) {
       return reason;
     }
-    return locker_();
+    return locker_(screens_off_);
   }
 
   void LockService::lock_then(std::function<void()> then) {

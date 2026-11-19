@@ -62,6 +62,11 @@ TEST_CASE("Hyprland: the two dispatcher syntaxes", "[hyprland]") {
   CHECK_FALSE(hyprland::config_is_lua("not json"));
   CHECK(hyprland::dispatch_workspace("7", false) == "dispatch workspace 7");
   CHECK(hyprland::dispatch_workspace("name:web", true) == R"(dispatch hl.dsp.focus({workspace = "name:web"}))");
+  // PWR-11, as the reference sends them.
+  CHECK(hyprland::dispatch_dpms(false, false) == "dispatch dpms off");
+  CHECK(hyprland::dispatch_dpms(true, false) == "dispatch dpms on");
+  CHECK(hyprland::dispatch_dpms(false, true) == R"(dispatch hl.dsp.dpms({ action = "disable"}))");
+  CHECK(hyprland::dispatch_dpms(true, true) == R"(dispatch hl.dsp.dpms({ action = "enable"}))");
 }
 
 TEST_CASE("Hyprland: the legacy schema", "[hyprland]") {
@@ -243,6 +248,16 @@ TEST_CASE("niri: requests", "[niri]") {
   CHECK(niri::kEventStreamRequest == "\"EventStream\"\n");
   CHECK(niri::focus_workspace_request(8) == "{\"Action\":{\"FocusWorkspace\":{\"reference\":{\"Id\":8}}}}\n");
   CHECK(niri::close_window_request() == "{\"Action\":{\"CloseWindow\":{\"id\":null}}}\n");
+  CHECK(
+      niri::power_monitors_request(false)
+      == R"({"Action":{"PowerOffMonitors":{}}})"
+         "\n"
+  ); // PWR-11
+  CHECK(
+      niri::power_monitors_request(true)
+      == R"({"Action":{"PowerOnMonitors":{}}})"
+         "\n"
+  );
   CHECK(niri::reply_is_ok(R"({"Ok":"Handled"})"));
   CHECK_FALSE(niri::reply_is_ok(R"({"Err":"nope"})"));
 }
@@ -298,6 +313,8 @@ TEST_CASE("Mango: the overview shows every tag", "[mango]") {
 TEST_CASE("Mango: requests", "[mango]") {
   CHECK(mango::view_tag_request(3, "eDP-1") == "dispatch viewcrossmon,3,eDP-1\n");
   CHECK(mango::view_tag_request(3, "") == "dispatch view,3\n");
+  CHECK(mango::monitor_power_request(false, "eDP-1") == "dispatch sleep_monitor,eDP-1\n"); // PWR-11
+  CHECK(mango::monitor_power_request(true, "DP-2") == "dispatch wakeup_monitor,DP-2\n");
   CHECK(mango::reply_is_success(R"({"success":true})"));
   CHECK_FALSE(mango::reply_is_success(R"({"success":false})"));
 }

@@ -47,7 +47,7 @@ Read from the local checkout `../noctalia-main` on 2026-11-18 by a helper, and s
 | `volume` | Kept: master of both audio sides |
 | `volume_output`, `volume_input` | Kept: each needs `volume` too; shown in Settings only while `volume` is on, as in the reference |
 | `brightness`, `bluetooth`, `power_profile`, `dnd`, `lock_keys` | Kept (`OSD-02`) |
-| `nightlight` | Kept (`OSD-02`); its trigger arrives with night light (M8), and so does its Settings row |
+| `nightlight` | Kept (`OSD-02`); its trigger and its Settings row came with night light in M8 (D231) |
 | `wifi`, `caffeine`, `keyboard_layout`, `media`, `media_volume`, `privacy`, `keyboard_backlight`, `custom` | **Dropped** (`OSD-03`) |
 
 ### Settings page (`REF-12`, `reg.cpp:17-237`)
@@ -89,7 +89,7 @@ Card at scale 1: horizontal 252 × 46 (row of glyph 20, level bar 6 high and fle
 - **Brightness** (`bo.cpp`): a per-display rounded-percent snapshot; an OSD when some display's percent changes (the last such display if several); a new display is taken silently. The reference's scheduled brightness is not in Shelly.
 - **Bluetooth** (`events.cpp:172-189`): adapter power only, after a first baseline. Changes from outside and from the widget's right click show it; the panel's switch does not (point 3).
 - **Power profile** (`events.cpp:191-212`): the active profile, after a baseline; changes from outside and from IPC show it; the popup's control does not (point 3).
-- **Night light**: every explicit toggle (`gamma_service.cpp:93-145`), not schedule transitions. M8.
+- **Night light**: every explicit toggle (`gamma_service.cpp:93-145`), not schedule transitions. In Shelly the toggles are the config's `enabled` and `force` (D231; `nightlight.md`, point 5).
 - **DND**: only the IPC and the widget's right click; not the panel's button (point 3).
 - **Lock keys** (`lk.cpp`, `lock_keys_service.cpp`): sysfs LEDs `/sys/class/leds/*::capslock|numlock|scrolllock/brightness`, polled every 200 ms while the kind is on; a key is on when any matching LED is lit; the first read is a baseline; several changes at once show one, Caps before Num before Scroll; both on and off show (point 4).
 

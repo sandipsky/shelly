@@ -129,7 +129,7 @@ The session panel's rows minus `lock` (and `lock_and_suspend` when a plain `susp
 ### Other hooks
 
 - While the lock is active the wallpaper slideshow holds (`ui.cpp:303-309`).
-- logind `SetLockedHint` on lock and unlock; the ScreenSaver `ActiveChanged` signal (M8, with the ScreenSaver service of `PWR-10`).
+- logind `SetLockedHint` on lock and unlock; the ScreenSaver `ActiveChanged` signal (built in M8 with the ScreenSaver service of `PWR-10`, D224).
 - Panels: closed before the capture so they are not in it (`docs/parity/session.md`, "Running an action", 3).
 
 ## Points to decide
@@ -148,7 +148,7 @@ The session panel's rows minus `lock` (and `lock_and_suspend` when a plain `susp
 | 10 | `LOCK-21` vs `LOCK-07` "fingerprint", "logind lock and unlock signals" | fprintd's verification and logind's `Unlock` both unlock without PAM | **Kept, as `LOCK-07` names both**, and recorded as a question: they are unlock paths outside PAM. fprintd's own PAM module verifies the same way; logind sends `Unlock` only on behalf of a caller polkit allowed (`loginctl unlock-session`). Signals are accepted only from the name's current owner. |
 | 11 | `LOCK-22` | No marker; a crashed lock is left to the compositor | **`$XDG_RUNTIME_DIR/shelly-locked`**, made when a lock is requested and removed when the session unlocks through Shelly or the compositor. A failed lock removes it, unless it was there before (a relock after a crash). At start-up, when it exists, the shell locks **before it builds any other surface**: bars, wallpaper, toasts and OSD are made only once the compositor answers `locked` or `failed`. Without `XDG_RUNTIME_DIR` there is no marker (logged once). The file is created and removed synchronously: it is on tmpfs and takes microseconds, and it must exist before the shell can die. |
 | 12 | `LOCK-07` "per-output surfaces", `MON-01` | Surfaces follow output hot-plug; a deferred lock waits for an output | gtk4-session-lock fires `monitor` for a monitor plugged in while locked (a window is made for it) and destroys the window of one unplugged. A lock with no monitor at all still locks (the protocol allows it) and waits for one; no deferral needed. Keyboard focus: the compositor picks the lock surface. Every lock window forwards keys typed into it to the **one window that holds the password**: the last non-blackout window that had focus. Other windows mirror the step, the status and the number of characters (placeholder characters, never the password). When focus moves to another lock window the text moves with it, buffer to buffer. |
-| 13 | `LOCK-07` "skips transitions when screens are off" | The compositor platform reports output power | The rule is built (`lock(Instant)`), but nothing in M7 knows screen power: it arrives with the idle service (M8, `PWR-11`, `PWR-17`), which calls it. |
+| 13 | `LOCK-07` "skips transitions when screens are off" | The compositor platform reports output power | The rule is built (`lock(Instant)`), but nothing in M7 knows screen power: it arrives with the idle service (M8, `PWR-11`, `PWR-17`), which calls it. **M8:** the idle service tells the lock service while it holds the screens off, and every lock then is instant (D222). |
 | 14 | `LOCK-03`, §4.2 reduced motion | Animates regardless | With GTK's animations off (`gtk-enable-animations`) the lock and unlock transitions are skipped and the step change is instant (as D189 for the wallpaper). The desktop is then not captured unless `blurred_desktop` needs it. |
 | 15 | `LOCK-07` background | Blurs the image texture, then samples it with the fill mode | Reuse M6's backdrop pass (D193): the frame (image with fill mode and fill colour) is drawn, blurred (`blur_intensity × 40` texels, three rounds) and tinted (`tint_color`, `tint_intensity`) offscreen once, and copied each frame. For `crop` and `stretch` the result is the same; for `fit` and `center` the fill's edge is blurred too. `span` is drawn as `crop` (each lock window covers one output). Without GL: GTK draws the image with its own blur and the tint, and there is no transition. |
 | 16 | `LOCK-07`: background fill | Opaque black when the wallpaper has no fill colour | Shelly's `wallpaper.fill_color` always has a value (D183, default `surface`); it is drawn opaque. |
@@ -180,7 +180,7 @@ Also decided while building: turning `enabled` off while locked does not unlock,
 | Password reveal and login buttons | Not in `LOCK-02`; icon-only buttons would need tooltips (`LOCK-25`) |
 | `pam_service` build option, `NOCTALIA_PAM_HELPER_PATH` | `LOCK-06` fixes the service name `shelly`; point 5 |
 | The "Lock unavailable" notification | Lock is disabled where it cannot work (point 22) |
-| ScreenSaver `ActiveChanged` | Comes with the ScreenSaver service in M8 (`PWR-10`) |
+| ScreenSaver `ActiveChanged` | Built in M8 with the ScreenSaver service (`PWR-10`, D224) |
 
 ## Edge cases to test (`TEST-04` and more)
 

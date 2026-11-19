@@ -8,13 +8,17 @@
 #include "services/brightness_service.hpp"
 #include "services/calculator.hpp"
 #include "services/clipboard_service.hpp"
+#include "services/gamepad_service.hpp"
+#include "services/idle_service.hpp"
 #include "services/launcher_service.hpp"
 #include "services/lock_keys_service.hpp"
 #include "services/lock_service.hpp"
 #include "services/login_session.hpp"
 #include "services/network_service.hpp"
+#include "services/night_light_service.hpp"
 #include "services/notification_service.hpp"
 #include "services/power_profiles_service.hpp"
+#include "services/screensaver_service.hpp"
 #include "services/session_service.hpp"
 #include "services/system_font.hpp"
 #include "services/system_monitor.hpp"
@@ -169,6 +173,16 @@ namespace shelly {
       });
     }
 
+    // ARCH-21: extra protocols go on GDK's own connection and seat.
+    wl_display* wayland = nullptr;
+    wl_seat* seat = nullptr;
+    if (GdkDisplay* display = gdk_display_get_default(); display != nullptr && GDK_IS_WAYLAND_DISPLAY(display)) {
+      wayland = gdk_wayland_display_get_wl_display(display);
+      if (GdkSeat* default_seat = gdk_display_get_default_seat(display); default_seat != nullptr) {
+        seat = gdk_wayland_seat_get_wl_seat(default_seat);
+      }
+    }
+
     // MON-01: one bar per output.
     time_ = std::make_unique<services::TimeService>();
     apps_ = std::make_unique<services::AppIndex>();
@@ -209,22 +223,32 @@ namespace shelly {
     for (const char* key : {"location.name", "location.latitude", "location.longitude"}) {
       config_->connect(key, follow_location);
     }
+    // §6.10: night light, on the outputs sync_outputs() passes.
+    night_light_ = std::make_unique<services::NightLightService>(*config_, wayland);
+    sync_outputs();
     // LOCK-09: locking, as the session actions, IPC and logind ask for it.
     lock_ = std::make_unique<services::LockService>(*config_);
     login_ = std::make_unique<services::LoginSession>();
     session_ = std::make_unique<services::SessionService>(*compositor_, *lock_);
+    // §6.9: idle handling, with the inhibits of applications and the controllers' input.
+    screensaver_ = std::make_unique<services::ScreenSaverService>();
+    gamepad_ = std::make_unique<services::GamepadService>();
+    idle_ = std::make_unique<services::IdleService>(
+        services::IdleService::Peers{
+            *config_, *compositor_, *lock_, *session_, *login_, *upower_, *screensaver_, *gamepad_
+        },
+        wayland, seat
+    );
+    // A clock that jumped while asleep: the night-light schedule looks again at once.
+    login_->signal_prepare_for_sleep().connect([this](bool sleeping) {
+      if (!sleeping) {
+        night_light_->refresh();
+      }
+    });
     launcher_ = std::make_unique<services::LauncherService>(*apps_, paths::state_dir() / "launcher-usage.json");
     calculator_ = std::make_unique<services::CalculatorService>();
 
     // ARCH-27: clipboard history through data-control, on GDK's connection and seat.
-    wl_display* wayland = nullptr;
-    wl_seat* seat = nullptr;
-    if (GdkDisplay* display = gdk_display_get_default(); display != nullptr && GDK_IS_WAYLAND_DISPLAY(display)) {
-      wayland = gdk_wayland_display_get_wl_display(display);
-      if (GdkSeat* default_seat = gdk_display_get_default_seat(display); default_seat != nullptr) {
-        seat = gdk_wayland_seat_get_wl_seat(default_seat);
-      }
-    }
     clipboard_ = std::make_unique<services::ClipboardService>(wayland, seat, paths::state_dir() / "clipboard");
     const auto follow_clipboard = [this] {
       const config::Snapshot& snapshot = config_->snapshot();
@@ -325,7 +349,9 @@ namespace shelly {
     toasts_ = std::make_unique<ui::ToastManager>(*config_, *compositor_, *notifications_);
     osd_ = std::make_unique<ui::OsdManager>(
         *config_, *compositor_,
-        ui::OsdManager::Sources{*audio_, *brightness_, *bluetooth_, *power_profiles_, *notifications_, *lock_keys_}
+        ui::OsdManager::Sources{
+            *audio_, *brightness_, *bluetooth_, *power_profiles_, *notifications_, *lock_keys_, *night_light_
+        }
     );
 
     // WALL-05: one background surface per output, after the bars (NFR-03).
@@ -339,6 +365,8 @@ namespace shelly {
 
   void ShellApplication::follow_lock() {
     const bool locked = lock_->active();
+    // docs/parity/lockscreen.md: ScreenSaver's ActiveChanged follows the lock.
+    screensaver_->set_active(lock_->state() == services::LockService::State::Locked);
     panels_->set_locked(locked);
     if (bars_) {
       bars_->set_held(locked);
@@ -356,15 +384,23 @@ namespace shelly {
 
   void ShellApplication::sync_outputs() {
     std::vector<std::string> connectors;
+    std::vector<wl_output*> outputs;
     if (const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default()) {
+      const bool wayland = GDK_IS_WAYLAND_DISPLAY(display->gobj());
       const Glib::RefPtr<Gio::ListModel> monitors = display->get_monitors();
       for (guint i = 0; i < monitors->get_n_items(); ++i) {
         if (auto monitor = std::dynamic_pointer_cast<Gdk::Monitor>(monitors->get_object(i))) {
           connectors.push_back(monitor->get_connector().raw());
+          if (wayland) {
+            outputs.push_back(gdk_wayland_monitor_get_wl_output(monitor->gobj()));
+          }
         }
       }
     }
     brightness_->set_outputs(std::move(connectors));
+    if (night_light_) {
+      night_light_->set_outputs(std::move(outputs)); // NL-10: every output, hot-plugged ones too.
+    }
   }
 
   void ShellApplication::follow_notification_settings() {

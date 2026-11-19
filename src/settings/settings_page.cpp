@@ -8,6 +8,7 @@
 #include "settings/location_picker.hpp"
 #include "settings/monitor_folders_editor.hpp"
 #include "settings/monitors_editor.hpp"
+#include "settings/night_light_schedule_row.hpp"
 #include "settings/pages.hpp"
 #include "settings/session_actions_editor.hpp"
 #include "settings/setting_row.hpp"
@@ -179,6 +180,10 @@ namespace shelly::settings {
         // WALL-04: the picker's button heads the Wallpaper page.
         if (location_.page == config::Page::Wallpaper && location_.subpage.empty() && group == "General") {
           card->add(*Gtk::make_managed<WallpaperPickerRow>());
+        }
+        // NL-11: what the schedule follows, or where to choose a place.
+        if (location_.page == config::Page::NightLight && group == "Schedule") {
+          card->add(*Gtk::make_managed<NightLightScheduleRow>(context_));
         }
       };
       for (const config::Setting& setting : all) {

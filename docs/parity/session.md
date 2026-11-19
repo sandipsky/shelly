@@ -429,7 +429,7 @@ Actions:
 |---|---|
 | M4 (`4.6`, `4.9`) | Session service: Suspend, Reboot, Shut down through logind (points 2, 3); Log out through uwsm, the backend and the login-session chain (point 4). Backend log-out request for Hyprland, niri, Mango. Panel in Grid and List with the keyboard of points 6 to 10; placement per `SES-04`; Lock insensitive (point 5). Widget with glyph, tooltip and left click. `shelly msg session toggle`. |
 | M7 | Lock action and `shelly msg lock`; Suspend through Lock & Suspend (point 1); logind session lookup, `Lock`/`Unlock`, `SetLockedHint`, the sleep `delay` inhibitor and the `PrepareForSleep` handler; Lock hidden or insensitive (point 5); lock-screen session buttons (point 14). |
-| M8 | Idle suspend calls the same Suspend entry point (`PWR-12`). |
+| M8 | Idle suspend calls the same Suspend entry point (`PWR-12`); built (D223). |
 
 ## Resolved in M4
 

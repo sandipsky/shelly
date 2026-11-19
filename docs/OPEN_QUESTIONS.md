@@ -5,7 +5,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
-Q18 to Q54 (M3 to M7) are still open.
+Q18 to Q62 (M3 to M8) are still open.
 
 ## Questions raised in M3
 
@@ -79,6 +79,21 @@ Each was built as `docs/parity/lockscreen.md` proposed; the decision named says 
 | Q53 | The PAM helper is killed after 15 s without an answer (the reference waits for ever), and the PAM service file is `auth include login` / `account include login`, installed into `sysconfdir/pam.d` (packagers must configure with `--sysconfdir=/etc`; under `/usr/local/etc` PAM does not look). Acceptable? | As described (D205) |
 | Q54 | When Sign-in returns to the Cover after 30 s without input, the typed part of a password is cleared. Keep it? | Cleared (D209) |
 
+## Questions raised in M8
+
+Each was built as `docs/parity/idle.md` and `docs/parity/nightlight.md` proposed; the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q55 | The reference dims the screen for 2 s before an idle action (`pre_action_fade_seconds`), and activity during the dim cancels it. §6.9 does not ask for it; Shelly turns the screens straight off, and the 2 s before the lock (`PWR-17`) are where activity cancels. Add a dim before screen-off? | No dim (D225) |
+| Q56 | Screens that went off on battery stay off when the charger is plugged in, even if the Plugged in timeout has not been reached yet; the next activity brings them back. Turn them back on instead? | They stay off (D220) |
+| Q57 | A controller's stick or trigger counts as input once it moves more than 10 % of its range from where it last counted (or the driver's own dead zone, if larger); buttons and the d-pad always count. Another threshold? | 10 % (D226) |
+| Q58 | On a compositor that cannot turn screens off (not Hyprland, niri or Mango, and without wlr-output-power-management), "Turn screen off after" does nothing, so nothing locks on idle either. Lock at that time anyway? | Nothing happens; the rows say why (D221) |
+| Q59 | After waking from sleep the screens come on and every countdown starts again, so a machine woken without input (an alarm, the lid without a key) suspends again after its timeout. Keep? | As described (D223) |
+| Q60 | Night-light temperatures range from 1000 to 10000 K; the reference accepts up to 25000 in the file but never uses more than 10000. Keep the narrower range? | 1000 to 10000 (D229) |
+| Q61 | The night-light OSD shows when night light or Always on is switched in Settings (or in the file): Shelly has no other night-light toggle, while the reference shows it only for its IPC and control-centre toggles. Keep? | Shown (D231) |
+| Q62 | The Night Light page's Schedule group starts with a line saying today's sunrise and sunset at the weather location, or that no location is set (with a button to choose one). The requirements ask only for the no-location message (`NL-11`). Keep the times? | Shown (D230) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -93,6 +108,7 @@ Each was built as `docs/parity/lockscreen.md` proposed; the decision named says 
 | V9 | **M6's exit criterion: "smooth transitions on every output; safe under monitor hot-plug".** | Partly met, in a headless sway on llvmpipe (`docs/TESTING.md`, M6): transitions ran on one and two outputs, `span` across two, a second output plugged in got its wallpaper at once, the shell survived unplugging an output mid-transition, and the shell ran clean under ASan and UBSan. **Not met:** headless sway's own `output unplug` hangs in a sizable share of runs with any Shelly session (also with the wallpaper off), so hot-plug *out* could not be repeated reliably; whether a real compositor (Hyprland, niri, Mango) handles it cleanly is the remaining check. "Smooth" was judged from screenshots in a software renderer, not on a GPU. The backdrop was seen only with a fake niri backend on sway, never in niri's overview. The Settings page's "Open picker" button was not clicked (no working pointer or AT-SPI in the test session); the IPC it sends was checked. |
 | V10 | **M7's exit criterion: "`TEST-04` passes; `LOCK-20`–`LOCK-25` verified".** | Met in a headless sway session for most of `TEST-04` (`docs/TESTING.md`, M7): wrong password (with the real `shelly-pam-helper` against PAM, and with a fake helper), empty password, a monitor plugged in while locked, suspend and resume while locked (python-dbusmock's logind), killing the shell while locked and the relock at its restart. **Not met:** Caps Lock could not be produced (the virtual keyboards available here press Caps_Lock without locking the modifier; the status rule is unit-tested and the shell reads GDK's keyboard state); a monitor unplugged while locked (headless sway hangs in unplug, V9); the right password with real PAM (the account's password is not known to the tests; the fake helper stood in); a real fingerprint reader; Hyprland (which needs `misc:allow_session_lock_restore` for the relock), niri and Mango; a GPU; a compositor without ext-session-lock-v1 (the disabled path was seen only in Settings' code). `LOCK-25` was checked by code review: no pointer was available to right-click the field. |
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
+| V11 | **M8's exit criterion: "idle tests pass with a fake clock and on real hardware with a controller connected".** | Half met. The idle state machine's tests pass with a fake clock, also under ASan and UBSan, and in a headless sway (`docs/TESTING.md`, M8) screen-off, the lock 2 s later, the cancel window, idle suspend, waking, ScreenSaver and logind inhibits, the power source, and controller deferral, wake, drift, hot-plug and the permission fallback all behaved as specified, with dbusmock's logind and UPower and **virtual uinput pads**. **Not met:** no real controller was connected (none here; the virtual pads go through the same udev and evdev path). Also untried: colours changing for real (headless sway refuses every gamma ramp), Hyprland's `dpms`, niri's `PowerOffMonitors` and Mango's `sleep_monitor` (each taken from the reference), a real suspend, a real battery, and a browser's own ScreenSaver inhibit. |
 
 ## Work left over (not questions)
 
