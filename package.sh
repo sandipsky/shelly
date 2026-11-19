@@ -11,6 +11,10 @@
 # release it was built on (its install.sh checks that first), and installs into the prefix
 # it was built for, because the data directory is compiled in (BLD-02). A source package
 # fits any distribution but needs the build dependencies (README.md) on the target.
+#
+# Either install.sh installs the missing dependencies on the target itself (pacman, apt or
+# dnf): a source package the build dependencies, a prebuilt one the packages that own the
+# libraries its programs link, which are recorded here in PACKAGE.
 
 set -euo pipefail
 
@@ -28,6 +32,7 @@ Usage: package.sh [options]
 
 Writes a .tar.gz of Shelly that its own install.sh installs on another machine.
 
+  --no-deps          do not install missing build dependencies before building
   --source           pack the sources of the committed HEAD instead of prebuilt files
   --prefix DIR       prefix the prebuilt files install into (default /usr/local)
   --build-dir DIR    build tree for the prebuilt files (default: build-release/ beside package.sh,
@@ -42,10 +47,12 @@ prefix=/usr/local
 build_dir=""
 output=""
 source=0
+deps=1
 
 while [ $# -gt 0 ]; do
   case $1 in
     --source) source=1 ;;
+    --no-deps) deps=0 ;;
     --prefix | --build-dir | -o | --output)
       [ $# -ge 2 ] || die "$1 needs a value"
       case $1 in
@@ -73,6 +80,52 @@ case $prefix in
 esac
 while [ "$prefix" != / ] && [ "${prefix%/}" != "$prefix" ]; do prefix=${prefix%/}; done
 
+# Prints this system's package manager, or nothing. install.sh has the same list.
+package_manager() {
+  if command -v pacman >/dev/null 2>&1; then
+    echo pacman
+  elif command -v apt-get >/dev/null 2>&1; then
+    echo apt
+  elif command -v dnf >/dev/null 2>&1; then
+    echo dnf
+  fi
+}
+
+# Prints, on one line, the packages a machine needs to run the programs staged in $1: the
+# owners of the libraries they link directly (those packages pull in the rest), plus
+# glib-networking, which libsoup loads at run time for HTTPS. $2 is the package manager.
+runtime_packages() {
+  local root=$1 manager=$2 file lib path
+  local -a programs=()
+  mapfile -d '' programs < <(find "$root" -type f \( -path '*/bin/*' -o -path '*/libexec/*' \) -print0)
+  {
+    echo glib-networking
+    for file in "${programs[@]}"; do
+      # "libfoo.so.1 => /usr/lib/libfoo.so.1 (0x...)", for the libraries named as NEEDED.
+      LC_ALL=C ldd "$file" 2>/dev/null |
+        awk -v needed="$(LC_ALL=C readelf -d "$file" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | tr '\n' ' ')" '
+          BEGIN { n = split(needed, names, " "); for (i = 1; i <= n; i++) want[names[i]] = 1 }
+          $2 == "=>" && $3 ~ /^\// && ($1 in want) { print $3 }'
+    done | sort -u | while IFS= read -r lib; do
+      # As the loader names it, then resolved: on a merged /usr, /lib/... is not what the
+      # package database lists.
+      for path in "$lib" "$(realpath "$lib")"; do
+        case $manager in
+          pacman) pacman -Qqo "$path" 2>/dev/null && break ;;
+          apt) dpkg -S "$path" 2>/dev/null | head -n 1 | cut -d: -f1 | grep . && break ;;
+          dnf) rpm -qf --qf '%{NAME}\n' "$path" 2>/dev/null && break ;;
+        esac
+      done || true
+    done
+  } | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+
+# A prebuilt package is built here, so the build dependencies must be here; install.sh
+# installs the missing ones, Meson among them.
+if [ "$source" = 0 ] && [ "$deps" = 1 ]; then
+  "$src/install.sh" --deps-only
+fi
+
 command -v meson >/dev/null 2>&1 || die "meson is not installed"
 version=$(meson introspect --projectinfo "$src/meson.build" |
   python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')
@@ -94,7 +147,7 @@ else
   name=shelly-$version-$arch
   package=$work/$name
   mkdir -p "$package/root"
-  build_args=(--prefix "$prefix" --destdir "$package/root")
+  build_args=(--no-deps --prefix "$prefix" --destdir "$package/root")
   if [ -n "$build_dir" ]; then build_args+=(--build-dir "$build_dir"); fi
   "$src/install.sh" "${build_args[@]}"
   # Meson keeps the sources' modes, and on /mnt/c every file looks executable.
@@ -112,6 +165,11 @@ else
     . /etc/os-release 2>/dev/null || true
     echo "${PRETTY_NAME:-$(uname -s)}"
   )
+  manager=$(package_manager)
+  depends=""
+  if [ -n "$manager" ] && command -v readelf >/dev/null 2>&1; then
+    depends=$(runtime_packages "$package/root" "$manager")
+  fi
   # Read by install.sh, line by line (never sourced).
   cat >"$package/PACKAGE" <<EOF
 name=shelly
@@ -121,6 +179,8 @@ prefix=$prefix
 commit=$commit
 built_on=$built_on
 built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+package_manager=$manager
+depends=$depends
 EOF
 fi
 

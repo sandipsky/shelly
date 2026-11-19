@@ -51,7 +51,7 @@ meson setup build                 # configure (once)
 meson compile -C build            # build
 meson test -C build               # unit tests, CLI checks, link order, CONFIG.md freshness
 meson install -C build            # install
-./install.sh [--restart]          # release build into /usr/local (sudo where needed), then restart the shell (D248)
+./install.sh [--restart]          # install missing dependencies, release build into /usr/local (sudo where needed), then restart the shell (D248, D249)
 ./package.sh [--source]           # dist/shelly-VERSION-ARCH.tar.gz (prebuilt) or -src.tar.gz, each with its install.sh
 
 meson compile -C build config-doc # regenerate docs/CONFIG.md after changing the schema

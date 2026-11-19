@@ -8,10 +8,14 @@
 # build-release/, compiles it and installs it (BLD-01). Inside an unpacked binary package
 # (shelly-VERSION-ARCH/, which holds PACKAGE and root/) it copies the prebuilt files.
 #
+# First it installs the packages Shelly needs that are missing, with pacman, apt or dnf
+# (--no-deps skips this): the build dependencies for a source tree, and for a binary
+# package the libraries package.sh recorded in PACKAGE.
+#
 # Either way the files are staged first and then copied into place: unchanged files are
 # skipped, sudo is asked for only where you cannot write (normally /usr/local and
-# /etc/pam.d), and binaries are replaced by renaming, so a running shell does not stop the
-# install. Run it as yourself, not with sudo.
+# /etc/pam.d) and for installing packages, and binaries are replaced by renaming, so a
+# running shell does not stop the install. Run it as yourself, not with sudo.
 
 set -euo pipefail
 
@@ -32,6 +36,8 @@ Usage: install.sh [options]
 Installs Shelly: builds it when run from a source tree, copies the prebuilt files when
 run from a package made by package.sh.
 
+  --no-deps          do not install missing dependencies with the package manager
+  --deps-only        install the missing dependencies and stop
   --restart          afterwards, replace the running shell with the installed one
                      (or start it, when run inside a Wayland session where it is not running)
   --prefix DIR       install prefix (default /usr/local). A prebuilt package installs only
@@ -49,10 +55,14 @@ prefix=""
 build_dir=""
 destdir=""
 restart=0
+deps=1
+deps_only=0
 
 while [ $# -gt 0 ]; do
   case $1 in
     --restart) restart=1 ;;
+    --no-deps) deps=0 ;;
+    --deps-only) deps_only=1 ;;
     --prefix | --build-dir | --destdir)
       [ $# -ge 2 ] || die "$1 needs a directory"
       case $1 in
@@ -84,6 +94,9 @@ fi
 if [ -n "$destdir" ] && [ "$restart" = 1 ]; then
   die "--restart replaces the running shell, which makes no sense with --destdir"
 fi
+if [ "$deps" = 0 ] && [ "$deps_only" = 1 ]; then
+  die "--no-deps and --deps-only contradict each other"
+fi
 if [ "$(id -u)" = 0 ] && [ "$restart" = 1 ]; then
   die "--restart would start the shell as root; run install.sh as yourself (it asks for sudo when it needs it)"
 fi
@@ -99,7 +112,7 @@ as_root() {
   elif command -v doas >/dev/null 2>&1; then
     doas "$@"
   else
-    die "root is needed to write $prefix and /etc/pam.d, and neither sudo nor doas is installed"
+    die "root is needed (to install packages, or to write the prefix and /etc/pam.d), and neither sudo nor doas is installed"
   fi
 }
 
@@ -276,6 +289,114 @@ restart_shell() {
   fi
 }
 
+# ---- Dependencies ---------------------------------------------------------------------------
+
+# What a source build needs, per package manager: the lists of README.md (Dependencies)
+# without Catch2, since this build has no tests. Keep the two in step.
+pacman_packages=(base-devel meson ninja python gtkmm-4.0 gtk4-layer-shell wayland wayland-protocols
+  tomlplusplus nlohmann-json fontconfig libxkbcommon libepoxy wireplumber libsoup3 glib-networking
+  libqalculate pam systemd-libs libevdev)
+apt_packages=(build-essential pkg-config meson ninja-build python3
+  libgtkmm-4.0-dev libgtk4-layer-shell-dev libwayland-dev libwayland-bin wayland-protocols
+  libtomlplusplus-dev nlohmann-json3-dev libfontconfig-dev libxkbcommon-dev libepoxy-dev
+  libwireplumber-0.5-dev libsoup-3.0-dev glib-networking libqalculate-dev
+  libpam0g-dev libudev-dev libevdev-dev)
+dnf_packages=(gcc-c++ meson ninja-build python3 gtkmm4.0-devel gtk4-layer-shell-devel wayland-devel
+  wayland-protocols-devel tomlplusplus-devel json-devel fontconfig-devel libxkbcommon-devel
+  libepoxy-devel wireplumber-devel libsoup3-devel glib-networking libqalculate-devel pam-devel
+  systemd-devel libevdev-devel)
+
+# Prints this system's package manager (pacman, apt or dnf), or nothing. package.sh has the
+# same list.
+package_manager() {
+  if command -v pacman >/dev/null 2>&1; then
+    echo pacman
+  elif command -v apt-get >/dev/null 2>&1; then
+    echo apt
+  elif command -v dnf >/dev/null 2>&1; then
+    echo dnf
+  fi
+}
+
+# Installs those of the packages $2... that are missing, with the package manager $1. Asks
+# for root only when something is missing. Without a terminal the package manager is not
+# allowed to ask, so this also works from a dotfiles script.
+install_packages() {
+  local manager=$1 package
+  local -a missing=() yes=()
+  shift
+  case $manager in
+    pacman) mapfile -t missing < <(pacman -T -- "$@" 2>/dev/null || true) ;;
+    apt)
+      for package in "$@"; do
+        [ "$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)" = installed ] ||
+          missing+=("$package")
+      done
+      ;;
+    dnf)
+      for package in "$@"; do
+        rpm -q --whatprovides "$package" >/dev/null 2>&1 || missing+=("$package")
+      done
+      ;;
+  esac
+  if [ ${#missing[@]} -eq 0 ]; then
+    say "Every dependency is already installed"
+    return
+  fi
+  say "Installing ${#missing[@]} missing packages with $manager: ${missing[*]}"
+  case $manager in
+    pacman)
+      [ -t 0 ] || yes=(--noconfirm)
+      # Without -y on purpose: refreshing the lists without upgrading breaks an Arch system.
+      as_root pacman -S --needed "${yes[@]}" -- "${missing[@]}" ||
+        die "pacman could not install them. If it could not find or download a package, update the system first (sudo pacman -Syu) and run this again; --no-deps skips this step."
+      ;;
+    apt)
+      [ -t 0 ] || yes=(-y)
+      as_root apt-get install "${yes[@]}" -- "${missing[@]}" ||
+        die "apt could not install them (README.md, Dependencies); --no-deps skips this step."
+      ;;
+    dnf)
+      [ -t 0 ] || yes=(-y)
+      as_root dnf install "${yes[@]}" -- "${missing[@]}" ||
+        die "dnf could not install them (README.md, Dependencies); --no-deps skips this step."
+      ;;
+  esac
+}
+
+# Installs what a source build needs.
+install_build_dependencies() {
+  local manager
+  manager=$(package_manager)
+  case $manager in
+    pacman) install_packages pacman "${pacman_packages[@]}" ;;
+    apt) install_packages apt "${apt_packages[@]}" ;;
+    dnf) install_packages dnf "${dnf_packages[@]}" ;;
+    *) warn "found neither pacman, apt nor dnf, so no dependency was installed; README.md lists them" ;;
+  esac
+}
+
+# Installs the packages a binary package says its programs need: $1 is the package manager
+# they are named for, $2 the names, separated by spaces (package.sh wrote both).
+install_runtime_dependencies() {
+  local built_with=$1 manager package
+  local -a packages=()
+  read -r -a packages <<<"$2"
+  manager=$(package_manager)
+  if [ ${#packages[@]} -eq 0 ]; then
+    note "This package does not say which packages it needs; the library check below still runs."
+    return
+  fi
+  if [ "$manager" != "$built_with" ]; then
+    warn "this package names its dependencies for $built_with, which is not this system's package manager, so none was installed"
+    return
+  fi
+  for package in "${packages[@]}"; do
+    [[ $package =~ ^[A-Za-z0-9][A-Za-z0-9+._:-]*$ ]] || die "PACKAGE names a dependency that is no package name: $package"
+  done
+  install_packages "$manager" "${packages[@]}"
+}
+
 # ---- Stage the files ------------------------------------------------------------------------
 
 if [ -f "$here/PACKAGE" ] && [ -d "$here/root" ]; then
@@ -289,6 +410,10 @@ if [ -f "$here/PACKAGE" ] && [ -d "$here/root" ]; then
     die "this package is for $(field arch), this machine is $(uname -m)"
   fi
   say "Installing Shelly $(field version) ($(field commit)), built on $(field built_on), into $prefix"
+  if [ "$deps" = 1 ]; then
+    install_runtime_dependencies "$(field package_manager)" "$(field depends)"
+  fi
+  if [ "$deps_only" = 1 ]; then exit 0; fi
 
   # A prebuilt binary runs only where its libraries are: in practice the distribution and
   # release it was built on. Say which ones are missing before anything is copied.
@@ -301,7 +426,7 @@ if [ -f "$here/PACKAGE" ] && [ -d "$here/root" ]; then
   done < <(find "$here/root" -type f \( -path '*/bin/*' -o -path '*/libexec/*' \) -print0)
   if [ -n "$missing" ]; then
     printf '%s' "$missing" | sort -u >&2
-    die "the prebuilt files do not fit this system (see above). Install the libraries README.md lists, or build here instead: run install.sh from a source package (package.sh --source) or a checkout."
+    die "the prebuilt files do not fit this system (see above): they need the library versions of $(field built_on). Install them, or build here instead: run install.sh from a source package (package.sh --source) or a checkout."
   fi
   stage=$here/root
   if [ -n "$destdir" ]; then
@@ -314,6 +439,10 @@ if [ -f "$here/PACKAGE" ] && [ -d "$here/root" ]; then
 elif [ -f "$here/meson.build" ]; then
   prefix=${prefix:-/usr/local}
   build_dir=$(realpath -m "${build_dir:-$here/build-release}")
+  if [ "$deps" = 1 ]; then
+    install_build_dependencies
+  fi
+  if [ "$deps_only" = 1 ]; then exit 0; fi
   command -v meson >/dev/null 2>&1 || die "meson is not installed (README.md, Dependencies)"
   if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ]; then
     warn "building as root leaves root-owned files in $build_dir; run install.sh as yourself, it asks for sudo itself"

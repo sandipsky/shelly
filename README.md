@@ -84,7 +84,7 @@ Without it PAM falls back to `/etc/pam.d/other`, which on many systems refuses e
 ./install.sh --restart   # … and the running shell replaced by the new one
 ```
 
-`install.sh` does the steps above for you: it builds with `--sysconfdir=/etc` (so the PAM file lands in `/etc/pam.d`), asks for sudo only for what you cannot write, skips unchanged files, and leaves an `/etc/pam.d/shelly` that you changed alone (it shows the difference). `--prefix DIR` installs elsewhere. `--restart` stops the running shell and starts the installed one with the environment and arguments its compositor gave the old one, so it also works over ssh or from a TTY; its output goes to `~/.local/state/shelly/shelly.log`.
+`install.sh` does the steps above for you: it first installs the missing dependencies with pacman, apt or dnf (the lists above without Catch2; `--no-deps` skips this, `--deps-only` stops after it), then builds with `--sysconfdir=/etc` (so the PAM file lands in `/etc/pam.d`), asks for sudo only for what you cannot write, skips unchanged files, and leaves an `/etc/pam.d/shelly` that you changed alone (it shows the difference). `--prefix DIR` installs elsewhere. `--restart` stops the running shell and starts the installed one with the environment and arguments its compositor gave the old one, so it also works over ssh or from a TTY; its output goes to `~/.local/state/shelly/shelly.log`.
 
 ### Packaging for another machine
 
@@ -99,7 +99,7 @@ Either archive carries its own `install.sh`. On the other machine, for example f
 tar -xzf shelly-0.1.0-x86_64.tar.gz && shelly-0.1.0-x86_64/install.sh --restart
 ```
 
-A prebuilt package needs the libraries of the machine that built it, in practice the same distribution and release, and it installs only into the prefix it was built for (`package.sh --prefix DIR`), because the data directory is compiled in. Its `install.sh` checks the libraries with `ldd` before copying anything. A source package fits any distribution but needs the build dependencies listed above, and builds on the target.
+A prebuilt package needs the libraries of the machine that built it, in practice the same distribution and release, and it installs only into the prefix it was built for (`package.sh --prefix DIR`), because the data directory is compiled in. Its `install.sh` installs the packages that own the libraries the programs link (recorded in the archive's `PACKAGE` file when it was built), then checks the libraries with `ldd` before copying anything. A source package fits any distribution; its `install.sh` installs the build dependencies listed above and builds on the target.
 
 Sanitizers, for development:
 
