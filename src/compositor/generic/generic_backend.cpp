@@ -99,6 +99,7 @@ namespace shelly::compositor {
     bool activated = false;
     bool maximized = false;
     bool fullscreen = false;
+    bool minimized = false; // BAR-15: a minimised window does not count as on the workspace.
   };
 
   namespace {
@@ -585,6 +586,7 @@ namespace shelly::compositor {
     toplevel->activated = false;
     toplevel->maximized = false;
     toplevel->fullscreen = false;
+    toplevel->minimized = false;
     const auto* values = static_cast<const std::uint32_t*>(state->data);
     const std::size_t count = state->size / sizeof(std::uint32_t);
     for (std::size_t i = 0; i < count; ++i) {
@@ -597,6 +599,9 @@ namespace shelly::compositor {
         break;
       case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_FULLSCREEN:
         toplevel->fullscreen = true;
+        break;
+      case ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_MINIMIZED:
+        toplevel->minimized = true;
         break;
       default:
         break;
@@ -614,6 +619,7 @@ namespace shelly::compositor {
       self->active_toplevel_ = nullptr;
     }
     self->refresh_active_window();
+    self->signal_windows_changed_.emit(); // Opened, moved or minimised (BAR-15).
   }
 
   void GenericBackend::on_toplevel_closed(void* data, zwlr_foreign_toplevel_handle_v1* handle) {
@@ -627,6 +633,22 @@ namespace shelly::compositor {
       return candidate.get() == toplevel;
     });
     self->refresh_active_window();
+    self->signal_windows_changed_.emit();
+  }
+
+  // The reference's activeWorkspaceHasWindows without a window list per workspace:
+  // ext-workspace-v1 does not say which workspace a window is on, so a window on the
+  // output that is not minimised stands for it. No active workspace on the output (or no
+  // ext-workspace-v1 at all) means no windows, as in the reference.
+  bool GenericBackend::active_workspace_has_windows(const std::string& output) const {
+    if (!Backend::active_workspace_has_windows(output)) {
+      return false;
+    }
+    return std::ranges::any_of(toplevels_, [&output](const std::unique_ptr<Toplevel>& toplevel) {
+      return !toplevel->minimized && std::ranges::any_of(toplevel->outputs, [&output](wl_output* candidate) {
+        return output_name(candidate) == output;
+      });
+    });
   }
 
   void GenericBackend::on_toplevel_parent(void*, zwlr_foreign_toplevel_handle_v1*, zwlr_foreign_toplevel_handle_v1*) {}

@@ -2,6 +2,7 @@
 
 #include "core/audio.hpp"
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 #include "ui/components/icon_button.hpp"
 #include "ui/components/panel.hpp"
 #include "ui/components/slider.hpp"
@@ -27,7 +28,10 @@ namespace shelly::ui::bar {
     public:
       LevelSection(services::AudioService& audio, Direction direction)
           : Gtk::Box(Gtk::Orientation::VERTICAL, tokens::space_1), audio_(audio), direction_(direction),
-            slider_(0.0, 1.0, 0.01), mute_(output() ? glyphs::glyph("volume") : glyphs::glyph("microphone"), "Mute"),
+            slider_(0.0, 1.0, 0.01), mute_(
+                                         output() ? glyphs::glyph("volume") : glyphs::glyph("microphone"),
+                                         output() ? "Mute output" : "Mute input"
+                                     ),
             throttle_(kDragWriteMs, [this](double level) { audio_.set_level(direction_, level); }) {
         add_css_class("shelly-audio-section");
 
@@ -45,6 +49,7 @@ namespace shelly::ui::bar {
 
         auto* controls = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
         slider_.set_hexpand(true);
+        set_accessible_label(slider_.scale(), output() ? "Output volume" : "Input volume"); // NFR-06
         slider_.set_formatter([](double level) { return std::format("{} %", audio::percent(level)); });
         slider_.signal_value_changed().connect([this](double level) { throttle_.push(level); });
         controls->append(slider_);

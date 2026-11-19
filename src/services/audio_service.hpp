@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <giomm/filemonitor.h>
 #include <memory>
 #include <sigc++/connection.h>
 #include <sigc++/signal.h>
@@ -74,6 +75,9 @@ namespace shelly::services {
     void connect();
     void disconnect(bool reconnect);
     void schedule_reconnect();
+    // NFR-02: wait for PipeWire's socket to appear instead of retrying on a timer. False
+    // when there is no runtime directory to watch.
+    bool watch_for_socket();
     void on_component_loaded(bool mixer, bool ok);
     void on_plugin_activated(bool mixer, bool ok);
     void refresh();
@@ -99,6 +103,8 @@ namespace shelly::services {
 
     unsigned int reconnect_delay_ms_;
     sigc::connection reconnect_;
+    Glib::RefPtr<Gio::FileMonitor> socket_monitor_; // While PipeWire is away (NFR-02).
+    bool absence_logged_ = false;                   // Once per absence (NFR-07).
     sigc::connection watchdog_;
     std::shared_ptr<bool> alive_;
     sigc::signal<void()> signal_changed_;

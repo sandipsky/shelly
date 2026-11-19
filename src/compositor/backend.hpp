@@ -95,6 +95,16 @@ namespace shelly::compositor {
     // Nothing when no window has focus.
     [[nodiscard]] virtual const std::optional<Window>& active_window() const = 0;
 
+    // BAR-15: whether the workspace shown on `output` (a connector name) has a window that
+    // is not minimised, as the reference's activeWorkspaceHasWindows decides it: no active
+    // workspace on that output means no. By default the active workspace's `occupied`;
+    // a backend that knows more says so.
+    [[nodiscard]] virtual bool active_workspace_has_windows(const std::string& output) const;
+
+    // BAR-15: whether the compositor's overview is open. Only niri reports it
+    // (Capabilities::overview); elsewhere it is never open.
+    [[nodiscard]] virtual bool overview_open() const { return false; }
+
     // The connector of the output with keyboard focus (IPC-02): the one showing the
     // focused workspace, else the focused window's. Empty when neither is known.
     [[nodiscard]] std::string focused_output() const;
@@ -148,6 +158,13 @@ namespace shelly::compositor {
     [[nodiscard]] sigc::signal<void()>& signal_active_window_changed() { return signal_active_window_changed_; }
     // connected() or capabilities() changed.
     [[nodiscard]] sigc::signal<void()>& signal_availability_changed() { return signal_availability_changed_; }
+    // overview_open() changed.
+    [[nodiscard]] sigc::signal<void()>& signal_overview_changed() { return signal_overview_changed_; }
+    // Windows opened, closed, moved or were minimised in a way that workspaces() does not
+    // show; active_workspace_has_windows() may have changed (BAR-15). Backends whose
+    // workspaces carry the windows (`occupied`) report it through
+    // signal_workspaces_changed() alone.
+    [[nodiscard]] sigc::signal<void()>& signal_windows_changed() { return signal_windows_changed_; }
 
   protected:
     Backend() = default;
@@ -159,6 +176,8 @@ namespace shelly::compositor {
     sigc::signal<void()> signal_workspaces_changed_;
     sigc::signal<void()> signal_active_window_changed_;
     sigc::signal<void()> signal_availability_changed_;
+    sigc::signal<void()> signal_overview_changed_;
+    sigc::signal<void()> signal_windows_changed_;
 
   private:
     std::unique_ptr<OutputManagement> outputs_;

@@ -41,6 +41,7 @@ namespace shelly::compositor {
     void switch_to(const Workspace& workspace) override;
     void switch_to_number(int number, const std::string& output) override;
     [[nodiscard]] const std::optional<Window>& active_window() const override { return active_window_; }
+    [[nodiscard]] bool active_workspace_has_windows(const std::string& output) const override;
     void toggle_maximize() override;
     void close_active_window() override;
 

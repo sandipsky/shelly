@@ -68,6 +68,18 @@ namespace shelly::compositor {
     return window ? window->output : std::string{};
   }
 
+  // The reference's activeWorkspaceHasWindows (src/shell/bar/bar.cpp) for compositors that
+  // count windows per workspace: Hyprland, niri and Mango have no minimised windows to leave
+  // out, so the active workspace's `occupied` is the answer.
+  bool Backend::active_workspace_has_windows(const std::string& output) const {
+    for (const Workspace& workspace : workspaces()) {
+      if (workspace.active && workspace.output == output) {
+        return workspace.occupied;
+      }
+    }
+    return false;
+  }
+
   const std::vector<Output>& Backend::outputs() const {
     static const std::vector<Output> kNone;
     return outputs_ ? outputs_->outputs() : kNone;

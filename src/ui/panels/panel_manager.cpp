@@ -15,6 +15,7 @@
 #include <gtkmm/gestureclick.h>
 #include <gtkmm/settings.h>
 #include <gtkmm/window.h>
+#include <utility>
 
 namespace shelly::ui {
 
@@ -147,6 +148,27 @@ namespace shelly::ui {
         }
       });
       signal_map().connect([this] { reveal(); });
+      // NFR-06, NFR-07: where keyboard focus is, with --verbose.
+      property_focus_widget().signal_changed().connect([this] {
+        if (!log::verbose()) {
+          return;
+        }
+        const Gtk::Widget* focus = get_focus();
+        std::string classes;
+        if (focus != nullptr) {
+          for (const Glib::ustring& name : focus->get_css_classes()) {
+            classes += " ." + name.raw();
+          }
+        }
+        kLog.debug(
+            "focus: {}{}{} flags {:#x} active {}", focus != nullptr ? G_OBJECT_TYPE_NAME(focus->gobj()) : "nothing",
+            classes, get_focus_visible() ? " (focus-visible)" : "",
+            focus != nullptr ? static_cast<unsigned>(focus->get_state_flags()) : 0U, is_active()
+        );
+      });
+      property_focus_visible().signal_changed().connect([this] {
+        kLog.debug("focus-visible {}", get_focus_visible() ? "on" : "off");
+      });
     }
 
     ~PanelWindow() override {
@@ -165,6 +187,9 @@ namespace shelly::ui {
 
     // The centre of the opening widget along the bar, in output coordinates.
     void set_anchor_centre(double centre) { anchor_centre_ = centre; }
+
+    // The band an auto-hide bar occupies without reserving it (PanelManager::set_bar_band).
+    void set_bar_band(int size) { bar_band_ = size; }
 
     // Sets anchors and margins for the body's current size. Cheap when nothing changed.
     void place() {
@@ -213,7 +238,8 @@ namespace shelly::ui {
             GTK_LAYER_SHELL_EDGE_RIGHT}) {
         gtk_layer_set_anchor(window, edge, edge == bar_side || edge == along);
         if (edge != along) {
-          set_layer_margin(edge, 0);
+          // An auto-hide bar reserves nothing: count from its far side instead (DS-42).
+          set_layer_margin(edge, edge == bar_side ? bar_band_ : 0);
         }
       }
       set_layer_margin(along, start - before);
@@ -281,6 +307,7 @@ namespace shelly::ui {
     std::function<void()> on_dismiss_;
     Gtk::Box frame_;
     double anchor_centre_ = 0.0;
+    int bar_band_ = 0;
     sigc::connection layout_;
     guint reveal_tick_ = 0;
   };
@@ -356,6 +383,21 @@ namespace shelly::ui {
 
     [[nodiscard]] const Glib::RefPtr<Gdk::Monitor>& monitor() const { return monitor_; }
 
+    // Leaves out the band of an auto-hide bar, which reserves no space (set_bar_band).
+    void leave_out(Gtk::PositionType edge, int size) {
+      GtkWindow* window = gobj();
+      for (const auto [position, layer_edge] :
+           {std::pair{Gtk::PositionType::TOP, GTK_LAYER_SHELL_EDGE_TOP},
+            std::pair{Gtk::PositionType::BOTTOM, GTK_LAYER_SHELL_EDGE_BOTTOM},
+            std::pair{Gtk::PositionType::LEFT, GTK_LAYER_SHELL_EDGE_LEFT},
+            std::pair{Gtk::PositionType::RIGHT, GTK_LAYER_SHELL_EDGE_RIGHT}}) {
+        const int margin = position == edge ? size : 0;
+        if (gtk_layer_get_margin(window, layer_edge) != margin) {
+          gtk_layer_set_margin(window, layer_edge, margin);
+        }
+      }
+    }
+
   private:
     Glib::RefPtr<Gdk::Monitor> monitor_;
     std::function<void()> on_press_;
@@ -422,6 +464,23 @@ namespace shelly::ui {
 
   Glib::RefPtr<Gdk::Monitor> PanelManager::monitor() const {
     return open_ ? open_->monitor : Glib::RefPtr<Gdk::Monitor>{};
+  }
+
+  Gtk::Widget* PanelManager::anchor() const { return open_ ? open_->anchor : nullptr; }
+
+  void PanelManager::set_bar_band(Gtk::PositionType edge, int size) {
+    if (edge == band_edge_ && size == band_size_) {
+      return;
+    }
+    band_edge_ = edge;
+    band_size_ = std::max(size, 0);
+    if (open_) {
+      open_->window->set_bar_band(band_size_);
+      open_->window->place();
+    }
+    for (const std::unique_ptr<ShieldWindow>& shield : shields_) {
+      shield->leave_out(band_edge_, band_size_);
+    }
   }
 
   void PanelManager::toggle(PanelRequest request) {
@@ -500,6 +559,7 @@ namespace shelly::ui {
       open->connections.push_back(request.anchor->signal_unmap().connect([this] { close_now(); }));
     }
 
+    open->window->set_bar_band(band_size_);
     open->window->place();
     open_ = std::move(open);
     sync_shields();
@@ -586,6 +646,7 @@ namespace shelly::ui {
         // Deferred: this runs inside the shield's own handler.
         Glib::signal_idle().connect_once([this] { close(); });
       });
+      shield->leave_out(band_edge_, band_size_);
       shield->present();
       kLog.debug("click shield on {}", monitor->get_connector().raw());
       shields_.push_back(std::move(shield));

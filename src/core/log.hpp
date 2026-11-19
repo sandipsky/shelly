@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <format>
 #include <string_view>
 #include <utility>
@@ -23,6 +24,10 @@ namespace shelly::log {
 
   // Forgets every "once" key. For tests.
   void reset_once();
+
+  // Milliseconds since the program started (since this library's static initialisation,
+  // which runs before main), for timing the startup in debug messages (NFR-03).
+  [[nodiscard]] std::int64_t uptime_ms();
 
   class Domain {
   public:

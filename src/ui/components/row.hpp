@@ -23,7 +23,8 @@ namespace shelly::ui {
     // and the control's own tooltip wins over its control. Empty removes it.
     void set_note(const Glib::ustring& note);
 
-    // The control on the right. Replaces any previous one.
+    // The control on the right. Replaces any previous one. The row's label names it for
+    // screen readers (NFR-06).
     void set_control(Gtk::Widget& control);
 
     // Disables the control and dims the text (SET-11, SET-15). The row itself stays

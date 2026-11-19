@@ -407,13 +407,42 @@ The points to decide above were settled while building M1 (`docs/DECISIONS.md`):
 
 | Point | Decision |
 |---|---|
-| 1, 3, 8 (auto-hide) | Not built yet: M9 |
+| 1, 3, 8 (auto-hide) | Built in M9: see below |
 | 2 (tint kept while a popup is open) | D72: built as `.open`, set by the panel manager from M3 |
 | 4 (`BAR-11`, title shrinks first) | D70: Shelly's own lane container |
 | 5 (`BAR-17`) | D71: everything but position changes in place |
 | 6 (font sizes) | D75: text 13 px, glyphs 1.25 × the text size |
 | 7 (`[bar] color`) | Shelly's meaning: the background (`BAR-04`) |
 | 9 (scroll per notch) | D73: one step per notch, also for workspaces; to confirm (Q9) |
-| 10 (tooltip lines) | D74: GTK tooltips, styled |
+| 10 (tooltip lines) | D74: GTK tooltips, styled; since M9 the bar's are Shelly's own, on the inward side (D240) |
 | 11 (hover values) | D72: the shape and size copied, Shelly's tokens for strength and speed |
 | 12 (vertical text) | Per widget: see `clock.md`, `active-window.md` |
+
+## Resolved in M9
+
+Auto-hide On and Smart were built against the sections above (`core/autohide.*`, `ui/bar/bar_window.*`; D234 to D239).
+
+| Point | Decision |
+|---|---|
+| 1 (reserved zone) | D234: On and Smart never reserve; Off reserves the thickness |
+| 3 (bar revealed while its panel is open) | D237, D239: for every panel opened from the bar; the click shields leave the bar's band free |
+| 8 (`autohide = "off" / "on" / "smart"`) | Kept as Appendix A has it |
+
+What is copied, and where it differs:
+
+| Reference | Shelly |
+|---|---|
+| Surface stays mapped; content slides by thickness + 4 px | Same (D236) |
+| 3 px trigger strip while hidden | Same |
+| Input region whole while the bar is more than half visible | Whole while shown; the strip from the start of the slide out (D236) |
+| Reveal 200 ms ease-out cubic, hide 200 ms ease-in quadratic | 200 ms, the one ease curve of the tokens both ways (D236) |
+| `auto_hide_delay_ms` 0, `show_on_workspace_switch` on | Fixed behaviour: no delay; 80 ms debounce, 450 ms reveal |
+| Hiding skipped while the workspace-switch debounce runs | Same: a bar on screen at the switch stays through it (D237) |
+| Leaving the bar during the workspace-switch reveal hides at once | The reveal runs its 450 ms (D237) |
+| Smart pinned: overview open, or no unminimised window on the active workspace | Same, per backend (D238) |
+| An On bar starts hidden; a Smart bar unless pinned | Same |
+| Re-evaluation coalesced into one deferred call | Same, one idle callback per bar |
+| Tooltips beside a vertical bar | Built in M9 (D240); before, GTK's tooltips opened below the pointer |
+
+Checked in a headless sway (generic backend) and against a scripted niri socket (`docs/TESTING.md`, M9). Not checked on Hyprland, niri or Mango themselves.
+

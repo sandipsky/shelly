@@ -127,6 +127,9 @@
   --shelly-workspace-gap: 4px;
   --shelly-workspace-radius-rectangular: 4px;
   --shelly-workspace-empty-opacity: 0.55;    /* the empty colour is drawn at this strength */
+  /* ...but a Minimal label, which is text, no thinner than this: the default empty colour
+     (secondary) then reads at 5.2:1 on the bar (NFR-06, D238). */
+  --shelly-workspace-empty-label-opacity: 0.68;
 
   /* ---- Active window (docs/parity/active-window.md). ---- */
   --shelly-active-window-min-width: 80px;    /* the reference's min_length, on horizontal bars */

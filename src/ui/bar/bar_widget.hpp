@@ -35,6 +35,11 @@ namespace shelly::ui::bar {
 
   [[nodiscard]] Edge edge_from_config(const std::string& position);
   [[nodiscard]] constexpr bool is_vertical(Edge edge) { return edge == Edge::Left || edge == Edge::Right; }
+  // The same edge as GTK names it, for panel placement (DS-42).
+  [[nodiscard]] Gtk::PositionType position_of(Edge edge);
+  // The side of a bar on `edge` that faces into the screen (DS-41): below a top bar,
+  // right of a left one.
+  [[nodiscard]] Gtk::PositionType inward_of(Edge edge);
 
   // What the bar and its widgets read their state from (ARCH-10). Owned by the shell.
   struct Services {
@@ -83,6 +88,10 @@ namespace shelly::ui::bar {
     [[nodiscard]] const std::string& id() const { return id_; }
 
     [[nodiscard]] bool on_vertical_bar() const { return context_.vertical(); }
+    // The edge of the bar the widget is on.
+    [[nodiscard]] Edge edge() const { return context_.edge; }
+    // DS-41: the side of the bar that faces into the screen, where its tooltips open.
+    [[nodiscard]] Gtk::PositionType inward() const { return inward_of(context_.edge); }
 
     // WGT-03: false while the backing service has nothing to show. The host then
     // gives the widget no space.

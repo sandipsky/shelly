@@ -29,6 +29,7 @@ namespace shelly::compositor {
     void switch_to(const Workspace& workspace) override;
     void switch_to_number(int number, const std::string& output) override;
     [[nodiscard]] const std::optional<Window>& active_window() const override { return active_window_; }
+    [[nodiscard]] bool overview_open() const override { return overview_open_; }
     void toggle_maximize() override;
     void close_active_window() override;
     void log_out(std::function<void(bool)> done) override;
@@ -43,6 +44,7 @@ namespace shelly::compositor {
     niri::Model model_;
     std::vector<Workspace> workspaces_;
     std::optional<Window> active_window_;
+    bool overview_open_ = false;
     std::vector<sigc::connection> connections_;
   };
 

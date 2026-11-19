@@ -1,6 +1,7 @@
 #include "core/log.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <mutex>
 #include <set>
@@ -9,6 +10,8 @@
 namespace shelly::log {
 
   namespace {
+
+    const std::chrono::steady_clock::time_point kStart = std::chrono::steady_clock::now();
 
     std::atomic<bool> g_verbose{false};
 
@@ -74,6 +77,10 @@ namespace shelly::log {
   void reset_once() {
     const std::lock_guard lock{mutex()};
     seen().clear();
+  }
+
+  std::int64_t uptime_ms() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - kStart).count();
   }
 
 } // namespace shelly::log

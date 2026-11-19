@@ -68,9 +68,8 @@ TEST_CASE("the best match comes first", "[search]") {
 }
 
 TEST_CASE("search covers only settings whose feature exists", "[search]") {
-  // SET-25, kBuiltMilestone: auto-hide's On and Smart (M9) are not searchable yet; the
-  // power timeouts and night light (M8) are.
-  CHECK_FALSE(finds("auto-hide", "bar.autohide"));
+  // SET-25, kBuiltMilestone: since M9 every feature is built, auto-hide (M9) included.
+  CHECK(finds("auto-hide", "bar.autohide"));
   CHECK(finds("suspend", "power.battery.suspend_after"));
   CHECK(finds("night temperature", "nightlight.temperature_night"));
   for (const Setting* setting : searchable_settings()) {

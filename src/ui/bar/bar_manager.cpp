@@ -1,5 +1,6 @@
 #include "ui/bar/bar_manager.hpp"
 
+#include "core/autohide.hpp"
 #include "core/color.hpp"
 #include "core/log.hpp"
 #include "core/tokens.hpp"
@@ -9,6 +10,7 @@
 #include <cmath>
 #include <format>
 #include <gdkmm/display.h>
+#include <glibmm/main.h>
 
 namespace shelly::ui::bar {
 
@@ -30,6 +32,14 @@ namespace shelly::ui::bar {
     connections_.push_back(services_.config.connect("bar.position", [this] { rebuild_all(); }));
     apply_style();
 
+    // BAR-14, BAR-15: an auto-hide bar reserves nothing, so the panels learn its band here.
+    for (const char* key : {"bar.autohide", "bar.thickness", "bar.position"}) {
+      connections_.push_back(services_.config.connect(key, [this] { apply_band(); }));
+    }
+    apply_band();
+    // DS-42: the bar a panel was opened from stays revealed while it is open.
+    connections_.push_back(services_.panels.signal_changed().connect([this] { follow_panels(); }));
+
     if (const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default()) {
       monitors_ = display->get_monitors();
       // MON-01: hotplug.
@@ -41,6 +51,7 @@ namespace shelly::ui::bar {
   }
 
   BarManager::~BarManager() {
+    painted_idle_.disconnect();
     for (sigc::connection& connection : connections_) {
       connection.disconnect();
     }
@@ -95,8 +106,52 @@ namespace shelly::ui::bar {
       // Managed: GTK deletes the window when it is closed.
       auto* bar = Gtk::make_managed<BarWindow>(monitor, edge, services_);
       application_.add_window(*bar);
+      connections_.push_back(bar->signal_first_paint().connect([this] { painted(); }));
       bar->present();
       bars_.push_back(bar);
+    }
+  }
+
+  void BarManager::when_painted(std::function<void()> callback) {
+    if (painted_) {
+      callback();
+      return;
+    }
+    when_painted_.push_back(std::move(callback));
+  }
+
+  void BarManager::painted() {
+    if (painted_) {
+      return;
+    }
+    painted_ = true;
+    kLog.debug("first bar on screen {} ms after the start", log::uptime_ms()); // NFR-03
+    // Not from inside the frame clock's paint: the callbacks may make surfaces.
+    painted_idle_ = Glib::signal_idle().connect([this] {
+      std::vector<std::function<void()>> callbacks = std::move(when_painted_);
+      when_painted_.clear();
+      for (const std::function<void()>& callback : callbacks) {
+        callback();
+      }
+      return false;
+    });
+  }
+
+  void BarManager::apply_band() {
+    const config::Snapshot& settings = services_.config.snapshot();
+    const bool reserves = autohide::mode_from_config(settings.get_string("bar.autohide")) == autohide::Mode::Off;
+    services_.panels.set_bar_band(
+        position_of(edge_from_config(settings.get_string("bar.position"))),
+        reserves ? 0 : static_cast<int>(settings.get_int("bar.thickness"))
+    );
+  }
+
+  void BarManager::follow_panels() {
+    const Gtk::Widget* anchor = services_.panels.anchor();
+    const Gtk::Root* root = anchor != nullptr ? anchor->get_root() : nullptr;
+    for (BarWindow* bar : bars_) {
+      const bool from_this_bar = root != nullptr && static_cast<const void*>(root->gobj()) == bar->gobj();
+      bar->set_panel_open(from_this_bar);
     }
   }
 
@@ -127,14 +182,17 @@ namespace shelly::ui::bar {
     const auto thickness = static_cast<double>(settings.get_int("bar.thickness"));
     const double pill = std::max(1.0, std::round(thickness * kHoverPillRatio));
     const int inset = static_cast<int>(std::floor((thickness - pill) / 2.0));
+    // BAR-14: how far a hidden bar's content moves towards its edge.
+    const int slide = autohide::slide_distance(static_cast<int>(thickness));
 
     set_runtime_css(
         "bar",
         std::format(
             ".shelly-bar {{ --shelly-bar-background: {}; --shelly-bar-foreground: {}; "
-            "--shelly-bar-font-size: {}px; --shelly-bar-font-weight: {}; --shelly-bar-pill-inset: {}px; }}",
+            "--shelly-bar-font-size: {}px; --shelly-bar-font-weight: {}; --shelly-bar-pill-inset: {}px; "
+            "--shelly-bar-slide: {}px; --shelly-bar-slide-back: -{}px; }}",
             to_css(background), to_hex(foreground), settings.get_int("bar.font_size"),
-            settings.get_int("bar.font_weight"), inset
+            settings.get_int("bar.font_weight"), inset, slide, slide
         )
     );
   }

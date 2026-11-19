@@ -9,6 +9,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <giomm/file.h>
 #include <glibmm/main.h>
 #include <wp/wp.h>
 
@@ -24,6 +27,24 @@ namespace shelly::services {
     constexpr int kScaleCubic = 1;            // wp_mixer_api_volume_scale: SCALE_CUBIC
     // A level change smaller than this is not worth a write (the reference's epsilon).
     constexpr double kLevelEpsilon = 0.0001;
+
+    // Where PipeWire's socket appears: $PIPEWIRE_REMOTE (default "pipewire-0") in
+    // $PIPEWIRE_RUNTIME_DIR, else $XDG_RUNTIME_DIR, as libpipewire looks for it. Empty when
+    // neither directory is known.
+    std::filesystem::path pipewire_socket() {
+      const char* remote = std::getenv("PIPEWIRE_REMOTE");
+      std::filesystem::path name = remote != nullptr && remote[0] != '\0' ? remote : "pipewire-0";
+      if (name.is_absolute()) {
+        return name;
+      }
+      for (const char* variable : {"PIPEWIRE_RUNTIME_DIR", "XDG_RUNTIME_DIR"}) {
+        const char* directory = std::getenv(variable);
+        if (directory != nullptr && directory[0] != '\0') {
+          return std::filesystem::path{directory} / name;
+        }
+      }
+      return {};
+    }
 
     void init_wireplumber() {
       static const bool done = [] {
@@ -97,11 +118,16 @@ namespace shelly::services {
     handlers_.emplace_back(core_, g_signal_connect(core_, "disconnected", G_CALLBACK(on_disconnected), this));
 
     if (wp_core_connect(core_) == FALSE) {
-      kLog.debug("PipeWire is not running; trying again in {} ms", reconnect_delay_ms_);
+      if (!absence_logged_) {
+        absence_logged_ = true; // NFR-07: once per absence, not on every attempt.
+        kLog.debug("PipeWire is not running; trying again");
+      }
       disconnect(true);
       return;
     }
     reconnect_delay_ms_ = kReconnectInitialMs;
+    absence_logged_ = false;
+    socket_monitor_.reset();
 
     // The nodes, for their names. FEATURES_MINIMAL includes the info with node.description.
     nodes_ = wp_object_manager_new();
@@ -222,6 +248,11 @@ namespace shelly::services {
 
   void AudioService::schedule_reconnect() {
     reconnect_.disconnect();
+    // NFR-02: once the retries have slowed to their longest interval, stop waking up and
+    // wait for the socket to appear instead.
+    if (reconnect_delay_ms_ >= kReconnectMaxMs && watch_for_socket()) {
+      return;
+    }
     const unsigned int delay = reconnect_delay_ms_;
     reconnect_delay_ms_ = std::min(reconnect_delay_ms_ * 2, kReconnectMaxMs);
     reconnect_ = Glib::signal_timeout().connect(
@@ -234,6 +265,44 @@ namespace shelly::services {
         },
         delay
     );
+  }
+
+  bool AudioService::watch_for_socket() {
+    if (socket_monitor_) {
+      return true;
+    }
+    const std::filesystem::path socket = pipewire_socket();
+    if (socket.empty()) {
+      return false;
+    }
+    try {
+      socket_monitor_ = Gio::File::create_for_path(socket.parent_path().string())->monitor_directory();
+    } catch (const Glib::Error& error) {
+      kLog.debug("cannot watch {} for PipeWire: {}", socket.parent_path().string(), error.what());
+      return false;
+    }
+    const std::string name = socket.filename().string();
+    socket_monitor_->signal_changed().connect([this, name, alive = std::weak_ptr<bool>{alive_}](
+                                                  const Glib::RefPtr<Gio::File>& file, const Glib::RefPtr<Gio::File>&,
+                                                  Gio::FileMonitor::Event event
+                                              ) {
+      if (event != Gio::FileMonitor::Event::CREATED || !file || file->get_basename() != name) {
+        return;
+      }
+      // Not from inside the monitor's own signal; and the socket may only just be
+      // listening, so the first attempt waits the shortest delay.
+      Glib::signal_idle().connect_once([this, alive] {
+        if (alive.expired() || core_ != nullptr) {
+          return;
+        }
+        kLog.debug("PipeWire's socket appeared");
+        socket_monitor_.reset();
+        reconnect_delay_ms_ = kReconnectInitialMs;
+        schedule_reconnect();
+      });
+    });
+    kLog.debug("waiting for PipeWire's socket {}", socket.string());
+    return true;
   }
 
   AudioDevice AudioService::read_default(const char* media_class) const {

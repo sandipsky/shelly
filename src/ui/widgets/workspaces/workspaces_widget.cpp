@@ -2,6 +2,7 @@
 
 #include "core/color.hpp"
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 #include "ui/components/stylesheet.hpp"
 #include "ui/components/tooltip.hpp"
 
@@ -240,7 +241,8 @@ namespace shelly::ui::bar {
           slot.button->remove_css_class(Glib::ustring{std::string{name}});
         }
       }
-      set_tooltip(*slot.button, indicator.tooltip);
+      set_side_tooltip(*slot.button, indicator.tooltip, inward()); // DS-41
+      set_accessible_label(*slot.button, indicator.tooltip);       // NFR-06: also when no label shows
     }
   }
 

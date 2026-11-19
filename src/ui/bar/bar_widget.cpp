@@ -52,23 +52,33 @@ namespace shelly::ui::bar {
 
   void BarWidget::keep(sigc::connection connection) { connections_.push_back(std::move(connection)); }
 
-  namespace {
-
-    Gtk::PositionType position_of(Edge edge) {
-      switch (edge) {
-      case Edge::Top:
-        return Gtk::PositionType::TOP;
-      case Edge::Bottom:
-        return Gtk::PositionType::BOTTOM;
-      case Edge::Left:
-        return Gtk::PositionType::LEFT;
-      case Edge::Right:
-        return Gtk::PositionType::RIGHT;
-      }
+  Gtk::PositionType inward_of(Edge edge) {
+    switch (edge) {
+    case Edge::Top:
+      return Gtk::PositionType::BOTTOM;
+    case Edge::Bottom:
       return Gtk::PositionType::TOP;
+    case Edge::Left:
+      return Gtk::PositionType::RIGHT;
+    case Edge::Right:
+      return Gtk::PositionType::LEFT;
     }
+    return Gtk::PositionType::BOTTOM;
+  }
 
-  } // namespace
+  Gtk::PositionType position_of(Edge edge) {
+    switch (edge) {
+    case Edge::Top:
+      return Gtk::PositionType::TOP;
+    case Edge::Bottom:
+      return Gtk::PositionType::BOTTOM;
+    case Edge::Left:
+      return Gtk::PositionType::LEFT;
+    case Edge::Right:
+      return Gtk::PositionType::RIGHT;
+    }
+    return Gtk::PositionType::TOP;
+  }
 
   void BarWidget::toggle_panel(
       const std::string& panel_id, std::function<Gtk::Widget*()> build, ui::PanelPlacement placement,

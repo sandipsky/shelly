@@ -2,6 +2,7 @@
 
 #include "core/clipboard.hpp"
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 #include "ui/components/button.hpp"
 #include "ui/components/chip.hpp"
 #include "ui/components/empty_state.hpp"
@@ -93,6 +94,7 @@ namespace shelly::ui {
     dnd_label_.add_css_class("shelly-notification-dnd");
     add_header_control(dnd_label_);
     dnd_.set_tooltip_text("Do Not Disturb");
+    set_labelled_by(dnd_, dnd_label_); // NFR-06
     dnd_.property_active().signal_changed().connect([this] {
       if (!updating_) {
         notifications_.set_dnd(dnd_.get_active());

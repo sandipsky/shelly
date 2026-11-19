@@ -1,6 +1,7 @@
 #include "ui/widgets/bluetooth/bluetooth_panel.hpp"
 
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 #include "ui/components/chip.hpp"
 #include "ui/components/icon.hpp"
 
@@ -47,6 +48,7 @@ namespace shelly::ui {
         bluetooth_.set_powered(power_.get_active());
       }
     });
+    set_accessible_label(power_, "Bluetooth"); // NFR-06
     add_header_control(power_);
 
     // The pairing question.

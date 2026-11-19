@@ -3,6 +3,8 @@
 #include "core/tokens.hpp"
 
 #include <catch2/catch_test_macros.hpp>
+#include <cmath>
+#include <cstdint>
 #include <string>
 #include <utility>
 
@@ -98,6 +100,21 @@ TEST_CASE("text meets 4.5:1 on every surface it sits on", "[tokens]") {
       CHECK(shelly::contrast_ratio(text, surface) >= 4.5);
     }
   }
+
+  // NFR-06: an empty workspace's label in the Minimal style (the default) is the empty
+  // colour (secondary by default) at reduced strength, on the bar's default colour.
+  const auto blend = [](Rgba over, Rgba under, double alpha) {
+    const auto mix = [alpha](std::uint8_t a, std::uint8_t b) {
+      return static_cast<std::uint8_t>(std::lround(alpha * a + (1.0 - alpha) * b));
+    };
+    return Rgba{mix(over.r, under.r), mix(over.g, under.g), mix(over.b, under.b), 255};
+  };
+  CHECK(
+      shelly::contrast_ratio(
+          blend(tokens::secondary, tokens::surface, tokens::workspace_empty_label_opacity), tokens::surface
+      )
+      >= 4.5
+  );
 
   // Text on the filled accents.
   CHECK(shelly::contrast_ratio(tokens::on_primary, tokens::primary) >= 4.5);

@@ -23,6 +23,7 @@ if catch2_dep.found()
     'fake_socket_server.cpp',
     'support.cpp',
     'test_app_identity.cpp',
+    'test_autohide.cpp',
     'test_calendar.cpp',
     'test_clipboard.cpp',
     'test_color.cpp',

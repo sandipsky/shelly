@@ -7,15 +7,45 @@
  * rules here read them, so a change restyles the existing bars in place (BAR-17).
  */
 
-/* BAR-10: flush, square corners, no border. BAR-03: the opacity is in the background
-   colour only, so the widgets stay opaque. */
 window.shelly-bar {
-  background-color: var(--shelly-bar-background);
+  background-color: transparent;
   color: var(--shelly-bar-foreground);
   font-size: var(--shelly-bar-font-size);
   font-weight: var(--shelly-bar-font-weight);
   /* DS-04: values that update must not shift the bar. */
   font-variant-numeric: tabular-nums;
+}
+
+/* BAR-10: flush, square corners, no border. BAR-03: the opacity is in the background
+   colour only, so the widgets stay opaque. The background is on the content, which is
+   what auto-hide slides off screen; the window itself stays put (BAR-14). */
+.shelly-bar-content {
+  background-color: var(--shelly-bar-background);
+  transition: transform var(--shelly-motion-bar) var(--shelly-motion-ease);
+}
+
+/* BAR-14, BAR-15: a hidden bar's content sits just beyond its screen edge. The distance
+   is the bar's thickness and a little more (BarManager::apply_style). */
+.shelly-bar.top .shelly-bar-content.concealed {
+  transform: translateY(var(--shelly-bar-slide-back));
+}
+
+.shelly-bar.bottom .shelly-bar-content.concealed {
+  transform: translateY(var(--shelly-bar-slide));
+}
+
+.shelly-bar.left .shelly-bar-content.concealed {
+  transform: translateX(var(--shelly-bar-slide-back));
+}
+
+.shelly-bar.right .shelly-bar-content.concealed {
+  transform: translateX(var(--shelly-bar-slide));
+}
+
+/* While it can hide, the surface draws an invisible fill, so the 3 px strip left at the
+   screen edge still takes the pointer (a surface that draws nothing gets none, D122). */
+window.shelly-bar.autohide {
+  background-color: var(--shelly-shield-fill);
 }
 
 /* The ends of the bar keep their distance from the screen edge. With the pill's own
@@ -209,7 +239,7 @@ window.shelly-bar {
 }
 
 .shelly-workspaces.minimal .shelly-workspace.empty {
-  color: alpha(var(--shelly-ws-empty), var(--shelly-workspace-empty-opacity));
+  color: alpha(var(--shelly-ws-empty), var(--shelly-workspace-empty-label-opacity));
 }
 
 .shelly-workspaces.minimal .shelly-workspace:hover {

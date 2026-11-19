@@ -2,6 +2,7 @@
 
 #include "core/battery.hpp"
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 #include "ui/components/dropdown.hpp"
 #include "ui/components/panel.hpp"
 #include "ui/components/progress_bar.hpp"
@@ -108,6 +109,7 @@ namespace shelly::ui::bar {
 
         // 2 Brightness.
         brightness_.set_hexpand(true);
+        set_accessible_label(brightness_.scale(), "Brightness"); // NFR-06
         brightness_.set_formatter([](double level) { return std::format("{} %", battery::rounded(level * 100.0)); });
         brightness_.signal_value_changed().connect([this](double level) { throttle_.push(level); });
         brightness_icon_.set_valign(Gtk::Align::CENTER);

@@ -90,10 +90,11 @@ namespace shelly::config {
     std::string forced;
   };
 
-  // The milestone whose features are built (requirements §10). Until M9 not every
-  // feature exists; Settings shows a setting only once its feature does, and the widget
-  // editor marks widgets that are not there yet.
-  inline constexpr int kBuiltMilestone = 8;
+  // The milestone whose features are built (requirements §10). Settings shows a setting
+  // only once its feature exists, and the widget editor marks widgets that are not there
+  // yet. Since M9 everything is built; the switch stays, harmless, as the record of which
+  // milestone built what (D235).
+  inline constexpr int kBuiltMilestone = 9;
 
   struct Setting {
     std::string key; // Dotted path in config.toml, for example "bar.thickness".

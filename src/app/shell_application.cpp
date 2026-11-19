@@ -42,6 +42,7 @@
 #include <gdkmm/display.h>
 #include <gdkmm/monitor.h>
 #include <gdkmm/seat.h>
+#include <glibmm/main.h>
 #include <glibmm/miscutils.h>
 #include <glibmm/spawn.h>
 #include <gtk4-layer-shell.h>
@@ -55,6 +56,10 @@ namespace shelly {
 
     constexpr log::Domain kLog{"shell"};
     constexpr log::Domain kIpcLog{"ipc"};
+
+    // NFR-03: the wallpapers start once a bar is on screen, and at the latest this long
+    // after the bars were made.
+    constexpr unsigned int kWallpaperStartupMs = 1000;
 
     // Where each command's feature lands (requirements, section 10).
     std::string_view milestone_of(ipc::Command command) {
@@ -354,8 +359,25 @@ namespace shelly {
         }
     );
 
-    // WALL-05: one background surface per output, after the bars (NFR-03).
-    wallpapers_ = std::make_unique<ui::WallpaperManager>(*config_, *compositor_, *wallpaper_);
+    // WALL-05: one background surface per output. NFR-03: their GL set-up (a context and
+    // the transition shaders per output) waits until a bar is on screen, or a second at
+    // most, so that a slow GPU or a software renderer never holds the bar back.
+    const auto make_wallpapers = [this] {
+      if (wallpapers_) {
+        return;
+      }
+      wallpaper_startup_.disconnect();
+      wallpapers_ = std::make_unique<ui::WallpaperManager>(*config_, *compositor_, *wallpaper_);
+      follow_lock();
+    };
+    wallpaper_startup_ = Glib::signal_timeout().connect(
+        [make_wallpapers] {
+          make_wallpapers();
+          return false;
+        },
+        kWallpaperStartupMs
+    );
+    bars_->when_painted(make_wallpapers);
     follow_lock();
 
     // CFG-03: problems in config.toml reach the user as a toast, once each.
@@ -484,7 +506,7 @@ namespace shelly {
   }
 
   // Declared here, where the types of the members are complete.
-  ShellApplication::~ShellApplication() = default;
+  ShellApplication::~ShellApplication() { wallpaper_startup_.disconnect(); }
 
   void ShellApplication::on_activate() { kLog.debug("shelly {} started", SHELLY_VERSION); }
 

@@ -1,5 +1,6 @@
 #include "ui/bar/widget_host.hpp"
 
+#include "ui/components/accessible.hpp"
 #include "ui/components/tooltip.hpp"
 
 #include <cmath>
@@ -87,12 +88,11 @@ namespace shelly::ui::bar {
     // WGT-01: shown or hidden by its flag. WGT-03: no space while there is nothing to show.
     set_visible(config_.snapshot().get_bool(visible_key_) && widget_->available());
 
-    // Bar tooltips stay away while a popup is open (D74): they would cover it.
-    if (widget_->tooltip().empty() || panels_.is_open()) {
-      clear_tooltip(*this);
-    } else {
-      set_tooltip(*this, widget_->tooltip());
-    }
+    // DS-41: on the side of the bar that faces into the screen. Bar tooltips stay away
+    // while a popup is open (D74): they would cover it.
+    set_side_tooltip(*this, panels_.is_open() ? Glib::ustring{} : widget_->tooltip(), widget_->inward());
+    // NFR-06: most bar widgets are a glyph; what their tooltip says is their name.
+    set_accessible_label(*this, widget_->tooltip());
   }
 
 } // namespace shelly::ui::bar

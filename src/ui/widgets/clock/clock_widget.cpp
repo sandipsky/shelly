@@ -42,8 +42,21 @@ namespace shelly::ui::bar {
       watch(key, [this] { apply_settings(); });
     }
 
-    watch_ = services().time.watch([this] { refresh(); });
+    // NFR-02: a hidden clock does not tick.
+    watch("widget.clock.visible", [this] { sync_watch(); });
     apply_settings();
+    sync_watch();
+  }
+
+  void ClockWidget::sync_watch() {
+    const bool shown = settings().get_bool("widget.clock.visible");
+    if (shown && !watch_) {
+      watch_ = services().time.watch([this] { refresh(); });
+      update_precision();
+      refresh();
+    } else if (!shown) {
+      watch_.reset();
+    }
   }
 
   void ClockWidget::primary_click() {

@@ -47,6 +47,7 @@ generated_headers = [build_config_h, glyph_table_h, tokens_h]
 
 core_sources = files(
   'core/audio.cpp',
+  'core/autohide.cpp',
   'core/battery.cpp',
   'core/bluetooth.cpp',
   'core/bluetooth_uuid.cpp',
@@ -101,6 +102,7 @@ core_dep = declare_dependency(
 # ---- shelly-components ----------------------------------------------------------------------
 
 components_sources = files(
+  'ui/components/accessible.cpp',
   'ui/components/button.cpp',
   'ui/components/card.cpp',
   'ui/components/chip.cpp',

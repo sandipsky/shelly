@@ -1375,7 +1375,7 @@ namespace shelly::config {
     //
     // Which milestone builds each setting's feature (requirements §10, docs/IMPLEMENTATION_PLAN.md).
     // Settings shows a setting only from that milestone on (kBuiltMilestone). The first
-    // matching prefix wins. Cheap to change; it goes away once M9 has built everything.
+    // matching prefix wins. Since M9 every milestone is built (D235).
 
     int milestone_of(const Setting& setting) {
       // The eye of the widget editor (SET-33) exists for all fifteen widgets from M2.

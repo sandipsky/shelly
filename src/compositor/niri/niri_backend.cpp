@@ -77,6 +77,12 @@ namespace shelly::compositor {
       active_window_ = std::move(window);
       signal_active_window_changed_.emit();
     }
+    // BAR-15: Smart auto-hide shows the bar while the overview is open.
+    const bool overview = model_.overview_open().value_or(false);
+    if (overview != overview_open_) {
+      overview_open_ = overview;
+      signal_overview_changed_.emit();
+    }
     if (had_workspaces != model_.has_workspaces()) {
       signal_availability_changed_.emit();
     }

@@ -26,6 +26,7 @@ namespace shelly::ui::bar {
     void primary_click() override;
 
   private:
+    void sync_watch();
     void apply_settings();
     void refresh();
     void update_precision();

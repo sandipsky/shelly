@@ -128,7 +128,8 @@ Paths (`CFG-01`):
 | Outputs with modes; set refresh rate | Battery popup (`BAT-03`) |
 | Output power on/off: Hyprland `dpms`, niri `PowerOffMonitors`/`PowerOnMonitors`, Mango `sleep_monitor`/`wakeup_monitor`; elsewhere wlr-output-power-management, attached to every backend (D221) | Idle service (`PWR-11`) |
 | Log out | Session service |
-| Overview state, where reported | Smart auto-hide (`BAR-15`), backdrop |
+| Overview state, where reported (niri) | Smart auto-hide (`BAR-15`), backdrop |
+| Whether the active workspace of an output has windows, and a signal when windows change (D238) | Smart auto-hide (`BAR-15`) |
 
 - The backend is chosen at startup from the environment (`ARCH-12`).
 - The generic backend uses `ext-workspace-v1`, `wlr-foreign-toplevel-management`, `wlr-output-management` and `wlr-output-power-management` where available.
@@ -237,7 +238,8 @@ BarWindow (one per output)
 - Vertical bars stack glyph above text. Sideways text uses one shared `RotatedBin` container, since `GtkLabel` has no angle property (`ARCH-22`, `AW-05`).
 - Values that update use tabular figures and reserve their widest width (`DS-04`).
 - Colour, opacity, font and widget changes update surfaces in place; only a position change may recreate them (`BAR-17`).
-- Auto-hide Off sets an exclusive zone (`BAR-13`). On and Smart reserve none and reveal from the screen edge (`BAR-14`, `BAR-15`).
+- Auto-hide Off sets an exclusive zone (`BAR-13`). On and Smart reserve none and reveal from the screen edge (`BAR-14`, `BAR-15`, D234). The surface stays mapped; its content slides out and the input region shrinks to a 3 px strip (D236). Whether a bar is shown is one pure rule, `core/autohide` (D237).
+- Bar tooltips open on the side of the bar that faces into the screen (`DS-41`, D240).
 
 ### 7.3 Panels
 
@@ -246,7 +248,7 @@ A single panel manager owns popup and panel lifetime and enforces `DS-42`:
 - One open at a time; opening another closes the first.
 - Closes on a second click of its widget, a click outside, or Escape.
 - Placement is "near widget" (aligned along the bar, 8 px from the bar edge, clamped on screen) or "centre".
-- The bar stays revealed while its panel is open.
+- The bar stays revealed while its panel is open. An auto-hide bar reserves nothing, so the manager is told its band: near-widget panels keep their distance from it and the click shields leave it out (D239).
 - Keyboard focus is taken only when the panel has text input or keyboard navigation.
 
 Built in M3 (D8, D122 to D124). A panel is a layer surface on the `overlay` layer (`shelly-panel`), anchored to its bar's edge with an exclusive zone of 0 and centred on its widget. A click outside it lands on a "click shield": one near-invisible layer surface per output on the `top` layer (`shelly-panel-shield`), anchored to all edges with an exclusive zone of 0, so it keeps off the space the bars reserve and a click on a bar reaches the bar. Each panel's content is built when it opens and destroyed when it closes. Panels take the keyboard while open, since every one has controls that need it (`NFR-06`).

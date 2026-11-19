@@ -1,6 +1,7 @@
 #include "ui/widgets/network/wifi_panel.hpp"
 
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 #include "ui/components/chip.hpp"
 #include "ui/components/icon.hpp"
 
@@ -167,6 +168,7 @@ namespace shelly::ui {
     rescan_.signal_clicked().connect([this] { network_.scan(); });
     wifi_header_.append(rescan_);
     switch_.set_valign(Gtk::Align::CENTER);
+    set_accessible_label(switch_, "Wi-Fi"); // NFR-06
     switch_.property_active().signal_changed().connect([this] {
       if (updating_switch_) {
         return;

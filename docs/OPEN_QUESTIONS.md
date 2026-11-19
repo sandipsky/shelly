@@ -5,7 +5,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
-Q18 to Q62 (M3 to M8) are still open.
+Q18 to Q63 (M3 to M9) are still open. M9 is the last milestone: what is still unverified (V1 to V12) is handed over to the owner's tests on a real machine (`docs/TESTING.md`, "Verifying on a real machine"; `docs/STATUS.md`).
 
 ## Questions raised in M3
 
@@ -49,7 +49,7 @@ Each was built as the parity files proposed; the decision named says what Shelly
 |---|---|---|
 | Q38 | Notification sounds? The reference plays a sound-theme event for new notifications (`[audio] enable_notification_sounds`, and each filter's `play_sound`). No requirement asks for sound and `[audio]` is not a Shelly section. | No sound; `play_sound` dropped (D168) |
 | Q39 | Critical notifications expire on their timeout like any other (−1 is 6 s), as in the reference. The specification suggests they stay until dismissed. Keep the reference's? | As the reference (D168) |
-| Q40 | The lock-keys OSD reads the keyboard LEDs once a second (`NFR-02`), so it can trail Caps Lock by up to a second; the reference polls every 200 ms. Accept the lag, or allow 200 ms while the lock-keys kind is on? | Once a second (D175) |
+| Q40 | The lock-keys OSD reads the keyboard LEDs once a second (`NFR-02`), so it can trail Caps Lock by up to a second; the reference polls every 200 ms. Accept the lag, or allow 200 ms while the lock-keys kind is on? **Measured in M9:** this poll is nearly all of an idle shell's wake-ups (3.3 a second with it, 0.24 without), and it is on by default; `NFR-02` allows no wake-ups beyond the clock and the system monitor. Turn the kind off by default, keep it, or poll faster? Nothing tells a client without keyboard focus when an LED changes. | Once a second, on by default (D175) |
 | Q41 | `OSD-04` shows an OSD "whoever changed it", so turning Bluetooth, the power profile or Do Not Disturb on in Shelly's own panels shows one too; the reference stays silent for its own panels. Keep? | Shown (D175) |
 | Q42 | Do Not Disturb is forgotten when the shell restarts (off at start), as in the reference. Remember it instead? | Forgotten (D165) |
 
@@ -94,6 +94,12 @@ Each was built as `docs/parity/idle.md` and `docs/parity/nightlight.md` proposed
 | Q61 | The night-light OSD shows when night light or Always on is switched in Settings (or in the file): Shelly has no other night-light toggle, while the reference shows it only for its IPC and control-centre toggles. Keep? | Shown (D231) |
 | Q62 | The Night Light page's Schedule group starts with a line saying today's sunrise and sunset at the weather location, or that no location is set (with a button to choose one). The requirements ask only for the no-location message (`NL-11`). Keep the times? | Shown (D230) |
 
+## Questions raised in M9
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q63 | In the Minimal workspace style, an empty workspace's number is drawn at 0.68 of its colour instead of the reference's 0.55, which read at 3.7:1 against the bar with the default colours (`NFR-06` asks for 4.5:1). The difference between an empty and an occupied workspace is a little smaller. Keep 0.68, or keep the reference's look? | 0.68 (D242) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -109,6 +115,7 @@ Each was built as `docs/parity/idle.md` and `docs/parity/nightlight.md` proposed
 | V10 | **M7's exit criterion: "`TEST-04` passes; `LOCK-20`–`LOCK-25` verified".** | Met in a headless sway session for most of `TEST-04` (`docs/TESTING.md`, M7): wrong password (with the real `shelly-pam-helper` against PAM, and with a fake helper), empty password, a monitor plugged in while locked, suspend and resume while locked (python-dbusmock's logind), killing the shell while locked and the relock at its restart. **Not met:** Caps Lock could not be produced (the virtual keyboards available here press Caps_Lock without locking the modifier; the status rule is unit-tested and the shell reads GDK's keyboard state); a monitor unplugged while locked (headless sway hangs in unplug, V9); the right password with real PAM (the account's password is not known to the tests; the fake helper stood in); a real fingerprint reader; Hyprland (which needs `misc:allow_session_lock_restore` for the relock), niri and Mango; a GPU; a compositor without ext-session-lock-v1 (the disabled path was seen only in Settings' code). `LOCK-25` was checked by code review: no pointer was available to right-click the field. |
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 | V11 | **M8's exit criterion: "idle tests pass with a fake clock and on real hardware with a controller connected".** | Half met. The idle state machine's tests pass with a fake clock, also under ASan and UBSan, and in a headless sway (`docs/TESTING.md`, M8) screen-off, the lock 2 s later, the cancel window, idle suspend, waking, ScreenSaver and logind inhibits, the power source, and controller deferral, wake, drift, hot-plug and the permission fallback all behaved as specified, with dbusmock's logind and UPower and **virtual uinput pads**. **Not met:** no real controller was connected (none here; the virtual pads go through the same udev and evdev path). Also untried: colours changing for real (headless sway refuses every gamma ramp), Hyprland's `dpms`, niri's `PowerOffMonitors` and Mango's `sleep_monitor` (each taken from the reference), a real suspend, a real battery, and a browser's own ScreenSaver inhibit. |
+| V12 | **M9's exit criterion: "the definition of done holds for every ID".** | Walked ID by ID in `docs/STATUS.md`. Built: auto-hide On and Smart, bar tooltips on the inward side, accessible names, the theme and user-CSS shield, faster startup, no polling while PipeWire is away, README and install rules. Checked in a headless sway with a scripted niri socket and fake daemons (`docs/TESTING.md`, M9). **Not met here:** condition 1 for anything that touches the compositor (V1); **focus rings by keyboard (`DS-22`)**: GTK reports the focus and `:focus-visible` on the right control and the stylesheet has a ring for it, but none was seen on screen after Tab, in panels or in Settings, and Tab in Settings' sidebar stepped through the pages instead of entering the page (unlike M2); whether that is the test session (wtype, headless sway, the cairo renderer) or Shelly is open; a screen reader; a real display at fractional scale. |
 
 ## Work left over (not questions)
 

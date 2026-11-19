@@ -7,6 +7,8 @@
 #include <fontconfig/fontconfig.h>
 #include <format>
 #include <gdkmm/display.h>
+#include <giomm/resource.h>
+#include <glibmm/bytes.h>
 #include <glibmm/miscutils.h>
 #include <gtkmm/cssprovider.h>
 #include <gtkmm/csssection.h>
@@ -23,11 +25,20 @@ namespace shelly::ui {
     constexpr log::Domain kLog{"style"};
 
     // ARCH-26: Shelly must look the same whatever the user's theme and user CSS say.
-    // GTK loads ~/.config/gtk-4.0/gtk.css at the "user" priority (800), so Shelly's
-    // stylesheet sits just above it. Runtime values (font family, later the bar
-    // colours) sit one step higher so they win over the static files.
-    constexpr guint kStaticPriority = GTK_STYLE_PROVIDER_PRIORITY_USER + 1;
-    constexpr guint kRuntimePriority = GTK_STYLE_PROVIDER_PRIORITY_USER + 2;
+    // GTK loads ~/.config/gtk-4.0/gtk.css at the "user" priority (800). Shelly's rules sit
+    // above it, but win only for the properties they set: the user's CSS still reached
+    // every property and node that Shelly leaves to GTK's theme (D247). So, just above
+    // the user's CSS, one provider replays GTK's built-in dark theme after resetting every
+    // property of every node: each property is then the theme's, or unset, whatever the
+    // user's file says. Shelly's own stylesheet sits above that, and the runtime values
+    // (font family, the bar's colours) one step higher, so they win over the static files.
+    constexpr guint kThemePriority = GTK_STYLE_PROVIDER_PRIORITY_USER + 1;
+    constexpr guint kStaticPriority = GTK_STYLE_PROVIDER_PRIORITY_USER + 2;
+    constexpr guint kRuntimePriority = GTK_STYLE_PROVIDER_PRIORITY_USER + 3;
+
+    // GTK's built-in theme in its dark variant (D9), and where its relative URLs point.
+    constexpr const char* kThemeResource = "/org/gtk/libgtk/theme/Default/Default-dark.css";
+    constexpr const char* kThemeDirectory = "resource:///org/gtk/libgtk/theme/Default/";
 
     // Providers live for the whole process.
     std::vector<Glib::RefPtr<Gtk::CssProvider>>& providers() {
@@ -68,6 +79,45 @@ namespace shelly::ui {
       providers().push_back(provider);
       kLog.debug("loaded {}", file.string());
       return clean;
+    }
+
+    void replace_all(std::string& text, const std::string& from, const std::string& to) {
+      for (std::size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size())) {
+        text.replace(at, from.size(), to);
+      }
+    }
+
+    // ARCH-26: the provider that keeps the user's gtk.css out (see kThemePriority).
+    bool shield_from_user_css(const Glib::RefPtr<Gdk::Display>& display) {
+      Glib::RefPtr<const Glib::Bytes> bytes;
+      try {
+        bytes = Gio::Resource::lookup_data_global(kThemeResource);
+      } catch (const Glib::Error& error) {
+        kLog.warning("cannot read GTK's theme ({}); user CSS may change how Shelly looks", error.what());
+        return false;
+      }
+      gsize size = 0;
+      const auto* data = static_cast<const char*>(bytes->get_data(size));
+      std::string theme(data, size);
+      // Loaded from a string, its URLs would resolve against nothing.
+      for (const char* quote : {"\"", "'", ""}) {
+        replace_all(
+            theme, std::string{"url("} + quote + "assets/", std::string{"url("} + quote + kThemeDirectory + "assets/"
+        );
+      }
+
+      int errors = 0;
+      const Glib::RefPtr<Gtk::CssProvider> provider = Gtk::CssProvider::create();
+      provider->signal_parsing_error().connect(
+          [&errors](const Glib::RefPtr<const Gtk::CssSection>&, const Glib::Error&) { ++errors; }
+      );
+      provider->load_from_string(std::string{"* { all: unset; }"} + '\n' + theme);
+      if (errors > 0) {
+        kLog.debug("GTK's theme replayed with {} parsing problems", errors);
+      }
+      Gtk::StyleProvider::add_provider_for_display(display, provider, kThemePriority);
+      providers().push_back(provider);
+      return true;
     }
 
     // A CSS string literal.
@@ -123,6 +173,9 @@ namespace shelly::ui {
       }
     }
 
+    if (const Glib::RefPtr<Gdk::Display> display = Gdk::Display::get_default()) {
+      shield_from_user_css(display);
+    }
     const bool tokens = load_file(paths::css_dir() / "tokens.css");
     const bool components = load_file(paths::css_dir() / "components.css");
     return tokens && components;

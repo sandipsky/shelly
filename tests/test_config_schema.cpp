@@ -122,14 +122,14 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
     CHECK(widget.milestone <= 9);
   }
 
-  // What M1 to M5 built is editable now; the rest is not shown yet.
+  // Everything is built since M9.
   CHECK(setting("appearance.font_family").is_built());
   CHECK(setting("bar.thickness").is_built());
   CHECK(setting("widget.clock.format").is_built());
   CHECK(setting("widget.workspaces.style").is_built());
   CHECK(setting("widget.active_window.display").is_built());
   CHECK(setting("widget.network.visible").is_built());    // The eye exists for every widget (SET-33).
-  CHECK_FALSE(setting("bar.autohide").is_built());        // On and Smart are M9.
+  CHECK(setting("bar.autohide").is_built());              // On and Smart came with M9.
   CHECK(setting("widget.network.show_label").is_built()); // M3
   CHECK(setting("widget.bluetooth.connect_when_enabled").is_built());
   CHECK(setting("location.latitude").is_built());                         // The Weather widget's place (WX-04).

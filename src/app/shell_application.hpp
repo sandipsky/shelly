@@ -8,6 +8,7 @@
 #include <gtkmm/application.h>
 #include <memory>
 #include <optional>
+#include <sigc++/connection.h>
 #include <string>
 #include <vector>
 
@@ -125,6 +126,7 @@ namespace shelly {
     std::unique_ptr<ui::ToastManager> toasts_;
     std::unique_ptr<ui::OsdManager> osd_;
     std::unique_ptr<ui::WallpaperManager> wallpapers_;
+    sigc::connection wallpaper_startup_; // NFR-03: the wallpapers' latest start.
     // What the bars and `shelly msg` open panels with.
     std::unique_ptr<ui::bar::Services> services_;
     // Last: it refers to most of the above. Destroying it never unlocks (LOCK-22).

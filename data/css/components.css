@@ -760,9 +760,17 @@ progressbar.shelly-progress:disabled {
 
 /* ---- Tooltip (DS-41) ----------------------------------------------------------- */
 
-/* .shelly-tooltip gives an ordinary widget the tooltip look, for the gallery's sample. */
+/* .shelly-tooltip gives an ordinary widget the tooltip look, for the gallery's sample.
+   Bar tooltips are popovers placed on the side of the bar that faces into the screen
+   (DS-41, set_side_tooltip); their contents take the same look. */
+popover.shelly-tooltip-popover,
+popover.shelly-tooltip-popover > arrow {
+  all: unset;
+}
+
 tooltip,
 tooltip.background,
+popover.shelly-tooltip-popover > contents,
 .shelly-tooltip {
   all: unset;
   padding: var(--shelly-space-1) var(--shelly-space-2);

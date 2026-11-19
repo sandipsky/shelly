@@ -1,6 +1,7 @@
 #include "ui/components/row.hpp"
 
 #include "core/tokens.hpp"
+#include "ui/components/accessible.hpp"
 
 #include <gtk/gtk.h>
 #include <gtkmm/tooltip.h>
@@ -83,6 +84,8 @@ namespace shelly::ui {
       remove(*control_);
     }
     control_ = &control;
+    // NFR-06: a switch or slider has no text of its own; the row's label names it.
+    set_labelled_by(control, label_, &description_);
     control.set_valign(Gtk::Align::CENTER);
     control.set_sensitive(!has_css_class("disabled"));
     append(control);

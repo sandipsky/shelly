@@ -95,6 +95,16 @@ namespace shelly::ui {
 
     // The output the open panel is on; empty when none is open.
     [[nodiscard]] Glib::RefPtr<Gdk::Monitor> monitor() const;
+    // The bar widget the open panel was opened from; nullptr when none is open, or it was
+    // opened without one (IPC). DS-42: its bar stays revealed meanwhile.
+    [[nodiscard]] Gtk::Widget* anchor() const;
+
+    // BAR-14, BAR-15: an auto-hide bar reserves no space, so panels and shields cannot
+    // learn its place from the exclusive zone. `size` is the band along `edge` that the
+    // bars occupy without reserving it (their thickness), or 0 while they reserve it
+    // (auto-hide Off). Near-widget panels then keep their distance from the band, and the
+    // click shields leave it out, so the bar under the pointer still takes clicks.
+    void set_bar_band(Gtk::PositionType edge, int size);
 
     // Emitted when a panel opens or closes.
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
@@ -111,6 +121,8 @@ namespace shelly::ui {
     Gtk::Application& application_;
     bool exclusive_shield_;
     bool locked_ = false;
+    Gtk::PositionType band_edge_ = Gtk::PositionType::TOP;
+    int band_size_ = 0;
     std::function<Glib::RefPtr<Gdk::Monitor>()> focused_monitor_;
     Glib::RefPtr<Gio::ListModel> monitors_;
     std::unique_ptr<Open> open_;
