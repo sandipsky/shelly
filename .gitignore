@@ -3,6 +3,9 @@
 /build-*/
 /builddir/
 
+# Archives written by package.sh
+/dist/
+
 # Meson subproject downloads
 /subprojects/*/
 !/subprojects/packagefiles/

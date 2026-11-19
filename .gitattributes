@@ -1,0 +1,6 @@
+# Files read on Linux that break with CRLF line ends, whatever core.autocrlf says: shell
+# scripts (bash reads "\r" as part of a command) and the PAM service file (PAM would look
+# for the stack "login\r"). The desktop entry follows, as the PAM file's neighbour.
+*.sh                        text eol=lf
+data/pam/*                  text eol=lf
+data/*.desktop.in           text eol=lf
