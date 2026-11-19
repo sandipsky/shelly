@@ -432,8 +432,16 @@ namespace shelly::ui {
     open(std::move(request));
   }
 
+  void PanelManager::set_locked(bool locked) {
+    locked_ = locked;
+    if (locked_ && (open_ || closing_)) {
+      close_now();
+      destroy_closing();
+    }
+  }
+
   void PanelManager::open(PanelRequest request) {
-    if (!request.build) {
+    if (!request.build || locked_) {
       return;
     }
     Glib::RefPtr<Gdk::Monitor> monitor = request.monitor;

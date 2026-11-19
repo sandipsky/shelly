@@ -233,7 +233,7 @@ While DND is on, Respect notifications show no toast; turning DND on removes tho
 | Remote image download | Point 4 |
 | Calendar reminders in history | `NOT-06` |
 | Middle click on the widget | `DS-44` |
-| Lock-screen automatic DND | `[lockscreen] dnd` is not among the kept lock-screen options; `LOCK-24` hides toasts while locked instead (M7) |
+| Lock-screen automatic DND | Kept with the lock screen after all: `LOCK-07` lists `[lockscreen] dnd` (M7, D215). `LOCK-24` also hides toasts while locked |
 
 ## Edge cases to test (exit criterion: `notify-send` cases)
 

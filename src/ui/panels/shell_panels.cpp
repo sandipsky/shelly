@@ -75,6 +75,9 @@ namespace shelly::ui {
 
   std::optional<std::string> toggle_from_ipc(const std::string& id, const bar::Services& services) {
     ui::PanelManager& panels = services.panels;
+    if (panels.locked()) {
+      return std::string{"The session is locked"}; // LOCK-24
+    }
     if (panels.open_id() == id) {
       panels.close();
       return std::nullopt;

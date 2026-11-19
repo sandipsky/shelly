@@ -11,6 +11,13 @@ catch2_dep = dependency(
 )
 
 if catch2_dep.found()
+  # LOCK-06, LOCK-21: a stand-in for shelly-pam-helper that speaks its protocol.
+  fake_pam_helper = executable(
+    'fake-pam-helper',
+    'fake_pam_helper.cpp',
+    include_directories: src_inc,
+  )
+
   unit_tests = executable(
     'shelly-tests',
     'fake_socket_server.cpp',
@@ -28,6 +35,7 @@ if catch2_dep.found()
     'test_glyphs.cpp',
     'test_ipc.cpp',
     'test_launcher.cpp',
+    'test_lock.cpp',
     'test_log_paths.cpp',
     'test_notifications.cpp',
     'test_osd.cpp',
@@ -42,8 +50,9 @@ if catch2_dep.found()
     'test_window_state.cpp',
     'test_workspace_model.cpp',
     dependencies: [core_dep, services_dep, compositor_dep, toml_dep, catch2_dep],
+    cpp_args: ['-DSHELLY_FAKE_PAM_HELPER="' + fake_pam_helper.full_path() + '"'],
   )
-  test('unit', unit_tests, timeout: 120)
+  test('unit', unit_tests, timeout: 120, depends: [fake_pam_helper])
 endif
 
 # CFG-02: the committed docs/CONFIG.md matches the schema.

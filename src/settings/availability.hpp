@@ -10,6 +10,7 @@
 #include <string_view>
 #include <vector>
 
+struct wl_callback;
 struct wl_registry;
 
 namespace shelly::settings {
@@ -37,6 +38,10 @@ namespace shelly::settings {
     // Why the widget cannot show anything, or nothing when it can.
     [[nodiscard]] std::optional<std::string> reason(std::string_view id) const;
 
+    // Why a [lockscreen] setting cannot work here (LOCK-20, SET-15): the compositor lacks
+    // ext-session-lock-v1, or, for the transition and the desktop capture, wlr-screencopy.
+    [[nodiscard]] std::optional<std::string> lock_reason(std::string_view key) const;
+
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
 
   private:
@@ -45,7 +50,13 @@ namespace shelly::settings {
     bool proc_stat_ = true;
     bool proc_meminfo_ = true;
     wl_registry* registry_ = nullptr;
+    wl_callback* sync_ = nullptr;
     bool data_control_ = false;
+    // Assumed until the compositor's first list of globals is complete.
+    bool session_lock_ = true;
+    bool screencopy_ = true;
+    bool saw_session_lock_ = false;
+    bool saw_screencopy_ = false;
     std::vector<sigc::connection> connections_;
     sigc::signal<void()> signal_changed_;
   };

@@ -20,6 +20,8 @@ namespace shelly::services {
   class ClipboardService;
   class LauncherService;
   class LockKeysService;
+  class LockService;
+  class LoginSession;
   class NetworkService;
   class NotificationService;
   class PowerProfilesService;
@@ -41,6 +43,10 @@ namespace shelly::ui {
 
 namespace shelly::ui::bar {
   class BarManager;
+}
+
+namespace shelly::ui::lock_ui {
+  class LockScreen;
 }
 
 namespace shelly {
@@ -68,6 +74,11 @@ namespace shelly {
     void follow_notification_settings();
     // CFG-03: a toast for each new problem in config.toml, once.
     void report_config_problems();
+    // The bars, toasts, OSD and wallpapers: made once a relock after a crash is over, so
+    // nothing shows before the lock screen (LOCK-22) and nothing is made while locked.
+    void create_surfaces();
+    // LOCK-24: no toast, OSD or panel while the session is locked.
+    void follow_lock();
 
     // Runs one IPC-01 command. Returns the exit status for the calling `shelly msg`.
     int handle_message(ipc::Command command, const Glib::RefPtr<Gio::ApplicationCommandLine>& command_line);
@@ -90,6 +101,8 @@ namespace shelly {
     std::unique_ptr<services::NetworkService> network_;
     std::unique_ptr<services::BluetoothService> bluetooth_;
     std::unique_ptr<services::WeatherService> weather_;
+    std::unique_ptr<services::LockService> lock_;
+    std::unique_ptr<services::LoginSession> login_;
     std::unique_ptr<services::SessionService> session_;
     std::unique_ptr<services::LauncherService> launcher_;
     std::unique_ptr<services::CalculatorService> calculator_;
@@ -106,6 +119,8 @@ namespace shelly {
     std::unique_ptr<ui::WallpaperManager> wallpapers_;
     // What the bars and `shelly msg` open panels with.
     std::unique_ptr<ui::bar::Services> services_;
+    // Last: it refers to most of the above. Destroying it never unlocks (LOCK-22).
+    std::unique_ptr<ui::lock_ui::LockScreen> lock_screen_;
   };
 
 } // namespace shelly

@@ -3,6 +3,7 @@
 #include "compositor/backend.hpp"
 #include "core/glyphs.hpp"
 #include "services/dbus.hpp"
+#include "services/lock_service.hpp"
 
 #include <array>
 #include <optional>
@@ -37,19 +38,26 @@ namespace shelly::services {
   //   Log out                     `uwsm stop` when uwsm runs the session; else the
   //                               compositor's own exit; failing that, the reference's
   //                               login-session commands.
-  //   Lock                        Arrives with the lock screen (M7); unavailable until then.
+  //   Lock                        The lock screen, through LockService (LOCK-09).
+  //
+  // Suspend locks first, and suspends once the lock shows on every output, while
+  // [lockscreen] enabled and lock_before_suspend are on and locking works (PWR-12;
+  // docs/parity/session.md, point 1).
   //
   // Whether logind allows an action is asked (CanSuspend, ...) when logind appears and on
   // refresh(); "na" and "no" make the action unavailable (NFR-04).
   class SessionService {
   public:
-    explicit SessionService(compositor::Backend& compositor);
+    SessionService(compositor::Backend& compositor, LockService& lock);
     ~SessionService();
     SessionService(const SessionService&) = delete;
     SessionService& operator=(const SessionService&) = delete;
 
     // Why `action` cannot run on this system, or nothing when it can.
     [[nodiscard]] std::optional<std::string> unavailable_reason(SessionAction action) const;
+    // Whether `action` is left out of the panel altogether: Lock while the lock screen is
+    // off (docs/parity/session.md, point 5).
+    [[nodiscard]] bool hidden(SessionAction action) const;
 
     // Asks logind again what it allows, for a panel that is opening.
     void refresh();
@@ -68,6 +76,7 @@ namespace shelly::services {
     void end_login_session();
 
     compositor::Backend& compositor_;
+    LockService& lock_;
     dbus::Proxy logind_;
     // logind's answers to CanSuspend, CanReboot, CanPowerOff: "yes", "no", "na",
     // "challenge"; empty while unknown.

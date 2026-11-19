@@ -30,6 +30,11 @@ namespace shelly::ui {
     WallpaperManager(const WallpaperManager&) = delete;
     WallpaperManager& operator=(const WallpaperManager&) = delete;
 
+    // LOCK-24: while the session is locked no new surface is made. gtk4-layer-shell turns
+    // any non-lock surface this process makes while it holds a lock into a stub that never
+    // shows, even after the unlock; outputs that arrive meanwhile get theirs afterwards.
+    void set_held(bool held);
+
   private:
     using Surfaces = std::map<std::string, std::unique_ptr<wallpaper_ui::WallpaperSurface>>;
 
@@ -39,6 +44,7 @@ namespace shelly::ui {
     [[nodiscard]] wallpaper_ui::Effect pick(float aspect_ratio);
     void follow_monitors();
     void sync();
+    bool held_ = false;
     void sync_kind(Surfaces& surfaces, wallpaper_ui::Kind kind, bool wanted);
     void restyle();
     void refresh_geometry();

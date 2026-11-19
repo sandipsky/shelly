@@ -32,6 +32,7 @@ namespace shelly::compositor {
     bool enabled = false;
     std::vector<OutputMode> modes;
     std::ptrdiff_t current = -1; // Index into `modes`; -1 for a custom mode or none.
+    int transform = 0;           // wl_output's transform, 0 to 7; orients screen captures (LOCK-07).
 
     bool operator==(const Output&) const = default;
   };

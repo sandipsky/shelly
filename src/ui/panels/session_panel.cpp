@@ -74,7 +74,7 @@ namespace shelly::ui {
 
     for (const char* key :
          {"widget.session.actions", "widget.session.hidden_actions", "widget.session.display",
-          "widget.session.grid_rows"}) {
+          "widget.session.grid_rows", "lockscreen.enabled"}) {
       connections_.push_back(config_.connect(key, [this] { rebuild(); }));
     }
     connections_.push_back(session_.signal_changed().connect([this] { refresh_availability(); }));
@@ -94,7 +94,8 @@ namespace shelly::ui {
     std::vector<SessionAction> actions;
     for (const std::string& id : settings.get_list("widget.session.actions")) {
       const std::optional<SessionAction> action = services::session_action_from_id(id);
-      if (action && std::ranges::find(hidden, id) == hidden.end()) {
+      // Lock leaves the panel while the lock screen is off (docs/parity/session.md, point 5).
+      if (action && std::ranges::find(hidden, id) == hidden.end() && !session_.hidden(*action)) {
         actions.push_back(*action);
       }
     }

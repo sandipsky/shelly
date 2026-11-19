@@ -43,8 +43,10 @@ namespace shelly::settings {
       if (setting.key == "widget.session.actions") {
         return Gtk::make_managed<SessionActionsEditor>(context); // SES-01, with hidden_actions
       }
-      if (setting.key == "notification.monitors" || setting.key == "osd.monitors") {
-        return Gtk::make_managed<MonitorsEditor>(context, setting.key); // NOT-02, OSD-01
+      if (setting.key == "notification.monitors"
+          || setting.key == "osd.monitors"
+          || setting.key == "lockscreen.monitors") {
+        return Gtk::make_managed<MonitorsEditor>(context, setting.key); // NOT-02, OSD-01, LOCK-07
       }
       if (setting.key == kFilterOrderKey) {
         return Gtk::make_managed<FiltersEditor>(context); // NOT-07, with every notification.filter.<name>

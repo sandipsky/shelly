@@ -165,6 +165,13 @@
   --shelly-osd-vertical-width: 64px;         /* a vertical OSD's width */
   --shelly-notification-dot: 6px;            /* the unread dot on the bell (the reference's) */
 
+  /* ---- Lock screen (LOCK-01, LOCK-02; docs/design/DESIGN.md). ---- */
+  --shelly-lock-avatar: 96px;          /* the circular photo of the Sign-in step */
+  --shelly-lock-field-width: 280px;    /* the password field */
+  --shelly-lock-cover-lift: 32px;      /* how far the cover rises as it fades (LOCK-03) */
+  --shelly-lock-shake: 8px;            /* a wrong password shakes the field this far each way */
+  --shelly-lock-blackout: #000000;     /* outputs that do not show the lock screen */
+
   /* ---- Calendar popup (docs/parity/calendar.md). ---- */
   --shelly-calendar-outside-opacity: 0.75; /* days of the neighbouring months */
   --shelly-calendar-week-opacity: 0.7;     /* ISO week numbers */
@@ -177,6 +184,7 @@
   --shelly-motion-highlight: 1600ms; /* how long a row found by search stays highlighted (SET-23) */
   --shelly-motion-popup-slide: 8px;
   --shelly-motion-spinner: 1000ms; /* one turn of the spinner glyph */
+  --shelly-motion-shake: 360ms;   /* a wrong password's shake (LOCK-06) */
   --shelly-motion-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* ---- Elevation: the one shadow, for floating surfaces only. ---- */

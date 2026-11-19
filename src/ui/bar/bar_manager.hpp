@@ -23,6 +23,11 @@ namespace shelly::ui::bar {
 
     [[nodiscard]] std::size_t bar_count() const { return bars_.size(); }
 
+    // LOCK-24: while the session is locked no new surface is made. gtk4-layer-shell turns
+    // any non-lock surface this process makes while it holds a lock into a stub that never
+    // shows, even after the unlock; outputs that arrive meanwhile get theirs afterwards.
+    void set_held(bool held);
+
   private:
     void sync_with_monitors();
     void rebuild_all();
@@ -32,6 +37,7 @@ namespace shelly::ui::bar {
     Services services_;
     Glib::RefPtr<Gio::ListModel> monitors_;
     std::vector<BarWindow*> bars_; // Owned by GTK once shown; closed and deleted through close().
+    bool held_ = false;
     std::vector<sigc::connection> connections_;
   };
 

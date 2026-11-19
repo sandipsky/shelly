@@ -7,7 +7,7 @@ Statements here are of two kinds:
 - **Required** — taken from the requirements, cited by ID.
 - **Proposed** — a design choice made here to fill a gap. Marked "(proposed)". Each one must be confirmed against the Noctalia reference during M0 and recorded in `docs/DECISIONS.md`, or replaced.
 
-This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98). Since M3 the panel manager (§7.3) and the status services (§6) exist as D122 to D143 describe: system daemons are read through a shared GDBus layer (`services/dbus.hpp`) whose proxies and object managers follow their peer's name owner; audio runs on WirePlumber's client library on GTK's own main context, with no PipeWire thread (§8 is corrected); output modes come from `wlr-output-management` for every backend (D129). Settings also uses services for the place search and for the widget editor's availability hints (D139, D140). Since M4 the launcher, clipboard and session panels exist as D144 to D163 describe: the shell's IPC toggles open them on the focused output; clipboard history speaks data-control on GDK's connection and keeps its files on a worker; the calculator runs libqalculate on a worker; session actions go through logind over D-Bus. Since M5 notifications and the OSD exist as D164 to D181 describe: the notification service owns `org.freedesktop.Notifications` through GDBus and drives a pure manager in `core/` (filters, history, Do Not Disturb), decoding pictures on a worker; toasts and the OSD are layer surfaces built by `ui/notifications/` and `ui/osd/`, placed by a pure stack model and fed by pure trigger trackers; the config schema gained families of user-named tables for the filters (D176). Since M6 the wallpaper exists as D182 to D198 describe: a pure model in `core/wallpaper.*`, a service that keeps the chosen wallpapers in the state directory and decodes on workers, one `GtkGLArea` per output on the background layer running the reference's transition shaders (with a GTK-drawn fallback without GL), the niri-only backdrop, and a fullscreen watch on wlr-foreign-toplevel-management attached to every backend as output management is.
+This document was written before a reference checkout was available. Since M0 one is (`docs/parity/REFERENCE.md`), and the proposals M0 touched are settled in `docs/DECISIONS.md`: the two static libraries (D5), generating the token mirror (D10), watching the config directory and writing off the main loop (D11, D12), and how a click outside closes a panel (D8). The proposals about services and backends are still unchecked; each is confirmed in its feature's parity file. One statement below is known to be wrong about the reference: it has no `wlr-output-power-management` support, so that path in the generic backend is new code, not a port. Since M1 the compositor layer (§5) exists as D59 to D69 describe: each backend is a pure, tested protocol model with a thin asynchronous driver, all IPC runs on the main loop without blocking, and niri is read from its own IPC alone rather than through the reference's three-source join (D61). Since M2 the Settings app (§7.6) exists as D86 to D112 describe; it settles the proposals of §2 and §3 about how Settings learns that the shell runs (D106) and which services it instantiates (D111): so far only the system font, which it reads while the shell writes it (D98). Since M3 the panel manager (§7.3) and the status services (§6) exist as D122 to D143 describe: system daemons are read through a shared GDBus layer (`services/dbus.hpp`) whose proxies and object managers follow their peer's name owner; audio runs on WirePlumber's client library on GTK's own main context, with no PipeWire thread (§8 is corrected); output modes come from `wlr-output-management` for every backend (D129). Settings also uses services for the place search and for the widget editor's availability hints (D139, D140). Since M4 the launcher, clipboard and session panels exist as D144 to D163 describe: the shell's IPC toggles open them on the focused output; clipboard history speaks data-control on GDK's connection and keeps its files on a worker; the calculator runs libqalculate on a worker; session actions go through logind over D-Bus. Since M5 notifications and the OSD exist as D164 to D181 describe: the notification service owns `org.freedesktop.Notifications` through GDBus and drives a pure manager in `core/` (filters, history, Do Not Disturb), decoding pictures on a worker; toasts and the OSD are layer surfaces built by `ui/notifications/` and `ui/osd/`, placed by a pure stack model and fed by pure trigger trackers; the config schema gained families of user-named tables for the filters (D176). Since M6 the wallpaper exists as D182 to D198 describe: a pure model in `core/wallpaper.*`, a service that keeps the chosen wallpapers in the state directory and decodes on workers, one `GtkGLArea` per output on the background layer running the reference's transition shaders (with a GTK-drawn fallback without GL), the niri-only backdrop, and a fullscreen watch on wlr-foreign-toplevel-management attached to every backend as output management is. Since M7 the lock screen exists as D199 to D218 describe: `ui/lock/` locks through gtk4-layer-shell's session-lock API with one view window per monitor and a controller (`LockScreen`); a `LockService` in `services/` carries the lock state everything else follows; PAM runs in `shelly-pam-helper`, started per attempt and read from the main loop; logind's Lock, Unlock, `PrepareForSleep`, `LockedHint` and a sleep delay inhibitor live in `LoginSession`; the desktop is captured through wlr-screencopy for the transitions. The library stubs any other surface made while Shelly holds a lock, so bars, wallpapers and toasts are held back until it ends (D200).
 
 ## 1. System overview
 
@@ -159,9 +159,13 @@ Each service is a main-thread object holding state, emitting change signals and 
 | Idle | `ext-idle-notify-v1`, Wayland and `org.freedesktop.ScreenSaver` inhibitors | Power feature |
 | Gamepad (new) | libudev + libevdev | Idle |
 | Night light | `wlr-gamma-control` | Night Light page, OSD |
-| Session | logind over D-Bus, the compositor's log out, uwsm (D152) | Session panel, lock screen, idle |
-| Authentication | PAM, service name `shelly` | Lock screen |
-| Accounts | AccountsService (optional), `~/.face`, GECOS | Lock screen |
+| Session | logind over D-Bus, the compositor's log out, uwsm (D152); Suspend locks first (D214) | Session panel, lock screen, idle |
+| Lock state (new) | `LockService`: whether a lock is asked for or held, and how to start one (D199) | Session actions, IPC, panels, toasts, OSD, bars, wallpapers |
+| Login session | logind: this session's Lock and Unlock, `LockedHint`, `PrepareForSleep`, the sleep delay inhibitor (D214) | Lock screen |
+| Authentication | `shelly-pam-helper`, PAM service `shelly`, per attempt, 15 s limit (D205) | Lock screen |
+| Fingerprint | fprintd over D-Bus (D207) | Lock screen |
+| Accounts | AccountsService (optional), `~/.face`, GECOS (D212) | Lock screen |
+| Screen capture | wlr-screencopy on GDK's connection, converted on a worker (D201) | Lock screen's transitions and `blurred_desktop` |
 | System font (new) | GSettings `org.gnome.desktop.interface` | The shell applies Appearance › Font to it; the Appearance page reads it (D98) |
 
 Rules for every service:
@@ -201,7 +205,7 @@ Covers `PWR-10` to `PWR-24`. The gamepad service ignores accelerometer nodes and
 | OSD | Layer surface | `shelly-osd` | As in the reference |
 | Wallpaper | Layer surface, background layer (`WALL-05`) | `shelly-wallpaper` | Yes |
 | Backdrop | Layer surface | `shelly-backdrop` | Yes |
-| Lock | `ext-session-lock-v1` surface | — | Exactly one (`ARCH-24`) |
+| Lock | `ext-session-lock-v1` surface, through gtk4-layer-shell (D199) | — | Exactly one per output (`ARCH-24`) |
 
 Output hotplug adds and removes per-output surfaces without a restart (`MON-01`).
 
@@ -254,6 +258,22 @@ Security rules, all mandatory (`LOCK-20` to `LOCK-25`):
 - No notification content, toast, OSD or panel is visible while locked.
 - No popovers, tooltips or dropdowns on lock surfaces (`ARCH-24`).
 
+Built in M7 (D199 to D218):
+
+```
+shelly msg lock / Lock / logind Lock / PrepareForSleep
+        │
+        ▼
+LockService ── state ──► panels close, toasts and OSD hide, bars and wallpapers hold (D200, D202)
+        │
+        ▼
+LockScreen ── capture (wlr-screencopy, 500 ms) ──► GtkSessionLockInstance ──► LockWindow per monitor
+   │  steps, grace, status, marker, DND, LockedHint            GtkOverlay: background GLArea
+   │                                                                       Cover / Sign-in widgets
+   └── Enter ──► PamAuthenticator ──socket──► shelly-pam-helper ──► PAM ("shelly")
+                                                               transition GLArea (capture, masked)
+```
+
 ### 7.6 Settings app
 
 ```
@@ -275,7 +295,7 @@ SettingsWindow
 | Worker threads or async I/O | PAM, image decoding and thumbnailing, folder scans, HTTP, libqalculate evaluation if it can be slow |
 | PipeWire | No thread of its own: WirePlumber's `WpCore` runs on the main context, as the reference also dispatches PipeWire on its main thread (D127) |
 
-Service state is only touched on the main thread. Workers hand results back through the main context (`post_to_main_context`). Since M3 the workers are: the system monitor's `/proc` reads, backlight discovery and the sysfs fallback write, rfkill, and the weather cache (each a `SerialWorker`). M4 adds the calculator (libqalculate lives on its worker for its whole life), the launcher's usage file, the clipboard's files and checksums, and the clipboard panel's image decoding. M6 adds the wallpaper's folder scans and state files, its decoding, and two thumbnail workers.
+Service state is only touched on the main thread. Workers hand results back through the main context (`post_to_main_context`). Since M3 the workers are: the system monitor's `/proc` reads, backlight discovery and the sysfs fallback write, rfkill, and the weather cache (each a `SerialWorker`). M4 adds the calculator (libqalculate lives on its worker for its whole life), the launcher's usage file, the clipboard's files and checksums, and the clipboard panel's image decoding. M6 adds the wallpaper's folder scans and state files, its decoding, and two thumbnail workers. M7 adds no thread for PAM: the helper is another process, read from the main loop; the passwd lookup and the photo's decoding (accounts) and the capture's conversion run on workers.
 
 ## 9. IPC
 

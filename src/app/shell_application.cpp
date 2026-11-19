@@ -10,6 +10,8 @@
 #include "services/clipboard_service.hpp"
 #include "services/launcher_service.hpp"
 #include "services/lock_keys_service.hpp"
+#include "services/lock_service.hpp"
+#include "services/login_session.hpp"
 #include "services/network_service.hpp"
 #include "services/notification_service.hpp"
 #include "services/power_profiles_service.hpp"
@@ -23,6 +25,7 @@
 #include "shelly_build_config.hpp"
 #include "ui/bar/bar_manager.hpp"
 #include "ui/components/stylesheet.hpp"
+#include "ui/lock/lock_screen.hpp"
 #include "ui/notifications/toast_manager.hpp"
 #include "ui/osd/osd_manager.hpp"
 #include "ui/panels/panel_manager.hpp"
@@ -95,6 +98,7 @@ namespace shelly {
     ui::install_stylesheet();
     ui::add_stylesheet("bar.css");
     ui::add_stylesheet("panels.css");
+    ui::add_stylesheet("lock.css");
 
     // 1.4: the compositor must support wlr-layer-shell. A false answer here also shows up
     // when gtk4-layer-shell was linked after libwayland-client (ARCH-20).
@@ -205,7 +209,10 @@ namespace shelly {
     for (const char* key : {"location.name", "location.latitude", "location.longitude"}) {
       config_->connect(key, follow_location);
     }
-    session_ = std::make_unique<services::SessionService>(*compositor_);
+    // LOCK-09: locking, as the session actions, IPC and logind ask for it.
+    lock_ = std::make_unique<services::LockService>(*config_);
+    login_ = std::make_unique<services::LoginSession>();
+    session_ = std::make_unique<services::SessionService>(*compositor_, *lock_);
     launcher_ = std::make_unique<services::LauncherService>(*apps_, paths::state_dir() / "launcher-usage.json");
     calculator_ = std::make_unique<services::CalculatorService>();
 
@@ -294,6 +301,24 @@ namespace shelly {
         *network_, *bluetooth_, *weather_, *session_, *launcher_, *calculator_, *clipboard_, *notifications_,
         *wallpaper_
     });
+
+    // §6.6: the lock screen. LOCK-22: when the shell died while locked, it locks again
+    // before any other surface is made.
+    lock_screen_ = std::make_unique<ui::lock_ui::LockScreen>(ui::lock_ui::LockScreen::Services{
+        *config_, *compositor_, *lock_, *login_, *session_, *notifications_, *wallpaper_, *time_
+    });
+    lock_->signal_changed().connect([this] { follow_lock(); });
+    lock_screen_->relock_if_marked([this] { create_surfaces(); });
+
+    // The shell outlives its surfaces: with every output unplugged there is no bar,
+    // and the process must still be there when one comes back.
+    hold();
+  }
+
+  void ShellApplication::create_surfaces() {
+    if (bars_) {
+      return;
+    }
     bars_ = std::make_unique<ui::bar::BarManager>(*this, *services_);
 
     // NOT-02, NOT-04: toasts; OSD-01 to OSD-04: the on-screen display.
@@ -305,14 +330,28 @@ namespace shelly {
 
     // WALL-05: one background surface per output, after the bars (NFR-03).
     wallpapers_ = std::make_unique<ui::WallpaperManager>(*config_, *compositor_, *wallpaper_);
+    follow_lock();
 
     // CFG-03: problems in config.toml reach the user as a toast, once each.
     config_->signal_problems_changed().connect([this] { report_config_problems(); });
     report_config_problems();
+  }
 
-    // The shell outlives its surfaces: with every output unplugged there is no bar,
-    // and the process must still be there when one comes back.
-    hold();
+  void ShellApplication::follow_lock() {
+    const bool locked = lock_->active();
+    panels_->set_locked(locked);
+    if (bars_) {
+      bars_->set_held(locked);
+    }
+    if (wallpapers_) {
+      wallpapers_->set_held(locked);
+    }
+    if (toasts_) {
+      toasts_->set_suppressed(locked);
+    }
+    if (osd_) {
+      osd_->set_suppressed(locked);
+    }
   }
 
   void ShellApplication::sync_outputs() {
@@ -456,7 +495,12 @@ namespace shelly {
     case ipc::Command::WallpaperToggle:
       return toggle_panel(ui::kWallpaperPanel, command_line);
     case ipc::Command::Lock:
-      break;
+      // IPC-01, LOCK-09; a lock that cannot happen says why (D23).
+      if (const std::optional<std::string> reason = lock_->lock()) {
+        command_line->printerr(Glib::ustring{std::format("shelly: Locking is not available: {}\n", *reason)});
+        return 1;
+      }
+      return 0;
     }
 
     // The remaining handlers arrive with their features. Until then the command is

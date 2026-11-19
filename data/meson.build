@@ -10,7 +10,7 @@ staged_data_dir = meson.current_build_dir()
 launcher_svgs = ['orbit-symbolic.svg', 'shell-symbolic.svg', 'shell.svg']
 
 # gallery.css styles the dev-only gallery and is staged but never installed.
-installed_css_files = ['tokens.css', 'components.css', 'bar.css', 'panels.css', 'settings.css']
+installed_css_files = ['tokens.css', 'components.css', 'bar.css', 'panels.css', 'settings.css', 'lock.css']
 
 # Meson's own copy helpers cannot write into a subdirectory of the build tree, and the
 # font and icon need new names anyway, so one small script lays the tree out.
@@ -29,6 +29,7 @@ stage_data = custom_target(
       'icons/launcher/orbit-symbolic.svg',
       'icons/launcher/shell-symbolic.svg',
       'icons/launcher/shell.svg',
+      'css/lock.css',
     ),
   ],
   output: 'stage-data.stamp',
@@ -48,6 +49,7 @@ stage_data = custom_target(
     '--copy', '@INPUT8@', 'icons/launcher/orbit-symbolic.svg',
     '--copy', '@INPUT9@', 'icons/launcher/shell-symbolic.svg',
     '--copy', '@INPUT10@', 'icons/launcher/shell.svg',
+    '--copy', '@INPUT11@', 'css/lock.css',
   ],
   build_by_default: true,
 )
@@ -71,6 +73,9 @@ install_data(
   install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
   rename: app_id_settings + '.svg',
 )
+
+# LOCK-06, BLD-04: the lock screen's PAM service, named "shelly".
+install_data('pam/shelly', install_dir: get_option('sysconfdir') / 'pam.d')
 
 configure_file(
   input: 'shelly-settings.desktop.in',

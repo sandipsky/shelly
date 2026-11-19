@@ -34,6 +34,10 @@ namespace shelly::ui {
     ToastManager(const ToastManager&) = delete;
     ToastManager& operator=(const ToastManager&) = delete;
 
+    // LOCK-24: while the session is locked no toast is visible. Notifications still arrive
+    // and their time runs; the surfaces go, and come back with what is still live.
+    void set_suppressed(bool suppressed);
+
   private:
     class ToastWindow;
     struct Card;
@@ -106,6 +110,7 @@ namespace shelly::ui {
     std::map<std::string, int> stack_hovers_;                     // Hovered cards per stack.
     std::map<std::string, std::unique_ptr<ToastWindow>> windows_; // By connector.
 
+    bool suppressed_ = false;
     sigc::connection rebuild_idle_;
     sigc::connection drop_idle_;
     std::vector<sigc::connection> connections_;

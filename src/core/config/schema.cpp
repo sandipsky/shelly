@@ -1168,6 +1168,94 @@ namespace shelly::config {
       ));
     }
 
+    // LOCK-07: the reference's [lockscreen] keys (docs/parity/lockscreen.md), in its four
+    // groups. Like the OSD's (D178), every row but the switch is disabled while the lock
+    // screen is off, rather than hidden.
+    void add_lockscreen(std::vector<Setting>& out) {
+      const Page page = Page::LockScreen;
+      const Condition lock_on = when("lockscreen.enabled", {"true"}, "The lock screen is off.");
+      const auto add = [&](Setting setting, const char* group, const char* label, const char* description,
+                           std::vector<std::string> keywords) {
+        if (setting.key != "lockscreen.enabled") {
+          setting.enabled_when = lock_on;
+        }
+        out.push_back(describe(std::move(setting), page, "", group, label, description, std::move(keywords)));
+      };
+
+      // General
+      add(boolean("lockscreen.enabled", true, "LOCK-07"), "General", "Lock screen",
+          "Lock the session with Shelly's lock screen. Off, nothing locks it and Lock leaves the session panel.",
+          {"lock", "security", "password", "session"});
+      add(boolean("lockscreen.lock_before_suspend", true, "LOCK-07"), "General", "Lock before suspend",
+          "Lock the session before the machine sleeps: lid closed, Suspend, or a suspend started elsewhere.",
+          {"sleep", "lid", "suspend", "hibernate"});
+      add(boolean("lockscreen.dnd", false, "LOCK-07"), "General", "Do Not Disturb while locked",
+          "Turn Do Not Disturb on while the session is locked; it goes back to what it was afterwards.",
+          {"dnd", "notifications", "silence"});
+      Setting grace = integer("lockscreen.grace_period_seconds", 0, 0, 60, "LOCK-07");
+      grace.unit = "s";
+      add(std::move(grace), "General", "Grace period",
+          "For this long after locking, any key or mouse movement unlocks without a password. 0 always asks for it.",
+          {"passwordless", "delay", "timeout"});
+      add(list("lockscreen.monitors", {}, {}, "LOCK-07"), "General", "Monitors",
+          "Monitors that show the lock screen; the others stay black. With none chosen, every monitor shows it.",
+          {"display", "screen", "output"});
+
+      // Authentication
+      add(boolean("lockscreen.fingerprint", true, "LOCK-07"), "Authentication", "Fingerprint unlock",
+          "Also unlock with a fingerprint reader, through fprintd.", {"fprintd", "biometric", "finger"});
+      add(boolean("lockscreen.allow_empty_password", false, "LOCK-07"), "Authentication", "Empty password",
+          "Let Enter submit an empty password, for security keys and other passwordless PAM setups. Off, a stray "
+          "Enter cannot count as a failed attempt.",
+          {"security key", "pam", "passwordless"});
+
+      // Background
+      add(boolean("lockscreen.blurred_desktop", false, "LOCK-07"), "Background", "Desktop capture",
+          "Use a snapshot of the desktop as the background instead of the wallpaper.",
+          {"screenshot", "snapshot", "screencopy"});
+      Setting image = text("lockscreen.wallpaper", "", "LOCK-07");
+      image.control = Control::FileField;
+      image.visible_when = when("lockscreen.blurred_desktop", {"false"});
+      add(std::move(image), "Background", "Wallpaper",
+          "An image for the lock screen. Empty uses each monitor's desktop wallpaper.",
+          {"background", "image", "picture"});
+      Setting blur = number("lockscreen.blur_intensity", 0.5, 0.0, 1.0, "LOCK-07");
+      blur.unit = "%";
+      blur.display_scale = 100.0;
+      add(std::move(blur), "Background", "Blur intensity", "How strongly the background is blurred.",
+          {"soft", "frosted"});
+      Setting tint = number("lockscreen.tint_intensity", 0.3, 0.0, 1.0, "LOCK-07");
+      tint.unit = "%";
+      tint.display_scale = 100.0;
+      add(std::move(tint), "Background", "Tint intensity", "How strongly the tint colour covers the background.",
+          {"darken", "dim", "overlay"});
+      add(color_spec("lockscreen.tint_color", "surface", "LOCK-07"), "Background", "Tint colour",
+          "Colour laid over the background: a palette role or a hex colour.", {"color", "overlay", "accent"});
+
+      // Transition
+      std::vector<Choice> effects;
+      StringList all_effects;
+      for (const wallpaper::TransitionInfo& info : wallpaper::kTransitions) {
+        effects.push_back({std::string{info.name}, std::string{info.label}, ""});
+        all_effects.emplace_back(info.name);
+      }
+      Setting pool = list("lockscreen.transition", std::move(all_effects), std::move(effects), "LOCK-07");
+      pool.control = Control::Chips;
+      add(std::move(pool), "Transition", "Transition",
+          "Effects the lock and unlock animation picks from at random. With none chosen, the screen locks at once.",
+          {"effect", "animation", "fade", "wipe"});
+      Setting duration = number("lockscreen.transition_duration", 1500.0, 100.0, 30000.0, "LOCK-07");
+      duration.unit = "ms";
+      duration.slider_step = 100.0;
+      add(std::move(duration), "Transition", "Duration", "How long the lock and unlock animation lasts.",
+          {"speed", "length", "time", "animation"});
+      Setting smoothness = number("lockscreen.edge_smoothness", 0.3, 0.0, 1.0, "LOCK-07");
+      smoothness.unit = "%";
+      smoothness.display_scale = 100.0;
+      add(std::move(smoothness), "Transition", "Edge smoothness", "How soft the moving edge of the animation is.",
+          {"feather", "soft", "blur"});
+    }
+
     // [location] is shared: the Weather widget's picker writes the place, the Night Light page
     // edits the schedule (WX-04, NL-05, NL-06).
     void add_location(std::vector<Setting>& out) {
@@ -1280,6 +1368,7 @@ namespace shelly::config {
           {"wallpaper.", 6},
           {"backdrop.", 6},
           {"launcher.", 4},
+          {"lockscreen.", 7},
           {"location.name", 3},
           {"location.latitude", 3},
           {"location.longitude", 3},
@@ -1596,6 +1685,8 @@ namespace shelly::config {
       return "Chips";
     case Control::FolderField:
       return "Folder field";
+    case Control::FileField:
+      return "File field";
     case Control::Custom:
       return "Custom editor";
     }
@@ -1801,6 +1892,7 @@ namespace shelly::config {
     add_notifications(settings_);
     add_osd(settings_);
     add_launcher(settings_);
+    add_lockscreen(settings_);
     add_location(settings_);
     add_power(settings_);
     for (std::size_t i = 0; i < settings_.size(); ++i) {

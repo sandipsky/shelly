@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/lock.hpp"
 #include "core/wallpaper.hpp"
 #include "services/wallpaper_service.hpp"
 
@@ -52,28 +53,44 @@ namespace shelly::ui::wallpaper_ui {
       float tint_intensity = 0.0F;
     };
 
+    // Which programs a context needs: the wallpaper's every effect; a still image with the
+    // backdrop's blur and tint (the lock background); or the lock's transition cover alone.
+    enum class Use { Wallpaper, Still, Cover };
+
     GlRenderer() = default;
     ~GlRenderer() = default;
     GlRenderer(const GlRenderer&) = delete;
     GlRenderer& operator=(const GlRenderer&) = delete;
 
     // Builds the programs for this context. False, with `error` set, when it cannot.
-    bool init(bool es, int major, std::string& error);
+    bool init(bool es, int major, std::string& error, Use use = Use::Wallpaper);
     // Deletes everything this renderer made in the context.
     void release();
     [[nodiscard]] bool ready() const { return ready_; }
     [[nodiscard]] int max_texture_size() const { return max_texture_size_; }
 
     [[nodiscard]] Texture upload(const services::WallpaperService::Image& image);
+    // A desktop capture (LOCK-07).
+    [[nodiscard]] Texture upload(const lock::Image& image);
     void destroy(Texture& texture);
 
     // Draws the wallpaper into the bound framebuffer, whose size is the viewport.
     void draw(const Frame& frame, int viewport_width, int viewport_height);
 
     // The backdrop (docs/parity/wallpaper.md, "Backdrop"): the frame blurred and tinted, made
-    // into an offscreen buffer only when `rebuild`, then copied to `target`.
+    // into an offscreen buffer only when `rebuild`, then copied to `target`. The lock
+    // screen's background is drawn the same way (docs/parity/lockscreen.md, point 15).
     void draw_backdrop(
         const Frame& frame, const Post& post, bool rebuild, GLuint target, int viewport_width, int viewport_height
+    );
+
+    // The lock screen's transition cover (LOCK-07; docs/parity/lockscreen.md, "Locking"):
+    // the desktop capture on a transparent target, masked by the reference's lock effect at
+    // `progress` (0 covers everything, 1 nothing), premultiplied, for GTK to lay over the
+    // lock screen.
+    void draw_cover(
+        const Texture& capture, wallpaper::Transition transition, float progress,
+        const wallpaper::TransitionParams& params, int viewport_width, int viewport_height
     );
 
   private:
@@ -89,6 +106,7 @@ namespace shelly::ui::wallpaper_ui {
       int height = 0;
     };
 
+    Texture upload_rgba(const std::uint8_t* pixels, int width, int height, bool opaque);
     bool build(Program& program, const std::string& vertex, const std::string& fragment, std::string& error);
     void bind_quad(const Program& program) const;
     void ensure_offscreen(Offscreen& buffer, int width, int height);
@@ -107,6 +125,7 @@ namespace shelly::ui::wallpaper_ui {
     Program blur_;
     Program copy_;
     Program tint_;
+    Program cover_;
     Offscreen result_;
     Offscreen scratch_;
   };

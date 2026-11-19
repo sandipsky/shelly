@@ -44,8 +44,11 @@ namespace shelly::ui {
     OsdManager(const OsdManager&) = delete;
     OsdManager& operator=(const OsdManager&) = delete;
 
-    // Shows `content` when the OSD and its kind are on.
+    // Shows `content` when the OSD and its kind are on, and the OSD is not suppressed.
     void show(const osd::Content& content);
+
+    // LOCK-24: while the session is locked no OSD shows; one showing goes at once.
+    void set_suppressed(bool suppressed);
 
   private:
     class OsdWindow;
@@ -74,6 +77,7 @@ namespace shelly::ui {
     std::string shape_;  // Position, orientation and bar: a change rebuilds the surfaces.
     std::string target_; // The output chosen while it shows, with follow_focused_output.
     std::map<std::string, std::unique_ptr<OsdWindow>> windows_;
+    bool suppressed_ = false;
     sigc::connection hide_timer_;
     sigc::connection close_timer_;
     std::vector<sigc::connection> connections_;

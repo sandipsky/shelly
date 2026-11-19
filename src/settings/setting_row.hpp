@@ -43,6 +43,7 @@ namespace shelly::settings {
     void build_control();
     // WALL-02: GTK's file dialog in folder mode, as the launcher's SVG choice (point 19).
     void choose_folder();
+    void choose_file();
     void connect_sources();
     void refresh();
     void write(config::Value value);

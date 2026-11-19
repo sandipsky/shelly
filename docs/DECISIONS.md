@@ -408,6 +408,55 @@ Taken while building the wallpaper renderer and its transitions, the slideshow, 
 | D197 | **New dependency: libepoxy**, GTK's own GL loader, for the GL calls in the `GtkGLArea`s. | §8 asks to record each addition. | §8 |
 | D198 | **Hot-plug out was tested against headless sway, which itself hangs in some runs** (`swaymsg output … unplug` does not return and sway spins), with the wallpaper on and also off; a lone GL client redrawing every frame never caused it in eight runs. Shelly stays responsive and removes the output's surfaces when the compositor reports it gone. Not worked around in Shelly; listed as V9. | The cause is inside the compositor's unplug path and cannot be traced here (no debugger in the test environment). | M6 exit criterion |
 
+## M7 — Lock screen
+
+Taken while building the lock screen, its PAM helper, the Sign-in step, the desktop capture and transitions, lock before sleep, and the Lock Screen page. Most settle the points `docs/parity/lockscreen.md` proposed; the point numbers below are its. Each is cheap to reverse; the ones that need the owner's look are Q49 to Q54 in `docs/OPEN_QUESTIONS.md`. The security requirements (`LOCK-20` to `LOCK-25`) were reviewed before the work and again at its end.
+
+### Locking
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D199 | **The session is locked through gtk4-layer-shell's session-lock API**, one managed GTK window per monitor, made in the `monitor` signal (fired inside `lock()` for every monitor and later for each new one) and destroyed by the library when the lock ends or the monitor goes. **A new `GtkSessionLockInstance` for every lock**: v1.3.0 never clears an instance's `failed` flag. Ubuntu's `libgtk4-layer-shell-dev` 1.3.0 ships the session-lock symbols without `gtk4-session-lock.h`; `src/ui/lock/session_lock_api.hpp` declares upstream's API when the header is missing (checked against the library's symbols and GIR). Destroying the shell never unlocks. | Point 1; `LOCK-20`, `ARCH-24`. The library's lifecycle was read from its v1.3.0 source. | `LOCK-20`, `ARCH-24` |
+| D200 | **No surface but a lock surface is made while Shelly holds a lock.** gtk4-layer-shell turns any surface its process creates during a lock into a stub that never shows, even after the unlock, and it emits `unlocked` before it lets go of the lock. So the end of a lock is reported from the main loop afterwards; bars and wallpapers hold back new surfaces while locked (an output plugged in meanwhile gets its bar and wallpaper after the unlock); toasts and the OSD are suppressed; a relock after a crash makes the shell's surfaces once that relock is over. | Found in testing: bars made after a relock never appeared. | `LOCK-22`, `LOCK-24`, `MON-01` |
+| D201 | **The desktop is captured through wlr-screencopy on GDK's connection, asynchronously**, one frame per output that will show the lock screen, the batch bounded by the reference's 500 ms; pixels are converted and turned upright on a worker, with the output's transform from wlr-output-management (D129). Without the protocol: no transition and no desktop background, as in the reference. | Point 2; `ARCH-21`, `NFR-01`. The reference blocks on a second connection. | `LOCK-07` |
+| D202 | **Before the capture, panels close and toasts and the OSD hide; 50 ms pass so they are off the screen.** They stay away until the session is unlocked; notifications still arrive and go to history, and a toast still live then shows afterwards. IPC panel toggles answer "The session is locked". | Point 3; `LOCK-24`: the capture covers the screen during the transition. | `LOCK-24` |
+| D203 | **Transitions are the reference's lock effects, verbatim**: the capture drawn by a second `GtkGLArea` over the lock screen, masked as progress goes 0 → 1 (lock) and back (unlock, from where it stands), ease-in-out cubic over `transition_duration`; input waits for the end of the lock animation. None when instant (a relock), with GTK's animations off, with an empty pool, without screencopy or without GL. The rule that skips transitions while screens are off is `lock(instant)`, which the idle service (M8) will call. | Points 13 and 14; `LOCK-07`, §4.2. | `LOCK-07` |
+| D204 | **The marker is `$XDG_RUNTIME_DIR/shelly-locked`**, made synchronously (tmpfs) when a lock is asked for and removed when the session unlocks; a refused relock keeps it. At start-up the shell relocks, without a transition, before it makes anything else. Without `XDG_RUNTIME_DIR` there is no marker, logged once. | Point 11; `LOCK-22`. | `LOCK-22` |
+
+### Authentication
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D205 | **`shelly-pam-helper` is the reference's helper with the service fixed to `shelly`**, started per attempt by GLib with one end of a socket pair as its standard input and output; the password is sent with `MSG_NOSIGNAL` in the call that starts the attempt, the reply read from the main loop, and **a helper silent for 15 s is killed** (the attempt fails, "Authentication timed out"). Shelly's protocol (version 1) adds the failure's text after the PAM code, so the shell never links libpam. Only a helper that says Success *and* exits 0 unlocks; missing, crashing, garbled or inconsistent helpers fail. The helper next to the shell's binary wins over the installed one; there is no environment override. The PAM service file is `auth include login` and `account include login`. | Point 5; `LOCK-06`, `LOCK-21`, `ARCH-04`. The reference has no time limit and needs libpam for `pam_strerror`. | `LOCK-06`, `LOCK-21`, `ARCH-04` |
+| D206 | **The password field is a `GtkText` on a `GtkPasswordEntryBuffer`**; the text is read in place, written to the helper's socket and the field cleared in the same call, the request buffer wiped. Nothing logs it. Its context menu, emoji chooser, right and long presses are disabled (`menu.popup`, `misc.insert-emoji`). | Points 6 and 7; `LOCK-23`, `LOCK-25`. | `LOCK-23`, `LOCK-25` |
+| D207 | **fprintd and logind's `Unlock` unlock without PAM, as `LOCK-07` names them**; signals are accepted from the name's owner only. **Turning `enabled` off while locked does not unlock** (the reference does): it applies to the next lock. | Point 10; `LOCK-21`: a config edit is not authentication. Asked: Q49, Q50. | `LOCK-07`, `LOCK-21` |
+| D208 | **The grace window** (`grace_period_seconds`) runs on `CLOCK_BOOTTIME` from the lock request; any key, click or a pointer move beyond 5 px within it unlocks. Sleep, resume and a lock for sleep revoke it. | Point 19. | `LOCK-07`, `LOCK-21` |
+
+### The two steps and multiple monitors
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D209 | **Cover**: the clock at the display size in the bar clock's format and zone, the date as "Thursday, November 19". **Sign-in**: a 96 px circular photo or the `user` glyph, the name, a 280 px field with a lock glyph, a caption-size status line that keeps its height, the session buttons. Any key but Escape, a click, a scroll or a touch lifts the cover (rising 32 px and fading over 180 ms), the printable key that did it going into the field; Escape clears a typed password ("Password cleared"), then lowers the cover; 30 s without input lowers it and **clears what was typed** (not while a password is checked). | Point 4; `LOCK-01`–`LOCK-04`, `DESIGN.md`. Asked: Q51, Q54. | `LOCK-01`–`LOCK-04` |
+| D210 | **One window holds the password**: the last non-blackout window that had keyboard focus. The others mirror the step, the status and the number of characters (placeholder characters, never the password); keys typed into any lock window reach the field; when focus moves, the text moves buffer to buffer. Outputs not in `monitors` are black. | Point 12. | `LOCK-07`, `MON-04` |
+| D211 | **The session buttons carry glyph and label**, in the panel's order without Lock and the hidden ones, with no fallback to the defaults; an action logind refuses is insensitive; Shut down is destructive (D153). Suspend from the lock screen is a plain suspend. **`DESIGN.md`'s icon buttons are amended.** | Points 7 and 8: an icon-only button needs a tooltip (`DS-41`), and the lock screen has none (`LOCK-25`). Asked: Q52. | `LOCK-02`, `LOCK-25` |
+| D212 | **Photo and name** (`LOCK-05`): AccountsService `IconFile` and `RealName`, followed live through a proxy that never starts it, then `~/.face`, then GECOS up to the first comma, then the login name; the passwd lookup and the photo's decoding on a worker. | Point 9. | `LOCK-05` |
+
+### Background, sleep and hooks
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D213 | **The background reuses the backdrop's pass** (D193): the image with the wallpaper's fill mode and fill colour, blurred (`blur_intensity` × 40 texels, three rounds) and tinted (`tint_color` at `tint_intensity`) offscreen once, then copied. `span` is drawn as `crop`. `blurred_desktop` uses the capture, stretched. It follows wallpaper changes while locked unless `lockscreen.wallpaper` is set. Without GL, GTK draws it with its own blur. | Points 15, 16. | `LOCK-01`, `LOCK-07` |
+| D214 | **Lock before sleep**: while `enabled` and `lock_before_suspend` are on, a logind `delay` inhibitor for sleep ("Shelly", "Lock before sleep", close-on-exec). `PrepareForSleep(true)` locks (or keeps the lock) and releases it once every lock window has painted its revealed frame, at most the transition plus 3 s; `PrepareForSleep(false)` takes it again. **Suspend in the session panel locks first** and suspends once shown; a failed lock suspends nothing. `LockedHint` follows the lock. | Point 18; `docs/parity/session.md`, point 1; `PWR-12`. | `LOCK-07`, `LOCK-09`, `PWR-12` |
+| D215 | **Do Not Disturb while locked** (`dnd`) is turned on only if it was off, and turned off again at unlock only if the lock turned it on. The slideshow holds from the lock request to the unlock. | `LOCK-07` lists `dnd` (`docs/parity/notifications.md` had it dropped: corrected). | `LOCK-07`, `WALL-02` |
+
+### Settings, build and testing
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D216 | **The Lock Screen page has the reference's groups** (General, Authentication, Background, Transition); every row but the switch is disabled while the lock screen is off (as D178); `monitors` uses the monitor list of D178; `wallpaper` is a new `Control::FileField` (a field and an image chooser), shown while Desktop capture is off. Without ext-session-lock-v1 every row is disabled with the reason, and without wlr-screencopy the transition rows and Desktop capture (Settings reads the compositor's globals, as D160). In the session panel Lock is hidden while the lock screen is off and insensitive without the protocol; `shelly msg lock` says why it cannot lock, with status 1. **`kBuiltMilestone` is 7.** | Point 22; `REF-12`, `SET-15`, D86. | `LOCK-20`, `SET-15` |
+| D217 | **New dependencies: libpam (the helper only) and the wlr-screencopy protocol XML**, copied from the reference. `libpam0g-dev` was installed in the WSL test environment. | §8 asks to record each addition. | §8 |
+| D218 | **Manual lock tests use a fake PAM helper next to a copy of the shell** (it accepts "right"; `PamAuthenticator` takes the helper beside the binary first), python-dbusmock's logind on a private system bus, and logging stand-ins for `systemctl`, `loginctl` and the power commands first on `PATH`. The real helper was run against PAM with a wrong password only. | `TEST-04` on a development machine whose password the tests cannot know. | `TEST-04` |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.
@@ -428,3 +477,5 @@ The list in §8 of the requirements, adjusted to what is actually used. Update w
 | xkbcommon | M4 | The keymap of clipboard auto-paste's virtual keyboard (D156, D161) |
 | gdk-pixbuf (part of GTK) | M5 | Decoding, scaling and saving notification pictures on a worker (D166, D167); wallpapers and their thumbnails (M6, D190). WebP needs `webp-pixbuf-loader`, or a gdk-pixbuf built with glycin, at run time |
 | libepoxy (part of GTK) | M6 | GL calls of the wallpaper and backdrop `GtkGLArea`s (D188, D197) |
+| libpam | M7 | `shelly-pam-helper` only; the shell never links it (D205, D217) |
+| wlr-screencopy-unstable-v1 (XML copied from the reference) | M7 | The lock screen's desktop capture (D201, D217) |

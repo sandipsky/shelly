@@ -51,6 +51,15 @@ namespace shelly::ui::bar {
 
   // Makes the set of bars match the set of outputs: a bar for each new output, and no
   // bar for an output that is gone.
+  void BarManager::set_held(bool held) {
+    if (held != held_) {
+      held_ = held;
+      if (!held_) {
+        sync_with_monitors();
+      }
+    }
+  }
+
   void BarManager::sync_with_monitors() {
     std::vector<Glib::RefPtr<Gdk::Monitor>> present;
     if (monitors_) {
@@ -73,6 +82,9 @@ namespace shelly::ui::bar {
       return gone;
     });
 
+    if (held_) {
+      return;
+    }
     const Edge edge = edge_from_config(services_.config.snapshot().get_string("bar.position"));
     for (const Glib::RefPtr<Gdk::Monitor>& monitor : present) {
       const bool has_bar =

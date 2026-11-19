@@ -213,6 +213,15 @@ namespace shelly::ui {
     return effect;
   }
 
+  void WallpaperManager::set_held(bool held) {
+    if (held != held_) {
+      held_ = held;
+      if (!held_) {
+        sync();
+      }
+    }
+  }
+
   void WallpaperManager::sync() {
     if (!service_.ready()) {
       return; // WALL-08: nothing until the remembered wallpapers are known.
@@ -227,7 +236,7 @@ namespace shelly::ui {
       for (const Glib::RefPtr<Gdk::Monitor>& monitor : monitors_of(monitors_)) {
         const std::string connector = monitor->get_connector().raw();
         present.insert(connector);
-        if (surfaces.contains(connector)) {
+        if (surfaces.contains(connector) || held_) {
           continue;
         }
         kLog.debug("{} on {}", kind == wallpaper_ui::Kind::Wallpaper ? "wallpaper" : "backdrop", connector);

@@ -138,6 +138,13 @@ What Shelly takes from it. Every ported file carries a notice in its header poin
 | `src/core/osd.cpp`, `src/services/lock_keys_service.cpp`, `src/ui/osd/osd_manager.cpp` | `src/shell/osd/osd_overlay.cpp`, `audio_osd.cpp`, `brightness_osd.cpp`, `lock_keys_osd.cpp`, `src/system/lock_keys_service.cpp`, `src/app/application_internal.h` | Ported: OSD content, trigger rules, lock-key LEDs, anchors (M5) |
 | `src/ui/wallpaper/gl_renderer.cpp` | `src/shell/render/programs/wallpaper_program.cpp`, `wallpaper_sampling_glsl.h`, `lib/render/programs/blur_program.cpp`, `src/shell/backdrop/wallpaper_renderer.cpp` | Ported: the twelve transition shaders and the fill-mode sampling verbatim, the blur shader, the backdrop's blur and tint passes (M6) |
 | `src/core/wallpaper.cpp`, `src/services/wallpaper_service.cpp`, `src/ui/wallpaper/wallpaper_surface.cpp`, `wallpaper_manager.cpp` | `src/shell/wallpaper/wallpaper.cpp`, `wallpaper_geometry.cpp`, `wallpaper_shuffle_state.cpp`, `wallpaper_paths.cpp`, `lib/render/core/shared_texture_cache.cpp`, `lib/render/codecs/thumbnail_service.cpp`, `lib/util/string_utils.h` (natural order), `src/shell/backdrop/backdrop.cpp` | Ported: transition parameters, the switching rules, span and coverage, halving, the slideshow's picks and shuffle memory, the thumbnail cache key, the backdrop (M6) |
+| `src/pam_helper/pam_helper_main.cpp`, `src/pam_helper/protocol.hpp`, `src/services/pam_authenticator.cpp` | `src/auth/pam_helper_main.cpp`, `pam_helper_protocol.h`, `pam_authenticator.cpp` | Ported: the PAM conversation, the account and credential steps, the wire protocol (with the message text added), the judging of the helper's answer (M7) |
+| `src/services/fingerprint_service.cpp` | `src/auth/fingerprint_authenticator.cpp` | Ported: fprintd's claim, verify and retry logic and its messages (M7) |
+| `src/services/login_session.cpp` | `src/dbus/logind/logind_service.cpp` | Ported: session lookup, Lock and Unlock, `LockedHint`, the sleep delay inhibitor (M7) |
+| `src/services/screen_capture.cpp`, `src/core/lock.cpp` (captures) | `src/capture/screencopy_capture.cpp`, `screencopy_util.cpp` | Ported: the shared-memory capture, the pixel formats, turning a capture upright (M7) |
+| `src/ui/wallpaper/gl_renderer.cpp` (the cover program) | `src/shell/render/programs/lockscreen_transition_program.cpp` | Ported: the lock transition shader, verbatim (M7) |
+| `src/core/lock.cpp`, `src/ui/lock/lock_screen.cpp`, `lock_window.cpp` | `src/shell/lockscreen/lock_screen.cpp`, `lock_surface.cpp`, `lockscreen_session_actions.cpp`, `src/app/application_services.cpp`, `application_ui.cpp` | Ported: the transition choice and parameters, the grace window, the status rules, the lock and unlock sequence, lock before sleep, Do Not Disturb while locked (M7) |
+| `protocols/wlr-screencopy-unstable-v1.xml` | `protocols/` | Copied unchanged; see below (M7) |
 
 ## Wayland protocol XML
 
@@ -226,6 +233,32 @@ DEALINGS IN THE SOFTWARE.
 
 The ext-* protocols (ext-workspace-v1, ext-data-control-v1) are not copied: they come from the system's wayland-protocols at build time.
 
+`protocols/wlr-screencopy-unstable-v1.xml` is the wlroots protocol, copied from the reference's `protocols/` directory unchanged (M7). Its own notice, which the file keeps:
+
+```
+Copyright © 2018 Simon Ser
+Copyright © 2019 Andri Yngvason
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+```
+
 ## Data services
 
 | Service | Used for | Terms |
@@ -250,3 +283,4 @@ Shelly links these as system libraries. They are not distributed with Shelly's s
 | libsoup 3 | HTTP for weather and the place search | LGPL-2.0-or-later |
 | libqalculate | The launcher's calculator (`LCH-05`) | **GPL-2.0-or-later.** The reference links it too. A distributed `shelly` binary therefore falls under the GPL's terms; Shelly's own source stays MIT. |
 | xkbcommon | The keymap of clipboard auto-paste | MIT |
+| Linux-PAM (libpam) | `shelly-pam-helper` only (`LOCK-06`) | BSD-3-Clause or GPL-2.0-or-later, at the user's choice |

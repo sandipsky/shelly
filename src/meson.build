@@ -20,6 +20,7 @@ build_config.set_quoted('SHELLY_APP_ID_SHELL', app_id_shell)
 build_config.set_quoted('SHELLY_APP_ID_SETTINGS', app_id_settings)
 build_config.set_quoted('SHELLY_APP_ID_GALLERY', app_id_gallery)
 build_config.set_quoted('SHELLY_INSTALLED_DATA_DIR', pkgdatadir)
+build_config.set_quoted('SHELLY_PAM_HELPER_PATH', libexecdir / 'shelly-pam-helper')
 build_config_h = configure_file(output: 'shelly_build_config.hpp', configuration: build_config)
 
 # DS-31: the glyph table comes from the names inside the font itself.
@@ -60,6 +61,7 @@ core_sources = files(
   'core/config/writer.cpp',
   'core/fuzzy_match.cpp',
   'core/launcher.cpp',
+  'core/lock.cpp',
   'core/glyphs.cpp',
   'core/ipc.cpp',
   'core/log.cpp',
@@ -177,6 +179,7 @@ compositor_dep = declare_dependency(
 # unit tests link this library.
 
 services_sources = files(
+  'services/account_service.cpp',
   'services/app_identity.cpp',
   'services/app_index.cpp',
   'services/audio_service.cpp',
@@ -186,13 +189,18 @@ services_sources = files(
   'services/clipboard_service.cpp',
   'services/data_control.cpp',
   'services/dbus.cpp',
+  'services/fingerprint_service.cpp',
   'services/http_client.cpp',
   'services/launcher_service.cpp',
   'services/lock_keys_service.cpp',
+  'services/lock_service.cpp',
+  'services/login_session.cpp',
   'services/network_service.cpp',
   'services/notification_service.cpp',
+  'services/pam_authenticator.cpp',
   'services/power_profiles_service.cpp',
   'services/rfkill.cpp',
+  'services/screen_capture.cpp',
   'services/session_service.cpp',
   'services/system_font.cpp',
   'services/system_monitor.cpp',
@@ -226,6 +234,8 @@ shell_ui_sources = files(
   'ui/bar/bar_window.cpp',
   'ui/bar/widget_factory.cpp',
   'ui/bar/widget_host.cpp',
+  'ui/lock/lock_screen.cpp',
+  'ui/lock/lock_window.cpp',
   'ui/notifications/notification_ui.cpp',
   'ui/notifications/toast_manager.cpp',
   'ui/osd/osd_manager.cpp',
@@ -268,6 +278,18 @@ shelly_exe = executable(
   shell_ui_sources,
   dependencies: [layer_shell_dep, services_dep, compositor_dep, components_dep, core_dep, gtkmm_dep, epoxy_dep],
   install: true,
+)
+
+# ARCH-04, LOCK-06: the PAM conversation, in a process of its own, started for each
+# attempt. It links libpam and nothing of Shelly's but the header-only wire protocol.
+shelly_pam_helper_exe = executable(
+  'shelly-pam-helper',
+  'pam_helper/pam_helper_main.cpp',
+  include_directories: src_inc,
+  dependencies: [pam_dep],
+  cpp_args: ['-DSHELLY_PAM_SERVICE="shelly"'],
+  install: true,
+  install_dir: get_option('libexecdir'),
 )
 
 # The Settings app links the services library for the system font (APP-04). It has no

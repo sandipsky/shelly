@@ -276,7 +276,7 @@ Two steps on the blurred, tinted wallpaper. No popovers and no tooltips anywhere
                                        [suspend] [reboot] [power]
 ```
 
-Cover: the clock at the display size (96), the date at heading size. Any input slides the cover up and fades it (180 ms) into the sign-in step: a circular 96 px photo, the name at heading size, a 280 px text field, a caption-size feedback line that reserves its height, and icon buttons for the session actions.
+Cover: the clock at the display size (96), the date at heading size. Any input slides the cover up and fades it (180 ms) into the sign-in step: a circular 96 px photo, the name at heading size, a 280 px text field, a caption-size feedback line that reserves its height, and buttons for the session actions. Amended in M7 (D211): the buttons carry glyph and label, since an icon-only button needs a tooltip (`DS-41`) and the lock screen may have none (`LOCK-25`). The cover rises 32 px as it fades (`--shelly-lock-cover-lift`); a wrong password shakes the field 8 px each way over 360 ms (`--shelly-lock-shake`, `--shelly-motion-shake`).
 
 ### Settings app (`SET-02` to `SET-06`)
 

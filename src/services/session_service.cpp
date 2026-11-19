@@ -173,9 +173,10 @@ namespace shelly::services {
     return glyphs::glyph("power");
   }
 
-  SessionService::SessionService(compositor::Backend& compositor)
-      : compositor_(compositor), logind_(G_BUS_TYPE_SYSTEM, kLogind, kLogindPath, kManager),
+  SessionService::SessionService(compositor::Backend& compositor, LockService& lock)
+      : compositor_(compositor), lock_(lock), logind_(G_BUS_TYPE_SYSTEM, kLogind, kLogindPath, kManager),
         alive_(std::make_shared<bool>(true)) {
+    lock_.signal_changed().connect([this] { signal_changed_.emit(); });
     // ARCH-13: ask again whenever logind comes or goes.
     logind_.signal_changed().connect([this] {
       can_ = {};
@@ -189,8 +190,7 @@ namespace shelly::services {
   std::optional<std::string> SessionService::unavailable_reason(SessionAction action) const {
     switch (action) {
     case SessionAction::Lock:
-      // The plan for M4: the Lock action stays disabled until the lock screen exists (M7).
-      return "Arrives with the lock screen";
+      return lock_.unavailable_reason(); // LOCK-20
     case SessionAction::Logout:
       return std::nullopt; // The login-session commands are the last resort everywhere.
     case SessionAction::Suspend:
@@ -214,6 +214,8 @@ namespace shelly::services {
     }
     return std::string{"No way to do this was found on this system"};
   }
+
+  bool SessionService::hidden(SessionAction action) const { return action == SessionAction::Lock && !lock_.enabled(); }
 
   void SessionService::refresh() { ask_logind(); }
 
@@ -253,11 +255,24 @@ namespace shelly::services {
     }
     switch (action) {
     case SessionAction::Lock:
-      return; // M7.
+      if (const std::optional<std::string> reason = lock_.lock()) {
+        kLog.warning("cannot lock: {}", *reason);
+      }
+      return;
     case SessionAction::Logout:
       log_out();
       return;
     case SessionAction::Suspend:
+      // PWR-12: lock first, and suspend once the lock shows. Already locked (the lock
+      // screen's own button) is a plain suspend.
+      if (lock_.lock_before_suspend() && !lock_.unavailable_reason() && !lock_.active()) {
+        lock_.lock_then([this, alive = std::weak_ptr<bool>{alive_}] {
+          if (!alive.expired()) {
+            power_action(SessionAction::Suspend, "Suspend");
+          }
+        });
+        return;
+      }
       power_action(action, "Suspend");
       return;
     case SessionAction::Reboot:

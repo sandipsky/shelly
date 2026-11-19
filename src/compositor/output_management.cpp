@@ -283,6 +283,7 @@ namespace shelly::compositor {
       Output output;
       output.name = head->name;
       output.enabled = head->enabled;
+      output.transform = head->transform;
       for (std::size_t i = 0; i < head->modes.size(); ++i) {
         output.modes.push_back(head->modes[i]->mode);
         if (head->modes[i].get() == head->current) {

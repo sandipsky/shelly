@@ -422,8 +422,16 @@ namespace shelly::ui {
     }
   }
 
+  void OsdManager::set_suppressed(bool suppressed) {
+    suppressed_ = suppressed;
+    if (suppressed_) {
+      close_windows();
+      content_.reset();
+    }
+  }
+
   void OsdManager::show(const osd::Content& content) {
-    if (!kind_enabled(content.kind)) {
+    if (suppressed_ || !kind_enabled(content.kind)) {
       return;
     }
     const config::Snapshot& s = config_.snapshot();

@@ -34,6 +34,7 @@ app_id_gallery = 'io.shelly.Gallery' # Dev-only gallery; never installed.
 
 prefix = get_option('prefix')
 datadir = prefix / get_option('datadir')
+libexecdir = prefix / get_option('libexecdir')
 pkgdatadir = datadir / meson.project_name()
 
 # ---- Dependencies -----------------------------------------------------------------
@@ -72,6 +73,12 @@ xkbcommon_dep = dependency('xkbcommon', include_type: 'system')
 # The wallpaper's shaders in a GtkGLArea (WALL-05, ARCH-23): GL entry points through
 # libepoxy, which GTK itself uses.
 epoxy_dep = dependency('epoxy', include_type: 'system')
+# The lock screen's password check (LOCK-06, ARCH-04): libpam, linked by shelly-pam-helper
+# alone; the shell never loads it.
+pam_dep = dependency('pam', required: false, include_type: 'system')
+if not pam_dep.found()
+  pam_dep = cpp.find_library('pam', has_headers: ['security/pam_appl.h'])
+endif
 
 # ---- Owner-supplied assets ------------------------------------------------------------
 #

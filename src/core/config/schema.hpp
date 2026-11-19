@@ -62,6 +62,7 @@ namespace shelly::config {
     ColorButton, // Colour button with a hex field (BAR-04).
     Chips,       // A List: one toggle chip per choice, any number on (the wallpaper's effect pool, WALL-02).
     FolderField, // A path: a text field with a button that chooses a folder (WALL-02).
+    FileField,   // A path: a text field with a button that chooses an image file (LOCK-07).
     Custom,      // Edited by a bespoke editor (widget editor, action list, pickers), not a generated row.
   };
 
@@ -92,7 +93,7 @@ namespace shelly::config {
   // The milestone whose features are built (requirements §10). Until M9 not every
   // feature exists; Settings shows a setting only once its feature does, and the widget
   // editor marks widgets that are not there yet.
-  inline constexpr int kBuiltMilestone = 6;
+  inline constexpr int kBuiltMilestone = 7;
 
   struct Setting {
     std::string key; // Dotted path in config.toml, for example "bar.thickness".

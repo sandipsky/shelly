@@ -1,0 +1,6 @@
+#%PAM-1.0
+# The lock screen's PAM service (LOCK-06). Shelly authenticates the user who is signed in
+# against the same stack as a console login, as swaylock and hyprlock do. Adjust it to
+# the distribution if its login stack needs more (or less).
+auth     include  login
+account  include  login

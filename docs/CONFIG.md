@@ -209,6 +209,26 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 |---|---|---|---|---|---|---|
 | `launcher.display` | Launcher › Display | choice | `"list"` | `"list"`, `"grid"` | List shows icon, name and description per row. Grid shows icons with names underneath. | `LCH-01` |
 
+## Lock Screen
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `lockscreen.enabled` | General › Lock screen | boolean | `true` | `true`, `false` | Lock the session with Shelly's lock screen. Off, nothing locks it and Lock leaves the session panel. | `LOCK-07` |
+| `lockscreen.lock_before_suspend` | General › Lock before suspend | boolean | `true` | `true`, `false` | Lock the session before the machine sleeps: lid closed, Suspend, or a suspend started elsewhere. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.dnd` | General › Do Not Disturb while locked | boolean | `false` | `true`, `false` | Turn Do Not Disturb on while the session is locked; it goes back to what it was afterwards. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.grace_period_seconds` | General › Grace period | integer | `0` | 0 to 60 | For this long after locking, any key or mouse movement unlocks without a password. 0 always asks for it. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.monitors` | General › Monitors | list | `[]` | A list of:  | Monitors that show the lock screen; the others stay black. With none chosen, every monitor shows it. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.fingerprint` | Authentication › Fingerprint unlock | boolean | `true` | `true`, `false` | Also unlock with a fingerprint reader, through fprintd. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.allow_empty_password` | Authentication › Empty password | boolean | `false` | `true`, `false` | Let Enter submit an empty password, for security keys and other passwordless PAM setups. Off, a stray Enter cannot count as a failed attempt. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.blurred_desktop` | Background › Desktop capture | boolean | `false` | `true`, `false` | Use a snapshot of the desktop as the background instead of the wallpaper. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.wallpaper` | Background › Wallpaper | string | `""` | Any text | An image for the lock screen. Empty uses each monitor's desktop wallpaper. Shown only when `lockscreen.blurred_desktop` is `false`. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.blur_intensity` | Background › Blur intensity | number | `0.5` | 0.0 to 1.0 | How strongly the background is blurred. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.tint_intensity` | Background › Tint intensity | number | `0.3` | 0.0 to 1.0 | How strongly the tint colour covers the background. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.tint_color` | Background › Tint colour | colour or role | `"surface"` | `"#RRGGBB"`, `"#RGB"`, or a palette role: `"outline_variant"`, `"surface"`, `"surface_container_low"`, `"surface_container"`, `"surface_container_high"`, `"on_surface"`, `"on_surface_variant"`, `"primary"`, `"on_primary"`, `"secondary"`, `"on_secondary"`, `"tertiary"`, `"on_tertiary"`, `"error"`, `"on_error"`, `"hover"`, `"on_hover"` | Colour laid over the background: a palette role or a hex colour. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.transition` | Transition › Transition | list | `["fade", "wipe", "disc", "stripes", "zoom", "honeycomb", "vortex", "pixel", "diamond", "golden", "melt", "crt"]` | A list of: `"fade"`, `"wipe"`, `"disc"`, `"stripes"`, `"zoom"`, `"honeycomb"`, `"vortex"`, `"pixel"`, `"diamond"`, `"golden"`, `"melt"`, `"crt"` | Effects the lock and unlock animation picks from at random. With none chosen, the screen locks at once. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.transition_duration` | Transition › Duration | number | `1500.0` | 100.0 to 30000.0 | How long the lock and unlock animation lasts. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+| `lockscreen.edge_smoothness` | Transition › Edge smoothness | number | `0.3` | 0.0 to 1.0 | How soft the moving edge of the animation is. Editable only when `lockscreen.enabled` is `true`. | `LOCK-07` |
+
 ## Notifications
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
@@ -494,6 +514,23 @@ lock_keys = true
 
 [launcher]
 display = "list"
+
+[lockscreen]
+enabled = true
+lock_before_suspend = true
+dnd = false
+grace_period_seconds = 0
+monitors = []
+fingerprint = true
+allow_empty_password = false
+blurred_desktop = false
+wallpaper = ""
+blur_intensity = 0.5
+tint_intensity = 0.3
+tint_color = "surface"
+transition = ["fade", "wipe", "disc", "stripes", "zoom", "honeycomb", "vortex", "pixel", "diamond", "golden", "melt", "crt"]
+transition_duration = 1500.0
+edge_smoothness = 0.3
 
 [location]
 name = ""

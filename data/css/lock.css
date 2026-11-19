@@ -1,0 +1,81 @@
+/*
+ * The lock screen (LOCK-01, LOCK-02; docs/design/DESIGN.md, "Lock screen"). Only what is
+ * specific to this surface; tokens only (DS-10). The field and the buttons are the shared
+ * components (components.css). Nothing here has a tooltip, popover or menu (LOCK-25).
+ */
+
+/* The background is drawn by the GL area under everything; the window itself stays
+   opaque so the compositor never shows through a lock surface. */
+window.shelly-lock-window {
+  background-color: var(--shelly-surface);
+  color: var(--shelly-on-surface);
+}
+
+/* An output not chosen in [lockscreen] monitors. */
+window.shelly-lock-window .shelly-lock-blackout {
+  background-color: var(--shelly-lock-blackout);
+}
+
+/* ---- Step 1, Cover ------------------------------------------------------------- */
+
+/* The clock at the display size, the date at heading size; figures that do not move
+   as the minutes change (DS-04). */
+.shelly-lock-clock {
+  font-size: var(--shelly-font-size-display);
+  font-weight: var(--shelly-font-weight-semibold);
+  font-feature-settings: "tnum";
+}
+
+.shelly-lock-date {
+  font-size: var(--shelly-font-size-heading);
+  font-weight: var(--shelly-font-weight-medium);
+}
+
+/* ---- Step 2, Sign-in ------------------------------------------------------------ */
+
+/* A circular photo, or the user glyph on a container fill. */
+.shelly-lock-avatar {
+  min-width: var(--shelly-lock-avatar);
+  min-height: var(--shelly-lock-avatar);
+  border-radius: var(--shelly-radius-full);
+  background-color: var(--shelly-surface-container-high);
+  color: var(--shelly-on-surface-variant);
+}
+
+.shelly-lock-name {
+  font-size: var(--shelly-font-size-heading);
+  font-weight: var(--shelly-font-weight-semibold);
+  margin-bottom: var(--shelly-space-2);
+}
+
+/* The feedback line keeps its height whether or not it says anything. */
+.shelly-lock-status {
+  font-size: var(--shelly-font-size-caption);
+  color: var(--shelly-on-surface-variant);
+  min-height: calc(var(--shelly-font-size-caption) * 1.5);
+}
+
+.shelly-lock-status.error {
+  color: var(--shelly-error);
+}
+
+.shelly-lock-actions {
+  margin-top: var(--shelly-space-4);
+}
+
+/* LOCK-06: a wrong password shakes the field. */
+@keyframes shelly-lock-shake {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(calc(-1 * var(--shelly-lock-shake))); }
+  40%  { transform: translateX(var(--shelly-lock-shake)); }
+  60%  { transform: translateX(calc(-0.5 * var(--shelly-lock-shake))); }
+  80%  { transform: translateX(calc(0.5 * var(--shelly-lock-shake))); }
+  100% { transform: translateX(0); }
+}
+
+.shelly-textfield.shelly-lock-field.shake {
+  animation-name: shelly-lock-shake;
+  animation-duration: var(--shelly-motion-shake);
+  animation-timing-function: var(--shelly-motion-ease);
+  animation-iteration-count: 1;
+}

@@ -83,6 +83,10 @@ namespace shelly::ui {
     // window underneath (clipboard auto-paste).
     void close_immediately() { close_now(); }
 
+    // LOCK-24: while the session is locked, the open panel closes at once and none opens.
+    void set_locked(bool locked);
+    [[nodiscard]] bool locked() const { return locked_; }
+
     [[nodiscard]] bool is_open() const;
     // The id of the open panel; empty when none is open.
     [[nodiscard]] std::string open_id() const;
@@ -106,6 +110,7 @@ namespace shelly::ui {
 
     Gtk::Application& application_;
     bool exclusive_shield_;
+    bool locked_ = false;
     std::function<Glib::RefPtr<Gdk::Monitor>()> focused_monitor_;
     Glib::RefPtr<Gio::ListModel> monitors_;
     std::unique_ptr<Open> open_;

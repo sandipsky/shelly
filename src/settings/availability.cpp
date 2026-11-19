@@ -43,11 +43,32 @@ namespace shelly::settings {
                   self->data_control_ = true;
                   self->signal_changed_.emit();
                 }
+                if (std::strcmp(interface, "ext_session_lock_manager_v1") == 0) {
+                  self->saw_session_lock_ = true;
+                }
+                if (std::strcmp(interface, "zwlr_screencopy_manager_v1") == 0) {
+                  self->saw_screencopy_ = true;
+                }
               },
           .global_remove = [](void*, wl_registry*, std::uint32_t) {},
       };
-      registry_ = wl_display_get_registry(gdk_wayland_display_get_wl_display(display));
+      wl_display* wayland = gdk_wayland_display_get_wl_display(display);
+      registry_ = wl_display_get_registry(wayland);
       wl_registry_add_listener(registry_, &kRegistry, this);
+      // The answer to a sync comes after every global the registry announces at first.
+      static constexpr wl_callback_listener kSynced = {
+          .done = [](void* data, wl_callback* callback, std::uint32_t) {
+            auto* self = static_cast<WidgetAvailability*>(data);
+            wl_callback_destroy(callback);
+            self->sync_ = nullptr;
+            self->session_lock_ = self->saw_session_lock_;
+            self->screencopy_ = self->saw_screencopy_;
+            self->signal_changed_.emit();
+          },
+      };
+      sync_ = wl_display_sync(wayland);
+      wl_callback_add_listener(sync_, &kSynced, this);
+      wl_display_flush(wayland);
     }
     connections_.push_back(store_.connect("widget.clipboard.enabled", [this] { signal_changed_.emit(); }));
     for (const char* key : {"location.latitude", "location.longitude"}) {
@@ -59,9 +80,26 @@ namespace shelly::settings {
     for (sigc::connection& connection : connections_) {
       connection.disconnect();
     }
+    if (sync_ != nullptr) {
+      wl_callback_destroy(sync_);
+    }
     if (registry_ != nullptr) {
       wl_registry_destroy(registry_);
     }
+  }
+
+  std::optional<std::string> WidgetAvailability::lock_reason(std::string_view key) const {
+    if (!session_lock_) {
+      return "Not available: this compositor cannot lock the screen (it lacks ext-session-lock-v1).";
+    }
+    const bool needs_capture = key == "lockscreen.blurred_desktop"
+        || key == "lockscreen.transition"
+        || key == "lockscreen.transition_duration"
+        || key == "lockscreen.edge_smoothness";
+    if (needs_capture && !screencopy_) {
+      return "Not available: the compositor offers no screen capture (wlr-screencopy), which this needs.";
+    }
+    return std::nullopt;
   }
 
   std::optional<std::string> WidgetAvailability::reason(std::string_view id) const {

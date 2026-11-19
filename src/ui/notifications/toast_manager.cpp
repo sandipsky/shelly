@@ -498,8 +498,40 @@ namespace shelly::ui {
     }
   }
 
+  void ToastManager::set_suppressed(bool suppressed) {
+    if (suppressed == suppressed_) {
+      return;
+    }
+    suppressed_ = suppressed;
+    if (!suppressed_) {
+      rebuild(); // Surfaces for every toast still live.
+      return;
+    }
+    rebuild_idle_.disconnect();
+    drop_idle_.disconnect();
+    // Time held for a hovered or waiting toast runs again: nothing shows it now.
+    for (auto& [id, card] : cards_) {
+      if (card->hovers > 0 || card->queued || card->replying) {
+        notifications_.resume_expiry(id, card->paused_remaining);
+      }
+      card->hovers = 0;
+      card->queued = false;
+      card->replying = false;
+      card->paused_remaining.reset();
+    }
+    for (auto& [connector, window] : windows_) {
+      window->close();
+    }
+    windows_.clear();
+    stacks_.clear();
+    stack_hovers_.clear();
+  }
+
   // Placement, size or outputs changed: every toast is placed afresh on new surfaces.
   void ToastManager::rebuild() {
+    if (suppressed_) {
+      return;
+    }
     std::vector<Card*> order;
     for (auto& [id, card] : cards_) {
       order.push_back(card.get());
@@ -593,6 +625,9 @@ namespace shelly::ui {
     card->stack = stack_for_new();
     Card& added = *card;
     cards_[notification.id] = std::move(card);
+    if (suppressed_) {
+      return; // Shown, if still live, when the session is unlocked (LOCK-24).
+    }
     ensure_windows(added.stack);
     for (ToastWindow* window : windows_of(added.stack)) {
       build_view(added, *window);
@@ -605,6 +640,9 @@ namespace shelly::ui {
   void ToastManager::update(const Notification& notification) {
     Card& card = *cards_.at(notification.id);
     card.notification = notification;
+    if (suppressed_) {
+      return;
+    }
     for (ToastWindow* window : windows_of(card.stack)) {
       if (Toast* toast = window->view(notification.id)) {
         fill(*toast, card);
@@ -640,6 +678,10 @@ namespace shelly::ui {
   void ToastManager::remove(std::uint32_t id, bool animate) {
     const auto found = cards_.find(id);
     if (found == cards_.end()) {
+      return;
+    }
+    if (suppressed_) {
+      cards_.erase(found);
       return;
     }
     Card& card = *found->second;

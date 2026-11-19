@@ -157,7 +157,38 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(setting("wallpaper.automation.interval_seconds").is_built());
   CHECK(setting("wallpaper.monitor.<name>.directory").is_built());
   CHECK(setting("backdrop.blur_intensity").is_built());
+  // M7: the lock screen and its page.
+  CHECK(setting("lockscreen.enabled").is_built());
+  CHECK(setting("lockscreen.transition").is_built());
+  CHECK(setting("lockscreen.monitors").is_built());
   CHECK_FALSE(setting("power.plugged_in.screen_off_after").is_built()); // M8
+}
+
+TEST_CASE("the lock screen keeps the reference's keys and defaults", "[schema]") {
+  // LOCK-07; docs/parity/lockscreen.md, "Settings".
+  const Snapshot defaults;
+  CHECK(defaults.get_bool("lockscreen.enabled"));
+  CHECK(defaults.get_bool("lockscreen.lock_before_suspend"));
+  CHECK_FALSE(defaults.get_bool("lockscreen.dnd"));
+  CHECK(defaults.get_int("lockscreen.grace_period_seconds") == 0);
+  CHECK(setting("lockscreen.grace_period_seconds").maximum == 60.0);
+  CHECK(defaults.get_bool("lockscreen.fingerprint"));
+  CHECK_FALSE(defaults.get_bool("lockscreen.allow_empty_password"));
+  CHECK_FALSE(defaults.get_bool("lockscreen.blurred_desktop"));
+  CHECK(defaults.get_list("lockscreen.transition").size() == 12);
+  CHECK(defaults.get_number("lockscreen.transition_duration") == 1500.0);
+  CHECK(setting("lockscreen.transition_duration").minimum == 100.0);
+  CHECK(setting("lockscreen.transition_duration").maximum == 30000.0);
+  CHECK(defaults.get_number("lockscreen.edge_smoothness") == 0.3);
+  CHECK(defaults.get_number("lockscreen.blur_intensity") == 0.5);
+  CHECK(defaults.get_number("lockscreen.tint_intensity") == 0.3);
+  CHECK(defaults.get_string("lockscreen.tint_color") == "surface");
+  CHECK(defaults.get_string("lockscreen.wallpaper").empty());
+  CHECK(defaults.get_list("lockscreen.monitors").empty());
+  // Every row but the switch waits for the lock screen to be on.
+  CHECK_FALSE(setting("lockscreen.enabled").enabled_when.has_value());
+  CHECK(setting("lockscreen.dnd").enabled_when.has_value());
+  CHECK(setting("lockscreen.wallpaper").control == Control::FileField);
 }
 
 TEST_CASE("choices are distinct and labelled", "[schema]") {
@@ -509,8 +540,7 @@ TEST_CASE("the generated reference covers every setting", "[schema][docs]") {
   CHECK(reference.find("## Bar") != std::string::npos);
   CHECK(reference.find("## Power") != std::string::npos);
   CHECK(reference.find("## Wallpaper") != std::string::npos);
-  // Pages without settings yet are left out rather than shown empty.
-  CHECK(reference.find("## Lock Screen") == std::string::npos);
+  CHECK(reference.find("## Lock Screen") != std::string::npos);
 }
 
 TEST_CASE("the generated default config loads back as the defaults", "[schema][docs]") {

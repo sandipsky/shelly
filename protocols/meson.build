@@ -16,6 +16,8 @@ protocol_xmls = {
   'wlr-output-management-unstable-v1': meson.current_source_dir() / 'wlr-output-management-unstable-v1.xml',
   # Clipboard auto-paste (CLW-03).
   'virtual-keyboard-unstable-v1': meson.current_source_dir() / 'virtual-keyboard-unstable-v1.xml',
+  # The lock screen's desktop capture, for its transitions and blurred_desktop (LOCK-07).
+  'wlr-screencopy-unstable-v1': meson.current_source_dir() / 'wlr-screencopy-unstable-v1.xml',
 }
 
 protocol_headers = []

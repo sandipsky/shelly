@@ -23,10 +23,12 @@
 #include <cstdlib>
 #include <format>
 #include <giomm/file.h>
+#include <giomm/liststore.h>
 #include <glibmm/main.h>
 #include <glibmm/miscutils.h>
 #include <gtk/gtk.h>
 #include <gtkmm/filedialog.h>
+#include <gtkmm/filefilter.h>
 #include <gtkmm/window.h>
 
 namespace shelly::settings {
@@ -297,15 +299,28 @@ namespace shelly::settings {
       break;
     }
 
-    case Control::FolderField: {
+    case Control::FolderField:
+    case Control::FileField: {
+      const bool folder = s.control == Control::FolderField;
       auto* control = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
       auto* field = Gtk::make_managed<ui::TextField>();
       field->set_size_request(tokens::field_width, -1);
-      // An empty folder is the Pictures folder (WALL-02), so that is what it shows.
-      field->set_placeholder(display_path(wallpaper::pictures_folder().string()));
+      // An empty folder is the Pictures folder (WALL-02), so that is what it shows; an
+      // empty lock-screen image is the desktop wallpaper (LOCK-07).
+      field->set_placeholder(
+          folder ? Glib::ustring{display_path(wallpaper::pictures_folder().string())} : "Desktop wallpaper"
+      );
       field->signal_committed().connect([this](const Glib::ustring& text) { write(text.raw()); });
-      auto* browse = Gtk::make_managed<ui::IconButton>(glyphs::glyph("folder-open"), "Choose a folder");
-      browse->signal_clicked().connect([this] { choose_folder(); });
+      auto* browse = Gtk::make_managed<ui::IconButton>(
+          folder ? glyphs::glyph("folder-open") : glyphs::glyph("photo"), folder ? "Choose a folder" : "Choose an image"
+      );
+      browse->signal_clicked().connect([this, folder] {
+        if (folder) {
+          choose_folder();
+        } else {
+          choose_file();
+        }
+      });
       control->append(*field);
       control->append(*browse);
       show_ = [field](const Value& value) { field->set_text(std::get<std::string>(value)); };
@@ -355,6 +370,44 @@ namespace shelly::settings {
     }
   }
 
+  void SettingRow::choose_file() {
+    auto* window = dynamic_cast<Gtk::Window*>(get_root());
+    auto dialog = Gtk::FileDialog::create();
+    dialog->set_title(setting_.label);
+    dialog->set_modal(true);
+    auto images = Gtk::FileFilter::create();
+    images->set_name("Images");
+    images->add_pixbuf_formats();
+    auto filters = Gio::ListStore<Gtk::FileFilter>::create();
+    filters->append(images);
+    dialog->set_filters(filters);
+    dialog->set_default_filter(images);
+    const std::string& current = std::get<std::string>(context_.store.snapshot().get(setting_.key));
+    if (!current.empty()) {
+      dialog->set_initial_file(
+          Gio::File::create_for_path(wallpaper::expand_home(current, Glib::get_home_dir()).string())
+      );
+    } else {
+      dialog->set_initial_folder(Gio::File::create_for_path(wallpaper::pictures_folder().string()));
+    }
+    std::weak_ptr<int> alive = alive_;
+    const auto finish = [this, alive, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
+      try {
+        const Glib::RefPtr<Gio::File> file = dialog->open_finish(result);
+        if (!alive.expired() && file && !file->get_path().empty()) {
+          write(file->get_path());
+        }
+      } catch (const Glib::Error&) {
+        // Cancelled, or nothing chosen.
+      }
+    };
+    if (window != nullptr) {
+      dialog->open(*window, finish);
+    } else {
+      dialog->open(finish);
+    }
+  }
+
   bool SettingRow::focus_control() {
     return control_ != nullptr && control_->child_focus(Gtk::DirectionType::TAB_FORWARD);
   }
@@ -373,6 +426,9 @@ namespace shelly::settings {
     }
     if (setting_.key == kFontFamilyKey || setting_.key == kSystemFontSizeKey) {
       connections_.push_back(context_.system_font.signal_changed().connect(on_change)); // APP-04
+    }
+    if (setting_.key.starts_with("lockscreen.")) {
+      connections_.push_back(context_.availability.signal_changed().connect(on_change)); // LOCK-20, SET-15
     }
   }
 
@@ -417,6 +473,9 @@ namespace shelly::settings {
         && compositor::detect([](const char* name) -> const char* { return std::getenv(name); })
             != compositor::Kind::Niri) {
       return "Not available: only niri shows a backdrop, in its overview.";
+    }
+    if (setting_.key.starts_with("lockscreen.")) {
+      return context_.availability.lock_reason(setting_.key); // LOCK-20, SET-15
     }
     return std::nullopt;
   }

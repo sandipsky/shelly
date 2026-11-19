@@ -5,7 +5,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
-Q18 to Q42 (M3 to M5) are still open.
+Q18 to Q54 (M3 to M7) are still open.
 
 ## Questions raised in M3
 
@@ -66,6 +66,19 @@ Each was built as `docs/parity/wallpaper.md` proposed; the decision named says w
 | Q47 | The popup lists the folder's images, and with the slideshow's "Include sub-folders" on also those of its sub-folders, so it offers what the slideshow can pick. The reference's picker has its own Flatten switch and folder navigation, which `WPW-02` does not name. Acceptable? | As described (D195) |
 | Q48 | With the slideshow on, the reference picks a new wallpaper at every start, so the remembered one (`WALL-08`) only survives a restart while the slideshow is off. Keep that? | The reference's start-up pick (D194) |
 
+## Questions raised in M7
+
+Each was built as `docs/parity/lockscreen.md` proposed; the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q49 | `LOCK-21` says the session unlocks only through PAM or the grace period, while `LOCK-07` keeps the reference's fingerprint unlock (fprintd) and logind's Unlock signal (`loginctl unlock-session`), which unlock without PAM. Keep both? | Both kept; signals only from the name's owner (D207) |
+| Q50 | The reference unlocks at once when `[lockscreen] enabled` is turned off while locked. Shelly waits for the password and applies the change to the next lock (a config edit is not authentication). Keep? | Waits for the password (D207) |
+| Q51 | The Cover's clock uses the bar clock's format and zone; the date reads "Thursday, November 19". Another format? | As described (D209) |
+| Q52 | The Sign-in step's session buttons show a glyph and a label, as the reference's do; `DESIGN.md` sketched icon buttons, which would need tooltips the lock screen may not have (`LOCK-25`). Keep labels? | Labels (D211) |
+| Q53 | The PAM helper is killed after 15 s without an answer (the reference waits for ever), and the PAM service file is `auth include login` / `account include login`, installed into `sysconfdir/pam.d` (packagers must configure with `--sysconfdir=/etc`; under `/usr/local/etc` PAM does not look). Acceptable? | As described (D205) |
+| Q54 | When Sign-in returns to the Cover after 30 s without input, the typed part of a password is cleared. Keep it? | Cleared (D209) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -78,6 +91,7 @@ Each was built as `docs/parity/wallpaper.md` proposed; the decision named says w
 | V7 | **M4's exit criterion: "all panels keyboard-complete; IPC toggles work".** | Met in a headless sway session (`docs/TESTING.md`, M4): launcher, calculator, clipboard, session and calendar by keyboard and pointer; the three IPC toggles open and close; Suspend reached a fake logind; Log out went through fake `uwsm` and `systemctl`. Not tried: Hyprland's `dispatch exit` and `focusmonitor`, niri's `Quit`, Mango's `dispatch quit`, the activation token giving the launched window focus, and which data-control version and virtual keyboard each target compositor offers. Auto-paste typed its chord in sway; that the chord pasted into a real application was not checked. |
 | V8 | **M5's exit criterion: "`notify-send` cases pass: urgency levels, actions, replacement, timeouts, images".** | Met in a headless sway session (`docs/TESTING.md`, M5) with a D-Bus client that sends what `notify-send` sends (D181); `notify-send` itself is not installed there. Urgency levels, actions (by pointer, with activation token), `default` by click, inline reply, replacement, timeouts and close reasons 1, 2 and 3, hover pause, image data, `image-path`, theme icons, markup, history across a restart, Do Not Disturb, two outputs, and the volume, mute, power-profile, Bluetooth and DND OSDs (PipeWire with a null sink, python-dbusmock) were checked. Not checked: the three target compositors, the brightness OSD on a real backlight, the lock-keys OSD (WSL has no keyboard LEDs), `follow_focused_output` on a compositor that reports focus, and real applications (Firefox, chat clients) as senders. |
 | V9 | **M6's exit criterion: "smooth transitions on every output; safe under monitor hot-plug".** | Partly met, in a headless sway on llvmpipe (`docs/TESTING.md`, M6): transitions ran on one and two outputs, `span` across two, a second output plugged in got its wallpaper at once, the shell survived unplugging an output mid-transition, and the shell ran clean under ASan and UBSan. **Not met:** headless sway's own `output unplug` hangs in a sizable share of runs with any Shelly session (also with the wallpaper off), so hot-plug *out* could not be repeated reliably; whether a real compositor (Hyprland, niri, Mango) handles it cleanly is the remaining check. "Smooth" was judged from screenshots in a software renderer, not on a GPU. The backdrop was seen only with a fake niri backend on sway, never in niri's overview. The Settings page's "Open picker" button was not clicked (no working pointer or AT-SPI in the test session); the IPC it sends was checked. |
+| V10 | **M7's exit criterion: "`TEST-04` passes; `LOCK-20`–`LOCK-25` verified".** | Met in a headless sway session for most of `TEST-04` (`docs/TESTING.md`, M7): wrong password (with the real `shelly-pam-helper` against PAM, and with a fake helper), empty password, a monitor plugged in while locked, suspend and resume while locked (python-dbusmock's logind), killing the shell while locked and the relock at its restart. **Not met:** Caps Lock could not be produced (the virtual keyboards available here press Caps_Lock without locking the modifier; the status rule is unit-tested and the shell reads GDK's keyboard state); a monitor unplugged while locked (headless sway hangs in unplug, V9); the right password with real PAM (the account's password is not known to the tests; the fake helper stood in); a real fingerprint reader; Hyprland (which needs `misc:allow_session_lock_restore` for the relock), niri and Mango; a GPU; a compositor without ext-session-lock-v1 (the disabled path was seen only in Settings' code). `LOCK-25` was checked by code review: no pointer was available to right-click the field. |
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 
 ## Work left over (not questions)
