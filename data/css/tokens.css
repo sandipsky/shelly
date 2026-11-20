@@ -116,6 +116,11 @@
   /* ---- Settings window (SET-02, docs/design/DESIGN.md). ---- */
   --shelly-settings-sidebar-width: 240px;
   --shelly-settings-content-max-width: 720px; /* pages centre at this width in wider windows */
+  /* Settings text is one step larger than the shell's (D250). */
+  --shelly-settings-font-size-caption: 12px;
+  --shelly-settings-font-size-body: 14px;
+  --shelly-settings-font-size-title: 16px;
+  --shelly-settings-font-size-heading: 22px;
 
   /* ---- Bar (docs/parity/bar.md). ---- */
   --shelly-bar-pill-padding: 6px;       /* the hover pill reaches this far past a widget's content */

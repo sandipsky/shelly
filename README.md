@@ -216,7 +216,7 @@ Match whole names (`^shelly-panel$`): a pattern such as `^shelly-panel` or `shel
 
 ## Configuration
 
-Everything is set in **Shelly Settings** (`shelly-settings`, or `shelly msg settings`), which writes `~/.config/shelly/config.toml`. The file can also be edited by hand; both the shell and Settings pick changes up within a fraction of a second. `docs/CONFIG.md` lists every key with its default and range, and
+Everything is set in **Settings** (`shelly-settings`, or `shelly msg settings`), which writes `~/.config/shelly/config.toml`. The file can also be edited by hand; both the shell and Settings pick changes up within a fraction of a second. `docs/CONFIG.md` lists every key with its default and range, and
 
 ```sh
 shelly --check-config

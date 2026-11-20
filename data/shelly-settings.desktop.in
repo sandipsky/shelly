@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Shelly Settings
+Name=Settings
 GenericName=Shell Settings
 Comment=Configure the Shelly desktop shell
 Exec=shelly-settings

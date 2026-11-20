@@ -60,7 +60,7 @@ Accents are the reference's default dark palette, copied (`DS-11`). The lowest t
 | Radius | 6 small controls and chips · 8 buttons, inputs, list rows · 12 cards, menus · 16 panels, toasts, OSD · full for pills and thumbs |
 | Border | 1 px `outline_variant` |
 | Focus ring | 2 px `secondary`, 2 px outside the control; drawn inside for list rows |
-| Type | caption 11 · body 13 · title 15 · heading 20 · display 96 (lock clock). Weights 400, 500, 600, 700 |
+| Type | caption 11 · body 13 · title 15 · heading 20 · display 96 (lock clock); Settings one step up: 12 · 14 · 16 · 22 (D250). Weights 400, 500, 600, 700 |
 | Icons | small 14 · panel 18 · large 24 · hero 40; bar glyphs are 1.25 × the bar font size |
 | Motion | 120 ms hover and press · 180 ms popup · 200 ms bar slide · 240 ms page. One curve: `cubic-bezier(0.2, 0, 0, 1)`. Popups slide 8 px |
 | Elevation | `0 8px 24px` black at 45 %, on floating surfaces only |

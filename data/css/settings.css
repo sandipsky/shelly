@@ -4,6 +4,15 @@
  * only (DS-10).
  */
 
+/* The window's text reads one step larger than the shell's (D250). Redefining the type
+   tokens here carries the larger sizes into every component inside the window. */
+window.shelly-settings-window {
+  --shelly-font-size-caption: var(--shelly-settings-font-size-caption);
+  --shelly-font-size-body: var(--shelly-settings-font-size-body);
+  --shelly-font-size-title: var(--shelly-settings-font-size-title);
+  --shelly-font-size-heading: var(--shelly-settings-font-size-heading);
+}
+
 /* The compact custom title bar: the title and a close button. */
 .shelly-settings-titlebar {
   all: unset;

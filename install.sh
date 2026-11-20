@@ -285,7 +285,7 @@ restart_shell() {
     return 1
   fi
   if pgrep -u "$uid" -x shelly-settings >/dev/null; then
-    note "Shelly Settings is still the old version; close and reopen it."
+    note "Settings (shelly-settings) is still the old version; close and reopen it."
   fi
 }
 
@@ -495,7 +495,7 @@ case ":$PATH:" in
 esac
 case ":${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:" in
   *":$prefix/share:"* | *":$prefix/share/:"*) ;;
-  *) note "$prefix/share is not in XDG_DATA_DIRS, so launchers will not list Shelly Settings." ;;
+  *) note "$prefix/share is not in XDG_DATA_DIRS, so launchers will not list Settings." ;;
 esac
 
 if [ "$restart" = 1 ]; then

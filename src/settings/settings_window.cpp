@@ -43,7 +43,7 @@ namespace shelly::settings {
         error_dismiss_(glyphs::glyph("x"), "Dismiss", ui::IconButton::Size::Small) {
     add_css_class(ui::kRootClass);
     add_css_class("shelly-settings-window");
-    set_title("Shelly Settings");
+    set_title("Settings");
     set_icon_name(SHELLY_APP_ID_SETTINGS);
     set_size_request(kMinimumWidth, kMinimumHeight);
     restore_size();
