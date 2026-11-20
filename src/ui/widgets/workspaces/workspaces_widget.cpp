@@ -135,15 +135,19 @@ namespace shelly::ui::bar {
     // The label's padding belongs to the indicator's length, so it comes off the
     // minimum content size. On a vertical bar the label stays upright and needs none.
     const double padding = labels && !on_vertical_bar() ? std::round(kLabelPadding * thickness) : 0.0;
+    // Minimal: a slot is max(thickness, label + 2 × space-1) long, as in the reference
+    // (docs/parity/workspaces.md, "minimal"), so the padding comes off the minimum too.
+    const int minimal_length = std::max(0, static_cast<int>(thickness) - 2 * tokens::space_1);
 
     set_runtime_css(
         "workspaces-size",
         std::format(
             ".shelly-workspaces {{ --shelly-ws-thickness: {}px; --shelly-ws-length: {}px; "
-            "--shelly-ws-length-focused: {}px; --shelly-ws-label-size: {}px; --shelly-ws-label-padding: {}px; }}",
+            "--shelly-ws-length-focused: {}px; --shelly-ws-label-size: {}px; --shelly-ws-label-padding: {}px; "
+            "--shelly-ws-minimal-length: {}px; }}",
             static_cast<int>(thickness), static_cast<int>(std::max(0.0, length - 2 * padding)),
             static_cast<int>(std::max(0.0, focused - 2 * padding)),
-            static_cast<int>(std::round(kFilledLabelScale * font)), static_cast<int>(padding)
+            static_cast<int>(std::round(kFilledLabelScale * font)), static_cast<int>(padding), minimal_length
         )
     );
   }

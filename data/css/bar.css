@@ -226,6 +226,12 @@ window.shelly-bar.autohide {
   padding: 0 var(--shelly-space-1);
 }
 
+/* Along a horizontal bar the padding counts toward the minimum length, as in the
+   reference: a slot is max(thickness, label + 2 × space-1) long, not thickness + 2 × space-1. */
+.shelly-workspaces.minimal.horizontal .shelly-workspace {
+  min-width: var(--shelly-ws-minimal-length);
+}
+
 .shelly-workspaces.minimal .shelly-workspace.focused {
   color: var(--shelly-ws-focused);
 }
