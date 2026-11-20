@@ -45,23 +45,73 @@ namespace shelly::ui::lock_ui {
 
   // ---- Drawing without GL --------------------------------------------------------------------
   //
-  // The image with the fill mode, GTK's own blur, and the tint; no transitions.
+  // The image with the fill mode, GTK's own blur, and the tint; no transitions. Without GL
+  // the window is drawn by GTK's Cairo renderer, where the blur costs tens of milliseconds
+  // at full size, so the finished background is rendered to a texture once and that is
+  // what every frame draws: the steps then animate over a plain image (LOCK-03, NFR-01).
   class LockWindow::SoftBackground : public Gtk::Widget {
   public:
     explicit SoftBackground(LockWindow& window) : window_(window) { set_can_target(false); }
 
   protected:
     void snapshot_vfunc(const Glib::RefPtr<Gtk::Snapshot>& snapshot) override {
-      GtkSnapshot* raw = snapshot->gobj();
-      const double width = get_width();
-      const double height = get_height();
+      const int width = get_width();
+      const int height = get_height();
+      if (width <= 0 || height <= 0) {
+        return;
+      }
+      const int scale = std::max(1, get_scale_factor());
+      const Glib::RefPtr<Gdk::Texture>& source = window_.soft_texture_;
+      if (!cache_
+          || source != cached_source_
+          || !(window_.look_ == cached_look_)
+          || width != cached_width_
+          || height != cached_height_
+          || scale != cached_scale_) {
+        cache_ = render(width, height, scale);
+        cached_source_ = source;
+        cached_look_ = window_.look_;
+        cached_width_ = width;
+        cached_height_ = height;
+        cached_scale_ = scale;
+      }
+      if (cache_) {
+        const graphene_rect_t bounds = rect(0, 0, width, height);
+        gtk_snapshot_append_texture(snapshot->gobj(), cache_->gobj(), &bounds);
+      } else {
+        draw(snapshot->gobj(), width, height, scale); // No renderer to draw it ahead with.
+      }
+    }
+
+  private:
+    // The background at the output's own pixels, drawn once by the window's renderer.
+    Glib::RefPtr<Gdk::Texture> render(int width, int height, int scale) {
+      GtkNative* native = gtk_widget_get_native(GTK_WIDGET(gobj()));
+      GskRenderer* renderer = native != nullptr ? gtk_native_get_renderer(native) : nullptr;
+      if (renderer == nullptr) {
+        return {};
+      }
+      GtkSnapshot* offscreen = gtk_snapshot_new();
+      gtk_snapshot_scale(offscreen, static_cast<float>(scale), static_cast<float>(scale));
+      draw(offscreen, width, height, scale);
+      GskRenderNode* node = gtk_snapshot_free_to_node(offscreen);
+      if (node == nullptr) {
+        return {};
+      }
+      const graphene_rect_t viewport = rect(0, 0, width * scale, height * scale);
+      GdkTexture* texture = gsk_renderer_render_texture(renderer, node, &viewport);
+      gsk_render_node_unref(node);
+      return texture != nullptr ? Glib::wrap(texture) : Glib::RefPtr<Gdk::Texture>{};
+    }
+
+    void draw(GtkSnapshot* raw, double width, double height, int scale) const {
       const graphene_rect_t bounds = rect(0, 0, width, height);
       const Look& look = window_.look_;
       const GdkRGBA fill{look.fill[0], look.fill[1], look.fill[2], 1.0F};
       gtk_snapshot_append_color(raw, &fill, &bounds);
       const Glib::RefPtr<Gdk::Texture>& texture = window_.soft_texture_;
       if (texture) {
-        const float blur = look.blur * 40.0F / static_cast<float>(std::max(1, get_scale_factor()));
+        const float blur = look.blur * 40.0F / static_cast<float>(scale);
         if (blur >= 0.5F) {
           gtk_snapshot_push_blur(raw, blur);
         }
@@ -88,8 +138,13 @@ namespace shelly::ui::lock_ui {
       }
     }
 
-  private:
     LockWindow& window_;
+    Glib::RefPtr<Gdk::Texture> cache_;
+    Glib::RefPtr<Gdk::Texture> cached_source_;
+    Look cached_look_;
+    int cached_width_ = 0;
+    int cached_height_ = 0;
+    int cached_scale_ = 0;
   };
 
   // ---- A container that lifts its child --------------------------------------------------------
