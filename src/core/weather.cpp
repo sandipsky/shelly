@@ -211,14 +211,6 @@ namespace shelly::weather {
     return std::format("{}{}{}", rounded(celsius, unit), kDegree, unit == Unit::Fahrenheit ? "F" : "C");
   }
 
-  std::string widest_temperature(Unit unit, bool vertical) {
-    // Covers -99 to 999 (docs/parity/weather.md, point 15).
-    if (vertical) {
-      return std::format("-88{}", kDegree);
-    }
-    return std::format("-88{}{}", kDegree, unit == Unit::Fahrenheit ? "F" : "C");
-  }
-
   std::string compass(int degrees) {
     static constexpr const char* kPoints[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
     const double normal = std::fmod(std::fmod(static_cast<double>(degrees), 360.0) + 360.0, 360.0);

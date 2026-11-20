@@ -37,7 +37,9 @@ namespace shelly::services {
     LauncherService& operator=(const LauncherService&) = delete;
 
     // The applications for `query`, best first, as indexes into AppIndex::launchable().
-    [[nodiscard]] std::vector<launcher::Ranked> query(std::string_view query) const;
+    // With an empty query they are alphabetical unless `recent_first` (LCH-09), which
+    // puts the launched ones first, by launch count.
+    [[nodiscard]] std::vector<launcher::Ranked> query(std::string_view query, bool recent_first) const;
 
     [[nodiscard]] const std::vector<LaunchableApp>& apps() const { return apps_.launchable(); }
 

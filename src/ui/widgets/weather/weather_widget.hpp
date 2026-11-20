@@ -13,7 +13,7 @@ namespace shelly::ui::bar {
   // the temperature at the chosen place.
   //
   //   - Without a place it takes no space (WGT-03); it fetches only while shown (NFR-02).
-  //   - The temperature keeps the width of its widest value (DS-04).
+  //   - The temperature is as wide as its value; nothing is reserved (D252).
   //   - The tooltip names the place, then the reference's rows; when the data is not
   //     fresh it says when it was fetched (WX-05).
   //   - No gestures (DS-44).

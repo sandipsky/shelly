@@ -298,6 +298,7 @@ TEST_CASE("the defaults are those of Appendix A", "[schema]") {
   CHECK_FALSE(defaults.get_bool("widget.session.open_near_widget"));
 
   CHECK(defaults.get_string("launcher.display") == "list");
+  CHECK_FALSE(defaults.get_bool("launcher.recent_first"));
 
   CHECK(defaults.get_string("location.name").empty());
   CHECK_FALSE(defaults.is_set("location.latitude"));

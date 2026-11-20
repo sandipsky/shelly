@@ -88,7 +88,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 | `DS-01` | One visual language | Done | Shared tokens and components; screenshots of every surface (M9 review) | — |
 | `DS-02` | Quiet chrome | Done | `DESIGN.md`, agreed (D38) | — |
 | `DS-03` | Predictable interaction | Done | `WidgetHost` applies gestures for all widgets | — |
-| `DS-04` | No jitter | Partly | Tabular figures, reserved widths; a clock format with day or month names still changes width (V3) | — |
+| `DS-04` | No jitter | Partly | Tabular figures; bar widgets reserve no width by the owner's choice (D252); a clock format with day or month names still changes width (V3) | — |
 | `DS-05` | Short, purposeful motion | Done | Motion tokens; instant without animations | — |
 | `DS-10` | Tokens only | Done | `tokens.css` and its C++ mirror; no literal colour, size or duration in the CSS | — |
 | `DS-11` | Reference role names | Done | Token tests (values of the reference's palette) | — |
@@ -182,7 +182,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 | `WALL-01`–`WALL-04`, `WALL-07`, `WALL-08` | Wallpaper settings, page, persistence | Owner | Unit tests; M6 | Q43–Q48 |
 | `WALL-05` | Renderer, off-thread decode | Partly | llvmpipe in sway (M6) | A GPU; unplugging (V9) |
 | `WALL-06` | PNG, JPEG, WebP | Done | M6 (glycin decodes WebP here) | A system with `webp-pixbuf-loader` |
-| `LCH-01`–`LCH-08` | Launcher | Owner | Ranking and calculator unit tests; M4 | Q31; focus of the launched window (V7) |
+| `LCH-01`–`LCH-09` | Launcher | Owner | Ranking and calculator unit tests; M4 | Q31; focus of the launched window (V7) |
 | `LOCK-01`–`LOCK-05`, `LOCK-07`–`LOCK-09` | Lock screen | Owner | Lock unit tests; M7 | Q49–Q54; real machine §4f |
 | `LOCK-06`, `LOCK-21`, `LOCK-23` | PAM in the helper, unlock only through PAM or grace, buffer cleared | Partly | Fake and real helper, wrong password with real PAM (M7) | The right password with real PAM (V10) |
 | `LOCK-20` | ext-session-lock-v1 only | Done | M7; lock actions disabled without it (code) | A compositor without it |

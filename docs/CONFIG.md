@@ -208,6 +208,7 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `launcher.display` | Launcher › Display | choice | `"list"` | `"list"`, `"grid"` | List shows icon, name and description per row. Grid shows icons with names underneath. | `LCH-01` |
+| `launcher.recent_first` | Launcher › Recent first | boolean | `false` | `true`, `false` | With nothing typed, list the applications you have launched first, most used at the top. Off, the list is alphabetical. | `LCH-09` |
 
 ## Lock Screen
 
@@ -518,6 +519,7 @@ lock_keys = true
 
 [launcher]
 display = "list"
+recent_first = false
 
 [lockscreen]
 enabled = true

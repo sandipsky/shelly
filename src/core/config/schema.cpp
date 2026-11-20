@@ -1167,6 +1167,12 @@ namespace shelly::config {
           "List shows icon, name and description per row. Grid shows icons with names underneath.",
           {"layout", "apps", "applications"}
       ));
+      out.push_back(describe(
+          boolean("launcher.recent_first", false, "LCH-09"), Page::Launcher, "", "Launcher", "Recent first",
+          "With nothing typed, list the applications you have launched first, most used at the top. Off, the list "
+          "is alphabetical.",
+          {"sort", "order", "alphabetical", "usage", "recent", "frequent"}
+      ));
     }
 
     // LOCK-07: the reference's [lockscreen] keys (docs/parity/lockscreen.md), in its four

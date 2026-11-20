@@ -34,7 +34,7 @@ namespace shelly::ui {
     // Rough heights of a row and a tile, for Page Up and Page Down.
     constexpr int kRowHeight = tokens::icon_size_hero + tokens::space_2;
     constexpr int kTileHeight =
-        tokens::icon_size_hero + 2 * tokens::space_2 + 2 * tokens::font_size_caption + tokens::space_1;
+        tokens::icon_size_hero + 2 * tokens::space_2 + 2 * tokens::launcher_font_size_description + tokens::space_1;
 
     // A file shown through GTK's icon loading: at the icon size, and recoloured with the
     // text colour when its name ends in "-symbolic.svg".
@@ -245,6 +245,7 @@ namespace shelly::ui {
 
     search_.set_placeholder("Search applications…");
     search_.add_css_class("shelly-launcher-search");
+    search_.add_css_class("large");
     search_.signal_changed().connect([this](const Glib::ustring&) { run_query(); });
     add(search_);
 
@@ -288,7 +289,7 @@ namespace shelly::ui {
     grid_scroll_.set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
     grid_scroll_.add_css_class("shelly-scroll-area");
 
-    empty_.add_css_class("shelly-caption");
+    empty_.add_css_class("shelly-launcher-empty");
     empty_.add_css_class("shelly-dim");
     empty_.set_valign(Gtk::Align::START);
     empty_.set_margin_top(tokens::space_6);
@@ -351,6 +352,7 @@ namespace shelly::ui {
     add_controller(keys);
 
     connections_.push_back(deps_.config.connect("launcher.display", [this] { show_results(); }));
+    connections_.push_back(deps_.config.connect("launcher.recent_first", [this] { run_query(); }));
     // Applications installed or removed while it is open (LCH-03): the rows point into
     // the list, so the query runs again.
     connections_.push_back(deps_.launcher.signal_apps_changed().connect([this] { run_query(); }));
@@ -375,7 +377,7 @@ namespace shelly::ui {
     activate_when_ready_ = false;
 
     std::vector<Glib::RefPtr<Item>> items;
-    for (const launcher::Ranked& ranked : deps_.launcher.query(query_)) {
+    for (const launcher::Ranked& ranked : deps_.launcher.query(query_, deps_.config.snapshot().get_bool("launcher.recent_first"))) {
       items.push_back(Item::app(ranked.index));
     }
     store_->splice(0, store_->get_n_items(), items);

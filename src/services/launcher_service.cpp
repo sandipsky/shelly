@@ -75,14 +75,20 @@ namespace shelly::services {
     g_main_context_unref(context_);
   }
 
-  std::vector<launcher::Ranked> LauncherService::query(std::string_view text) const {
+  std::vector<launcher::Ranked> LauncherService::query(std::string_view text, bool recent_first) const {
     const std::vector<LaunchableApp>& apps = apps_.launchable();
+    std::function<int(std::size_t)> launches;
+    // LCH-09: the list for an empty query ignores the launch counts unless asked to use
+    // them; a typed query always has the reference's boost (LCH-04).
+    if (recent_first || !text.empty()) {
+      launches = [this, &apps](std::size_t index) {
+        const auto found = usage_.find(apps[index].path);
+        return found != usage_.end() ? found->second : 0;
+      };
+    }
     return launcher::rank(
         text, apps.size(), [&apps](std::size_t index) -> const launcher::Searchable& { return apps[index].searchable; },
-        [this, &apps](std::size_t index) {
-          const auto found = usage_.find(apps[index].path);
-          return found != usage_.end() ? found->second : 0;
-        }
+        launches
     );
   }
 

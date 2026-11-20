@@ -273,6 +273,7 @@ namespace shelly::ui::lock_ui {
 
     field_ = Gtk::make_managed<TextField>(glyphs::glyph("lock"));
     field_->add_css_class("shelly-lock-field");
+    field_->add_css_class("large"); // The same field as the launcher's search (D256).
     field_->set_size_request(tokens::lock_field_width, -1);
     field_->set_halign(Gtk::Align::CENTER);
     Gtk::Text& text = field_->entry();

@@ -8,6 +8,12 @@
    that room is transparent. */
 window.shelly-panel-surface {
   background-color: transparent;
+  /* Larger text than the bar's surroundings (D257). Redefining the type tokens here
+     carries the sizes into every shared component in a panel, as Settings does. */
+  --shelly-font-size-caption: var(--shelly-panel-font-size-caption);
+  --shelly-font-size-body: var(--shelly-panel-font-size-body);
+  --shelly-font-size-title: var(--shelly-panel-font-size-title);
+  --shelly-font-size-heading: var(--shelly-panel-font-size-heading);
 }
 
 /* The click shield (D8) looks transparent, but a surface that draws nothing at all gets
@@ -298,17 +304,24 @@ listview.shelly-clipboard-list > row:selected {
   background-color: var(--shelly-surface-container-high);
 }
 
+/* The search field is the large text field (components.css; D254). */
+.shelly-launcher-empty {
+  font-size: var(--shelly-launcher-font-size-description);
+}
+
+/* Larger than the usual sizes: the owner found the launcher hard to read (D254). */
 .shelly-launcher-name {
+  font-size: var(--shelly-launcher-font-size-name);
   font-weight: var(--shelly-font-weight-semibold);
 }
 
 .shelly-launcher-tile .shelly-launcher-name {
-  font-size: var(--shelly-font-size-caption);
+  font-size: var(--shelly-launcher-font-size-description);
   font-weight: var(--shelly-font-weight-medium);
 }
 
 .shelly-launcher-description {
-  font-size: var(--shelly-font-size-caption);
+  font-size: var(--shelly-launcher-font-size-description);
   color: var(--shelly-on-surface-variant);
 }
 

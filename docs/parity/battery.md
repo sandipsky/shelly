@@ -161,7 +161,7 @@ The reference's graphic mode (dropped) uses `bolt-filled` and `plug-filled`; the
 - Vertical bar: the number alone, `42` (reference, `:87-90`).
 - In the warning colour under the low threshold, like the glyph.
 - No battery: not shown (`BAT-05`).
-- `DS-04`: tabular figures, and the width of `100 %` reserved. The reference reserves nothing.
+- `DS-04`: tabular figures. The width of `100 %` was reserved until D252; now nothing is, as in the reference.
 
 ### Tooltip
 

@@ -291,7 +291,7 @@ The brief asks for a UI that is modern, aesthetic, consistent and easy to use, a
 - **`DS-01` One visual language.** The bar, popups, panels, toasts, OSD, launcher, lock screen and the Settings app share the same tokens and the same components. No surface gets bespoke styling.
 - **`DS-02` Quiet chrome.** Flat surfaces, hairline borders, generous spacing. Accent colour signals state (focused, active, urgent, error); it is never decoration.
 - **`DS-03` Predictable interaction.** The same gesture means the same thing on every widget (§4.5).
-- **`DS-04` No jitter.** Values that change (clock, percentages, temperature) use tabular figures and reserve the width of their widest value, so the bar never shifts by a pixel.
+- **`DS-04` No jitter.** Values that change (clock, percentages, temperature) use tabular figures and reserve the width of their widest value, so the bar never shifts by a pixel. Exception (owner, 2026-11-20, D252): bar widgets use tabular figures but reserve no width, so they shift when a value gains or loses a digit.
 - **`DS-05` Short, purposeful motion.** Animations show where something came from. They never make the user wait.
 
 ### 4.2 Tokens
@@ -320,7 +320,7 @@ The surface values are a starting point for the design pass (§4.6) and may be t
 | Radius | 6 (chips, small controls), 8 (buttons, inputs, list rows), 12 (cards), 16 (panels, toasts, OSD), full (pills, avatars). |
 | Border | 1 px `outline_variant` on panels, cards and inputs. |
 | Elevation | One shadow style for all floating surfaces. Nothing else casts a shadow. |
-| Type sizes | Bar text: Bar ▸ Font size. Elsewhere: caption 11, body 13, title 15, heading 20; in the Settings app one step larger: caption 12, body 14, title 16, heading 22 (D250); lock-screen clock is display-sized. |
+| Type sizes | Bar text: Bar ▸ Font size. Elsewhere: caption 11, body 13, title 15, heading 20; in the Settings app larger: caption 14, body 16, title 19, heading 26 (D250, D253), in popups and panels caption 14, body 16, title 18, heading 22 (D257), on the lock screen caption 14, body 16, title 18, heading 26 (D256); lock-screen clock is display-sized. |
 | Type weights | Regular 400, Medium 500, Semibold 600, Bold 700. |
 | Numerals | Tabular figures for anything that updates. |
 | Icon sizes | Bar icons scale with bar font size. 18 in panels, 24 on large buttons. |
@@ -728,12 +728,13 @@ A power glyph that opens the session panel.
 | ID | Setting | Values | Default |
 |---|---|---|---|
 | `LCH-01` | Display | List, Grid | List |
+| `LCH-09` | Recent first | Toggle | Off |
 
-This is the only launcher setting. Everything below is behaviour.
+These are the only launcher settings. Everything below is behaviour.
 
 - **`LCH-02`** The launcher is a centred floating panel with a search field that has focus on open. It opens from the Launcher widget or `shelly msg launcher toggle`.
 - **`LCH-03`** It lists installed applications from desktop entries (honouring `NoDisplay`, `Hidden`, `OnlyShowIn`). *List* shows icon, name and description per row. *Grid* shows icons with names underneath (the reference's `app_grid`).
-- **`LCH-04` `[REF]`** Matching, ranking and the order shown for an empty query come from the reference's application provider, including its usage-based boost. There are no settings for these.
+- **`LCH-04` `[REF]`** Matching, ranking and the order shown for an empty query come from the reference's application provider, including its usage-based boost. The one setting is `LCH-09` (owner, 2026-11-20): off, the list for an empty query is alphabetical and ignores launch counts; on, it is the reference's order (launched applications first, by launch count). Typed queries are not affected.
 - **`LCH-05` Calculations.** When the query is a mathematical expression, the result appears as the first row. Enter copies it to the clipboard and closes the launcher. Use the same engine as the reference's calculator provider so units and functions behave the same. No network access: currency rates are not downloaded.
 - **`LCH-06`** Keyboard: arrow keys move the selection, Enter launches, Escape closes. Clicking a result launches it.
 - **`LCH-07` `[REF]`** Applications start detached from the shell and receive focus. Terminal applications are wrapped in a terminal the way the reference does it.

@@ -68,8 +68,6 @@ namespace shelly::weather {
   [[nodiscard]] long rounded(double celsius, Unit unit);
   // "5°C", "41°F"; on a vertical bar "5°".
   [[nodiscard]] std::string temperature(double celsius, Unit unit, bool vertical = false);
-  // The widest temperature the bar reserves room for (DS-04).
-  [[nodiscard]] std::string widest_temperature(Unit unit, bool vertical);
 
   // "7 km/h S"; Fahrenheit goes with mph, as the reference's imperial system.
   [[nodiscard]] std::string wind(double kmh, int degrees, Unit unit);

@@ -100,6 +100,9 @@
   --shelly-control-height: 32px;
   --shelly-control-height-small: 24px;
   --shelly-control-height-large: 40px;
+  /* The large text field: the launcher's search and the lock screen's password (D254, D256). */
+  --shelly-textfield-large-font-size: 16px;
+  --shelly-textfield-large-icon-size: 20px;   /* 1.25 of the text, as on the bar */
   --shelly-row-min-height: 48px;
   --shelly-switch-width: 36px;
   --shelly-switch-height: 20px;
@@ -117,13 +120,24 @@
   --shelly-settings-sidebar-width: 240px;
   --shelly-settings-content-max-width: 720px; /* pages centre at this width in wider windows */
   /* Settings text is one step larger than the shell's (D250). */
-  --shelly-settings-font-size-caption: 12px;
-  --shelly-settings-font-size-body: 14px;
-  --shelly-settings-font-size-title: 16px;
-  --shelly-settings-font-size-heading: 22px;
+  --shelly-settings-font-size-caption: 14px;
+  --shelly-settings-font-size-body: 16px;
+  --shelly-settings-font-size-title: 19px;
+  --shelly-settings-font-size-heading: 26px;
+  /* Popups and panels (D257). */
+  --shelly-panel-font-size-caption: 14px;
+  --shelly-panel-font-size-body: 16px;
+  --shelly-panel-font-size-title: 18px;
+  --shelly-panel-font-size-heading: 22px;
+  /* The lock screen's text, read from further away (D256). */
+  --shelly-lock-font-size-caption: 14px;
+  --shelly-lock-font-size-body: 16px;
+  --shelly-lock-font-size-title: 18px;
+  --shelly-lock-font-size-heading: 26px;
 
   /* ---- Bar (docs/parity/bar.md). ---- */
   --shelly-bar-pill-padding: 6px;       /* the hover pill reaches this far past a widget's content */
+  --shelly-bar-tooltip-font-size: 16px; /* bar tooltips, larger than the others (D253) */
   --shelly-bar-glyph-scale: 1.25em;     /* glyph size against the bar's text size (BAR-05) */
   --shelly-clock-stacked-primary: 0.8em;     /* first line of a two-line clock */
   --shelly-clock-stacked-secondary: 0.72em;  /* its second line */
@@ -140,12 +154,14 @@
   --shelly-active-window-min-width: 80px;    /* the reference's min_length, on horizontal bars */
 
   /* ---- Popups and panels (DS-42, docs/design/DESIGN.md). ---- */
-  --shelly-popup-width: 336px;            /* popups near a widget: 320 to 360 */
+  --shelly-popup-width: 360px;            /* popups near a widget: 320 to 360 */
   --shelly-popup-list-max-height: 360px;  /* a list in a popup scrolls beyond this */
 
   /* ---- Launcher (LCH-02, docs/design/DESIGN.md; the reference's Simple layout). ---- */
   --shelly-launcher-width: 560px;
   --shelly-launcher-height: 500px;
+  --shelly-launcher-font-size-name: 16px;         /* application names in the list (D254) */
+  --shelly-launcher-font-size-description: 14px;  /* descriptions, names in the grid, the empty state */
 
   /* ---- Clipboard panel (CLW-01; docs/parity/clipboard.md, "Placement and size"). ---- */
   --shelly-clipboard-width: 720px;
@@ -174,7 +190,9 @@
   --shelly-notification-dot: 6px;            /* the unread dot on the bell (the reference's) */
 
   /* ---- Lock screen (LOCK-01, LOCK-02; docs/design/DESIGN.md). ---- */
-  --shelly-lock-avatar: 96px;          /* the circular photo of the Sign-in step */
+  --shelly-lock-avatar: 128px;         /* the circular photo of the Sign-in step */
+  --shelly-lock-avatar-glyph: 56px;    /* the user glyph that stands in for a missing photo */
+  --shelly-lock-name-size: 32px;       /* the full name under it */
   --shelly-lock-field-width: 280px;    /* the password field */
   --shelly-lock-cover-lift: 32px;      /* how far the cover rises as it fades (LOCK-03) */
   --shelly-lock-shake: 8px;            /* a wrong password shakes the field this far each way */

@@ -9,6 +9,12 @@
 window.shelly-lock-window {
   background-color: var(--shelly-surface);
   color: var(--shelly-on-surface);
+  /* Larger text than the shell's (D256). Redefining the type tokens here carries the
+     sizes into the shared components on this surface, as the Settings window does. */
+  --shelly-font-size-caption: var(--shelly-lock-font-size-caption);
+  --shelly-font-size-body: var(--shelly-lock-font-size-body);
+  --shelly-font-size-title: var(--shelly-lock-font-size-title);
+  --shelly-font-size-heading: var(--shelly-lock-font-size-heading);
 }
 
 /* An output not chosen in [lockscreen] monitors. */
@@ -42,8 +48,12 @@ window.shelly-lock-window .shelly-lock-blackout {
   color: var(--shelly-on-surface-variant);
 }
 
+.shelly-lock-avatar .shelly-icon {
+  font-size: var(--shelly-lock-avatar-glyph);
+}
+
 .shelly-lock-name {
-  font-size: var(--shelly-font-size-heading);
+  font-size: var(--shelly-lock-name-size);
   font-weight: var(--shelly-font-weight-semibold);
   margin-bottom: var(--shelly-space-2);
 }

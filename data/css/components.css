@@ -443,6 +443,19 @@ popover.shelly-dropdown-popover > contents {
               box-shadow var(--shelly-motion-hover) var(--shelly-motion-ease);
 }
 
+/* The large field: taller, with larger text, placeholder and glyph. */
+.shelly-textfield.large {
+  min-height: calc(var(--shelly-control-height-large) - 2 * var(--shelly-border-width));
+}
+
+.shelly-textfield.large > text {
+  font-size: var(--shelly-textfield-large-font-size);
+}
+
+.shelly-textfield.large > .shelly-icon {
+  font-size: var(--shelly-textfield-large-icon-size);
+}
+
 .shelly-textfield:hover {
   background-color: var(--shelly-surface-container-high);
 }
@@ -778,8 +791,14 @@ popover.shelly-tooltip-popover > contents,
   border-radius: var(--shelly-radius-sm);
   background-color: var(--shelly-surface-container-high);
   color: var(--shelly-on-surface);
-  font-size: var(--shelly-font-size-caption);
+  /* Body size, not caption: the owner found caption hard to read (D253). */
+  font-size: var(--shelly-font-size-body);
   font-weight: var(--shelly-font-weight-regular);
+}
+
+/* Bar tooltips are larger again (D253). */
+popover.shelly-tooltip-popover > contents {
+  font-size: var(--shelly-bar-tooltip-font-size);
 }
 
 tooltip label {

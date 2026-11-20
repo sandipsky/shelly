@@ -38,7 +38,6 @@ namespace shelly::ui::bar {
     icon_.set_halign(Gtk::Align::CENTER);
     append(icon_);
     temperature_.add_css_class("shelly-bar-text");
-    temperature_.set_xalign(on_vertical_bar() ? 0.5F : 1.0F);
     append(temperature_);
 
     watch("widget.weather.visible", [this] { sync_watch(); });
@@ -69,10 +68,6 @@ namespace shelly::ui::bar {
     }
     const weather::Unit unit = weather::unit_from_config(settings().get_string("widget.weather.unit"));
     const bool vertical = on_vertical_bar();
-
-    // DS-04: room for the widest value, whatever shows now.
-    const std::string widest = weather::widest_temperature(unit, vertical);
-    temperature_.set_width_chars(static_cast<int>(g_utf8_strlen(widest.c_str(), -1)));
 
     std::string tooltip = place_of(*location);
     const std::optional<weather::Forecast>& forecast = weather_.forecast();

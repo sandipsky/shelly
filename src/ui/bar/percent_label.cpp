@@ -4,21 +4,10 @@
 
 namespace shelly::ui::bar {
 
-  namespace {
-
-    // The widest values: "100 %", and "100" on a vertical bar.
-    constexpr int kHorizontalChars = 5;
-    constexpr int kVerticalChars = 3;
-
-  } // namespace
-
   PercentLabel::PercentLabel(bool vertical) : vertical_(vertical) {
     add_css_class("shelly-bar-text");
     add_css_class("shelly-bar-percent");
-    // Width in characters follows the label's own font, so a change of the bar's font
-    // size, weight or family keeps the reservation right without measuring again.
-    set_width_chars(vertical_ ? kVerticalChars : kHorizontalChars);
-    set_xalign(vertical_ ? 0.5F : 1.0F);
+    // D252: no width is reserved; the widget is as wide as its value.
     set_justify(Gtk::Justification::CENTER);
   }
 

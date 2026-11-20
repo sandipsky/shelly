@@ -156,7 +156,7 @@ States in the order `ww.cpp:91-130` tests them.
 | Text | 14 px × font scale (`Style::fontSizeBody`), the bar's weight; colour `on_surface`; one line; start-aligned on a horizontal bar | The bar's font size and weight (`WGT-02`) |
 | Vertical bar | `vertical = height > width`; glyph above text, text centred, text width up to the bar's thickness; no rotation | Same (no `RotatedBin`; the text is at most 4 characters) |
 | Cross-axis | Both centred across the bar | Same |
-| Width | Measured text width; no tabular figures | Tabular figures and a reserved width (`DS-04`, point 15) |
+| Width | Measured text width; no tabular figures | Tabular figures and, since D252, no reserved width (point 15) |
 
 ### Weather codes: glyph and description
 

@@ -4,7 +4,7 @@
  * only (DS-10).
  */
 
-/* The window's text reads one step larger than the shell's (D250). Redefining the type
+/* The window's text reads larger than the shell's (D250, D253). Redefining the type
    tokens here carries the larger sizes into every component inside the window. */
 window.shelly-settings-window {
   --shelly-font-size-caption: var(--shelly-settings-font-size-caption);

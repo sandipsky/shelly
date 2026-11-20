@@ -12,7 +12,7 @@ window.shelly-bar {
   color: var(--shelly-bar-foreground);
   font-size: var(--shelly-bar-font-size);
   font-weight: var(--shelly-bar-font-weight);
-  /* DS-04: values that update must not shift the bar. */
+  /* DS-04: equal-width figures, so a value shifts the bar only when its digit count changes (D252). */
   font-variant-numeric: tabular-nums;
 }
 

@@ -102,7 +102,7 @@ All in `src/ui/components/`, styled only by `data/css/components.css` (`DS-20`, 
 | **Row** | At least 48 high, padding 8 16. Label (body) over an optional description (caption, `on_surface_variant`); one control at the right; optional leading widget. | The label ends in an ellipsis. The description wraps to at most two lines, then ends in an ellipsis; a cut-off description shows in full as a tooltip (`SET-04`). Disabled rows dim the text. |
 | **Panel** | `surface`, border, radius 16, padding 16, shadow. Optional header: title (15, weight 600) and controls at the right. | As tall as its content. Placement and closing belong to the panel manager (`DS-42`). |
 | **Reorderable list** | Rows 40 high: drag handle, content. An empty list shows a dashed drop target. | Drag by the handle; the row follows the pointer and a 2 px `primary` line marks the landing place. Lists in a group exchange rows. Alt+arrows move by keyboard (`SET-32`). |
-| **Tooltip** | `surface_container_high`, border, radius 6, padding 4 8, caption size. Text only. | GTK's delay, about 500 ms (`DS-41`). |
+| **Tooltip** | `surface_container_high`, border, radius 6, padding 4 8, body size (D253). Text only. | GTK's delay, about 500 ms (`DS-41`). |
 | **Toast** | `surface`, border, radius 16, shadow, at least 288 wide. Glyph, title (weight 600), body (up to three lines), optional action buttons, dismiss button. | Critical: border and glyph in `error` (`NOT-04`). |
 | **Empty state** | Centred: 40 px glyph, title (15, weight 600), one sentence. | |
 | **Scroll area** | Vertical; a 6 px overlay scrollbar that does not take width from the content. | Thumb brightens on hover. |
@@ -276,7 +276,7 @@ Two steps on the blurred, tinted wallpaper. No popovers and no tooltips anywhere
                                        [suspend] [reboot] [power]
 ```
 
-Cover: the clock at the display size (96), the date at heading size. Any input slides the cover up and fades it (180 ms) into the sign-in step: a circular 96 px photo, the name at heading size, a 280 px text field, a caption-size feedback line that reserves its height, and buttons for the session actions. Amended in M7 (D211): the buttons carry glyph and label, since an icon-only button needs a tooltip (`DS-41`) and the lock screen may have none (`LOCK-25`). The cover rises 32 px as it fades (`--shelly-lock-cover-lift`); a wrong password shakes the field 8 px each way over 360 ms (`--shelly-lock-shake`, `--shelly-motion-shake`).
+Cover: the clock at the display size (96), the date at heading size. Any input slides the cover up and fades it (180 ms) into the sign-in step: a circular 128 px photo, the name at 32 (D256), a 280 px text field, a caption-size feedback line that reserves its height, and buttons for the session actions. Amended in M7 (D211): the buttons carry glyph and label, since an icon-only button needs a tooltip (`DS-41`) and the lock screen may have none (`LOCK-25`). The cover rises 32 px as it fades (`--shelly-lock-cover-lift`); a wrong password shakes the field 8 px each way over 360 ms (`--shelly-lock-shake`, `--shelly-motion-shake`).
 
 ### Settings app (`SET-02` to `SET-06`)
 
