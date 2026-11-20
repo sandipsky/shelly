@@ -49,20 +49,26 @@ window.shelly-bar.autohide {
 }
 
 /* The ends of the bar keep their distance from the screen edge. With the pill's own
-   padding the first widget's content starts 14 px in, as in the reference. */
-.shelly-bar.horizontal .shelly-bar-lane.start {
+   padding the first widget's content starts 14 px in, as in the reference.
+   The distance is padding of the outermost widgets, not of the lanes: padding is inside
+   a widget's hit target, so a click or hover in the screen corner reaches the first
+   widget of the start lane and the last of the end lane, as in the reference
+   (docs/parity/bar.md, "Padding at the ends"). GTK leaves hidden widgets out of
+   :first-child and :last-child, so the padding moves on when the outermost widget has
+   nothing to show (WGT-03). */
+.shelly-bar.horizontal .shelly-bar-lane.start > .shelly-bar-widget:first-child {
   padding-left: var(--shelly-space-2);
 }
 
-.shelly-bar.horizontal .shelly-bar-lane.end {
+.shelly-bar.horizontal .shelly-bar-lane.end > .shelly-bar-widget:last-child {
   padding-right: var(--shelly-space-2);
 }
 
-.shelly-bar.vertical .shelly-bar-lane.start {
+.shelly-bar.vertical .shelly-bar-lane.start > .shelly-bar-widget:first-child {
   padding-top: var(--shelly-space-2);
 }
 
-.shelly-bar.vertical .shelly-bar-lane.end {
+.shelly-bar.vertical .shelly-bar-lane.end > .shelly-bar-widget:last-child {
   padding-bottom: var(--shelly-space-2);
 }
 
