@@ -100,22 +100,12 @@ progressbar.shelly-progress.low > trough > progress {
   border-spacing: var(--shelly-space-2);
 }
 
-/* The date line: a quiet button back to today. */
-.shelly-calendar-heading {
-  all: unset;
-  padding: 0 var(--shelly-space-1);
-  border-radius: var(--shelly-radius-sm);
-  color: var(--shelly-secondary);
-  font-size: var(--shelly-font-size-title);
-  font-weight: var(--shelly-font-weight-medium);
-}
-
 .shelly-calendar-title {
   all: unset;
   padding: 0 var(--shelly-space-2);
   border-radius: var(--shelly-radius-md);
   color: var(--shelly-on-surface);
-  font-size: var(--shelly-font-size-heading);
+  font-size: var(--shelly-calendar-font-size-title);
   font-weight: var(--shelly-font-weight-bold);
 }
 
@@ -123,12 +113,10 @@ progressbar.shelly-progress.low > trough > progress {
   font-feature-settings: "tnum";
 }
 
-.shelly-calendar-heading:hover,
 .shelly-calendar-title:hover {
   background-color: alpha(currentColor, var(--shelly-state-hover));
 }
 
-.shelly-calendar-heading:focus-visible,
 .shelly-calendar-title:focus-visible,
 .shelly-calendar-day:focus-visible {
   outline: var(--shelly-focus-ring-width) solid var(--shelly-focus-ring);
@@ -136,7 +124,7 @@ progressbar.shelly-progress.low > trough > progress {
 }
 
 .shelly-calendar-weekday {
-  font-size: var(--shelly-font-size-caption);
+  font-size: var(--shelly-calendar-font-size-caption);
   font-weight: var(--shelly-font-weight-medium);
   color: var(--shelly-on-surface-variant);
 }
@@ -151,6 +139,7 @@ progressbar.shelly-progress.low > trough > progress {
   min-height: var(--shelly-control-height);
   border-radius: var(--shelly-radius-md);
   color: var(--shelly-on-surface);
+  font-size: var(--shelly-calendar-font-size-day);
   font-weight: var(--shelly-font-weight-bold);
   font-feature-settings: "tnum";
   transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
@@ -186,7 +175,7 @@ progressbar.shelly-progress.low > trough > progress {
 .shelly-calendar-week {
   min-height: var(--shelly-control-height);
   padding: 0 var(--shelly-space-1);
-  font-size: var(--shelly-font-size-caption);
+  font-size: var(--shelly-calendar-font-size-caption);
   font-feature-settings: "tnum";
   color: alpha(var(--shelly-on-surface-variant), var(--shelly-calendar-week-opacity));
 }

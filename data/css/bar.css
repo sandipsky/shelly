@@ -145,8 +145,10 @@ window.shelly-bar.autohide {
 
 /* Never narrower than the reference's minimum while it shows something, so neighbours
    stay put when a short title appears (D116). With nothing to show it is hidden and
-   takes no space (AW-07). Horizontal bars only, as in the reference. */
-.shelly-bar.horizontal .shelly-active-window {
+   takes no space (AW-07). Horizontal bars only, as in the reference. The minimum is the
+   host's: the pill hugs its content, and the room left after a short title takes no
+   hover, tooltip or click (D260). */
+.shelly-bar.horizontal .shelly-bar-widget-active_window {
   min-width: var(--shelly-active-window-min-width);
 }
 

@@ -30,6 +30,19 @@ namespace shelly::ui::bar {
     widget_->set_halign(vertical ? Gtk::Align::FILL : Gtk::Align::CENTER);
     widget_->set_valign(vertical ? Gtk::Align::CENTER : Gtk::Align::FILL);
     append(*widget_);
+    if (widget_->reserves_minimum_length()) {
+      // D260: the widget hugs its content; the rest of the reserved length is this
+      // filler, which contains_vfunc() takes out of the hit target.
+      slack_ = std::make_unique<Gtk::Box>();
+      slack_->set_can_target(false);
+      slack_->set_hexpand(!vertical);
+      slack_->set_vexpand(vertical);
+      append(*slack_);
+      // Set explicitly, so the filler's expand flag stops here and the lane does not
+      // hand this widget room it never asked for.
+      set_hexpand(false);
+      set_vexpand(false);
+    }
 
     // Left and right click (DS-44). The widget decides whether a gesture means anything.
     const auto click = Gtk::GestureClick::create();
@@ -82,6 +95,25 @@ namespace shelly::ui::bar {
     for (sigc::connection& connection : connections_) {
       connection.disconnect();
     }
+  }
+
+  // The reserved room after a short content is not part of the widget: the pointer
+  // there neither tints it nor opens its tooltip, and a click there is no click (D260).
+  bool WidgetHost::contains_vfunc(double x, double y) const {
+    if (!Gtk::Box::contains_vfunc(x, y)) {
+      return false;
+    }
+    if (!slack_) {
+      return true;
+    }
+    graphene_rect_t bounds;
+    if (!gtk_widget_compute_bounds(GTK_WIDGET(slack_->gobj()), GTK_WIDGET(gobj()), &bounds)) {
+      return true;
+    }
+    const bool in_slack = bounds.size.width > 0 && bounds.size.height > 0 && x >= bounds.origin.x &&
+                          x < bounds.origin.x + bounds.size.width && y >= bounds.origin.y &&
+                          y < bounds.origin.y + bounds.size.height;
+    return !in_slack;
   }
 
   void WidgetHost::refresh() {

@@ -537,18 +537,20 @@ A glyph that opens the wallpaper popup.
 
 #### Active window `[NEW]`
 
-Shows the focused window's application icon and title.
+Shows the focused window's application icon and its title or application name.
 
 | ID | Setting | Values | Default |
 |---|---|---|---|
 | `AW-01` | Display | Icon, Text, Both | Both |
 | `AW-02` | Text when no window is active | Text field; empty shows nothing | Empty |
 | `AW-03` | Bold text | Switch | Off |
+| `AW-08` | Text | Window title, Application name | Window title |
 
 - **`AW-04`** The title is limited to a maximum width and truncated with an ellipsis. The icon comes from the window's desktop entry, with a generic glyph as fallback.
 - **`AW-05`** On vertical bars the text is rotated 90° so it reads along the bar: bottom-to-top on a left bar, top-to-bottom on a right bar (`ARCH-22`).
 - **`AW-06`** Left click toggles maximize for the active window; where the compositor has no maximize, it toggles fullscreen. Right click closes the active window. With no active window, clicks do nothing.
 - **`AW-07`** With no active window, the widget shows the `AW-02` text (no icon), or nothing if it is empty.
+- **`AW-08`** Application name shows the `Name` of the window's desktop entry instead of its title, and the app id where no entry matches. Shown only while Display includes text. The tooltip is the same either way.
 - Tooltip: the full window title and application name.
 
 #### Weather `[REF]` logic, `[NEW]` settings
@@ -665,7 +667,7 @@ A speaker glyph reflecting volume and mute, with an optional percentage.
 | `CLK-02` | Font boldness `[NEW]` | Inherit from bar, Regular, Medium, Semibold, Bold | Inherit from bar |
 
 - **`CLK-03`** `CLK-02` overrides Bar ▸ Font boldness for this widget only.
-- **`CLK-04`** Clicking opens the calendar popup near the widget: the reference's month view (today highlighted, month navigation, and whatever else that view shows). Calendar accounts, synchronisation, events and reminders are not included. `[ASSUMED]`
+- **`CLK-04`** Clicking opens the calendar popup near the widget: the reference's month view (today highlighted, month navigation, and whatever else that view shows), without the date line above the month header. Calendar accounts, synchronisation, events and reminders are not included. `[ASSUMED]`
 - Tooltip: per `tooltip_format`; a full date by default.
 
 #### Notifications `[REF]`

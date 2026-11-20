@@ -160,7 +160,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 | `WGT-01`–`WGT-05` | Fifteen widgets, text, availability, tooltip, sub-pages | Done | M1–M6 | — |
 | `LW-01`–`LW-04` | Launcher widget | Owner | M4 | Q32 (bundled SVGs) |
 | `WPW-01`–`WPW-04` | Wallpaper widget and popup | Owner | M6 | Q47; real machine §4e.1 |
-| `AW-01`–`AW-05`, `AW-07` | Active window | Done | M1, M2 | Real machine §4.2 |
+| `AW-01`–`AW-05`, `AW-07`, `AW-08` | Active window | Done | M1, M2; `AW-08` and the inert room after a short text (D259, D260) built, not seen running | Real machine §4.2 |
 | `AW-06` | Maximize and close | Partly | Close checked on sway; maximize never tried (V2) | Real machine §4.2 |
 | `WX-01`–`WX-05` | Weather | Owner | Unit tests (parsing, units); real Open-Meteo (M3) | Q29, Q30 |
 | `WS-01`–`WS-15`, `WS-17`, `WS-18` | Workspaces | Done | Workspace model tests; scripted niri (M1); Minimal empty label at 0.68 for contrast (D242) | Q63; real machine §4.1 |

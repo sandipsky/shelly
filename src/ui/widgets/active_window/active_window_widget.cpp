@@ -74,8 +74,8 @@ namespace shelly::ui::bar {
       refresh();
     }));
     for (const char* key :
-         {"widget.active_window.display", "widget.active_window.empty_text", "widget.active_window.bold",
-          "bar.font_size"}) {
+         {"widget.active_window.display", "widget.active_window.text", "widget.active_window.empty_text",
+          "widget.active_window.bold", "bar.font_size"}) {
       watch(key, [this] {
         icon_resolved_ = false;
         refresh();
@@ -116,8 +116,13 @@ namespace shelly::ui::bar {
     if (title.empty()) {
       title = window->app_id;
     }
-    title_.set_text(title);
-    title_holder.set_visible(wants_text && !title.empty());
+    // AW-08: the title, or the name of the application's desktop entry (the app id
+    // where it has none).
+    const std::string name = single_line(services::application_name(services().apps.entries(), window->app_id));
+    const bool by_name = settings().get_string("widget.active_window.text") == "app_name";
+    const std::string& shown = by_name && !name.empty() ? name : title;
+    title_.set_text(shown);
+    title_holder.set_visible(wants_text && !shown.empty());
 
     if (wants_icon) {
       refresh_icon(window->app_id);
@@ -127,7 +132,6 @@ namespace shelly::ui::bar {
     }
 
     // Tooltip: the full title and the application's name.
-    const std::string name = services::application_name(services().apps.entries(), window->app_id);
     set_widget_tooltip(name.empty() || name == title ? title : title + " — " + name);
     set_available(true);
   }

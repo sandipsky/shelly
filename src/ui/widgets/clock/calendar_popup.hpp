@@ -18,10 +18,10 @@
 namespace shelly::ui::bar {
 
   // The clock's calendar popup (CLK-04; docs/parity/calendar.md): the reference's month
-  // card and nothing else (no events, accounts or reminders, D43).
+  // card without its date line (D261) and nothing else (no events, accounts or
+  // reminders, D43).
   //
-  //   - A date line ([widget.clock] date_format); clicking it returns to today.
-  //   - Previous month, the month and year (also back to today), next month.
+  //   - Previous month, the month and year (a click returns to today), next month.
   //   - Weekday names from the locale, then six rows of seven days starting on the
   //     locale's first weekday; days of the neighbouring months dimmed. Optional ISO
   //     week numbers on the left (show_week_numbers).
@@ -48,7 +48,6 @@ namespace shelly::ui::bar {
     void change_month(int delta, bool focus_grid);
     void go_today();
     void select(const calendar::Date& date);
-    void refresh_heading();
     void on_tick();
     void open_calendar_app();
     void focus_day(unsigned day);
@@ -60,8 +59,6 @@ namespace shelly::ui::bar {
     int year_ = 1970;
     unsigned month_ = 1;
 
-    Gtk::Button heading_;
-    Gtk::Label heading_label_;
     IconButton previous_;
     Gtk::Button title_;
     Gtk::Label title_label_;

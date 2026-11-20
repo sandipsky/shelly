@@ -26,10 +26,15 @@ namespace shelly::ui::bar {
 
     [[nodiscard]] BarWidget& widget() { return *widget_; }
 
+  protected:
+    bool contains_vfunc(double x, double y) const override;
+
   private:
     void refresh();
 
     std::unique_ptr<BarWidget> widget_;
+    // Takes up what a reserved minimum length leaves after the widget (D260).
+    std::unique_ptr<Gtk::Box> slack_;
     config::Store& config_;
     ui::PanelManager& panels_;
     std::string visible_key_;

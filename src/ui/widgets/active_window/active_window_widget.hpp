@@ -14,6 +14,7 @@ namespace shelly::ui::bar {
   // docs/parity/active-window.md).
   //
   //   - The window is the one with keyboard focus, the same on every bar.
+  //   - The text is the window's title or the application's name (AW-08).
   //   - The icon comes from the window's desktop entry, with a generic glyph where
   //     there is none (AW-04). The title is cut with an ellipsis and is the first thing
   //     to shrink when the bar runs out of room (BAR-11).
@@ -26,6 +27,8 @@ namespace shelly::ui::bar {
 
     void primary_click() override;
     void secondary_click() override;
+    // D116: 80 px on a horizontal bar, whatever the title's length.
+    [[nodiscard]] bool reserves_minimum_length() const override { return !on_vertical_bar(); }
 
   private:
     void refresh();

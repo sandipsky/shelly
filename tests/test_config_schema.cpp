@@ -144,7 +144,7 @@ TEST_CASE("every setting and widget names the milestone that builds it", "[schem
   CHECK(find_widget("clipboard")->is_built());
   CHECK(setting("launcher.display").is_built());
   CHECK(setting("widget.clipboard.history_max_entries").is_built());
-  CHECK(setting("widget.clock.date_format").is_built());
+  CHECK(setting("widget.clock.show_week_numbers").is_built());
   // M5: notifications, the OSD and their pages; night light's kind came with M8.
   CHECK(find_widget("notifications")->is_built());
   CHECK(setting("notification.position").is_built());
@@ -271,6 +271,7 @@ TEST_CASE("the defaults are those of Appendix A", "[schema]") {
   CHECK_FALSE(defaults.get_bool("widget.launcher.bold"));
   CHECK_FALSE(defaults.get_bool("widget.wallpaper.open_near_widget"));
   CHECK(defaults.get_string("widget.active_window.display") == "both");
+  CHECK(defaults.get_string("widget.active_window.text") == "title"); // AW-08
   CHECK(defaults.get_string("widget.active_window.empty_text").empty());
   CHECK(defaults.get_string("widget.weather.unit") == "celsius");
 

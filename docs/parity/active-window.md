@@ -72,6 +72,7 @@ There is no "bold" setting on this widget. The reference has a per-widget `font_
 | `AW-01` Display | `widget.active_window.display`: `icon`, `text`, `both` | `display`: `icon_only`, `text_only`, `icon_and_text`. Same default. |
 | `AW-02` Text when no window is active | `widget.active_window.empty_text` | `show_empty_label` plus `empty_label`. Shelly's empty text equals `show_empty_label = false`, the reference default. |
 | `AW-03` Bold text | `widget.active_window.bold` | None on this widget. |
+| `AW-08` Text | `widget.active_window.text`: `title`, `app_name` | None: the reference always shows the title. The name is the one its tooltip uses ("Application name" below). |
 
 ## What is drawn
 

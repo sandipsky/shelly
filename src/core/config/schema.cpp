@@ -380,7 +380,17 @@ namespace shelly::config {
       // Active window
       out.push_back(describe(
           choice("widget.active_window.display", "both", display_choices(), "AW-01"), page, "Active window", "Display",
-          "Display", "Show the application icon, the window title, or both.", {"title", "icon"}
+          "Display", "Show the application icon, the text, or both.", {"title", "icon"}
+      ));
+      Setting active_window_text = choice(
+          "widget.active_window.text", "title",
+          {{"title", "Window title", ""}, {"app_name", "Application name", ""}}, "AW-08"
+      );
+      active_window_text.visible_when = when("widget.active_window.display", with_text);
+      out.push_back(describe(
+          std::move(active_window_text), page, "Active window", "Display", "Text",
+          "Show the window's title, or the application's name from its desktop entry.",
+          {"title", "name", "desktop", "application"}
       ));
       out.push_back(describe(
           text("widget.active_window.empty_text", "", "AW-02"), page, "Active window", "Display",
@@ -551,14 +561,9 @@ namespace shelly::config {
           {"weight", "bold"}
       ));
 
-      // The calendar popup (CLK-04): the reference's [shell] date_format and
-      // [control_center.calendar] show_week_numbers, moved under the clock that opens it
-      // (docs/parity/calendar.md, points 2 and 3).
-      out.push_back(describe(
-          text("widget.clock.date_format", "%A, %x", "CLK-04"), page, "Clock", "Popup", "Calendar date format",
-          "The date above the calendar's month grid, in the same tokens as the clock format. Empty shows none.",
-          {"calendar", "date", "heading", "strftime"}
-      ));
+      // The calendar popup (CLK-04): the reference's [control_center.calendar]
+      // show_week_numbers, moved under the clock that opens it (docs/parity/calendar.md,
+      // point 3). The date line and its [shell] date_format are gone (D261).
       out.push_back(describe(
           boolean("widget.clock.show_week_numbers", false, "CLK-04"), page, "Clock", "Popup", "Week numbers",
           "Show ISO 8601 week numbers beside the calendar's month grid.", {"calendar", "week", "iso"}
@@ -1398,8 +1403,7 @@ namespace shelly::config {
           {"bar.", 1},
           {"widget.workspaces.", 1},
           {"widget.active_window.", 1},
-          {"widget.clock.date_format", 4}, // The calendar popup (CLK-04).
-          {"widget.clock.show_week_numbers", 4},
+          {"widget.clock.show_week_numbers", 4}, // The calendar popup (CLK-04).
           {"widget.clock.", 1},
           {"widget.weather.", 3},
           {"widget.cpu.", 3},

@@ -110,6 +110,11 @@ namespace shelly::ui::bar {
     // several targets, like the workspace indicators, handles hover itself.
     [[nodiscard]] virtual bool hover_tints_whole_widget() const { return true; }
 
+    // Whether the widget keeps a minimum length along the bar that its content may not
+    // fill (the stylesheet sets it on the host). What is left over after the content
+    // belongs to the bar: no hover tint, tooltip or click there (D260).
+    [[nodiscard]] virtual bool reserves_minimum_length() const { return false; }
+
     // Emitted when available() or tooltip() changes.
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
 

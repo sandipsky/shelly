@@ -2,6 +2,8 @@
 
 Parity record for the month view that the Clock widget opens (`CLK-04`, `REF-10`): the month grid, the week-number column, the weekday header, the date heading and month header, navigation, colours, sizes, animation, when the view refreshes, and the keyboard. Reference version: Noctalia **5.5.0**. Calendar accounts, synchronisation, events and reminders are out of scope (`CLK-04`, §11 row 14, D43); they are listed only to say what is dropped. The clock itself is in `clock.md`; what every panel does (placement, click shield, Escape) is in `DS-42` and D122 to D124.
 
+> **Changed by D261 (2026-11-20):** Shelly's popup no longer shows the date heading, and `[widget.clock] date_format` is removed. What this file says about the heading describes the reference only.
+
 ## Source
 
 Read from the local checkout `../noctalia-main` (`VERSION` = 5.5.0, D31) on 2026-11-17. Paths are relative to that checkout. Short names used in the citations:

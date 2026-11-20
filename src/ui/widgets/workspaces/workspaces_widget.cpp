@@ -115,6 +115,8 @@ namespace shelly::ui::bar {
     } else {
       row_.add_css_class("filled");
     }
+    // Minimal labels carry their own padding, so they sit closer together.
+    row_.set_spacing(style == "minimal" ? tokens::workspace_gap_minimal : tokens::workspace_gap);
     apply_sizes();
   }
 

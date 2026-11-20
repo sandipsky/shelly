@@ -29,11 +29,6 @@ namespace shelly::ui::bar {
           .count();
     }
 
-    std::string format_heading(const std::string& format) {
-      // The system's zone, as the reference (docs/parity/calendar.md, point 4).
-      return time_format::format(format, time_format::now(""));
-    }
-
   } // namespace
 
   CalendarPopup::CalendarPopup(config::Store& config, services::TimeService& time, std::function<void()> close)
@@ -46,14 +41,6 @@ namespace shelly::ui::bar {
     selected_ = today_;
     year_ = today_.year;
     month_ = today_.month;
-
-    // The date line: back to today (the reference's heading).
-    heading_.add_css_class("shelly-calendar-heading");
-    heading_label_.set_xalign(0.0F);
-    heading_label_.set_ellipsize(Pango::EllipsizeMode::END);
-    heading_.set_child(heading_label_);
-    heading_.signal_clicked().connect([this] { go_today(); });
-    add(heading_);
 
     // Previous, the month and year, next.
     auto* header = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
@@ -127,17 +114,11 @@ namespace shelly::ui::bar {
     );
     add_controller(scroll);
 
-    for (const char* key : {"widget.clock.date_format", "widget.clock.show_week_numbers"}) {
-      connections_.push_back(config_.connect(key, [this] {
-        refresh_heading();
-        show_month(0);
-      }));
-    }
+    connections_.push_back(config_.connect("widget.clock.show_week_numbers", [this] { show_month(0); }));
 
     // Midnight while open shows on the minute.
     watch_ = time.watch([this] { on_tick(); });
 
-    refresh_heading();
     show_month(0);
 
     // Keyboard focus starts on the selected day: today.
@@ -152,16 +133,7 @@ namespace shelly::ui::bar {
     }
   }
 
-  void CalendarPopup::refresh_heading() {
-    const std::string text = format_heading(config_.snapshot().get_string("widget.clock.date_format"));
-    heading_label_.set_text(text);
-    // An emptied format shows no date line (docs/parity/calendar.md, point 2).
-    heading_.set_visible(!text.empty());
-    set_tooltip(heading_, "Today");
-  }
-
   void CalendarPopup::on_tick() {
-    refresh_heading();
     const calendar::Date now = calendar::today();
     if (now == today_) {
       return;
