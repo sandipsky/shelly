@@ -485,6 +485,10 @@ window.shelly-osd-surface {
 /* Every size follows --shelly-osd-scale; the fill and border are set at run time. */
 .shelly-osd {
   --shelly-osd-scale: 1;
+  /* The panels' larger text (D258); the scale setting still multiplies it. */
+  --shelly-font-size-caption: var(--shelly-panel-font-size-caption);
+  --shelly-font-size-body: var(--shelly-panel-font-size-body);
+  --shelly-font-size-title: var(--shelly-panel-font-size-title);
   padding: calc(var(--shelly-space-3) * var(--shelly-osd-scale));
   border: var(--shelly-border-width) solid var(--shelly-outline-variant);
   border-radius: calc(var(--shelly-radius-xl) * var(--shelly-osd-scale));

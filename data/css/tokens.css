@@ -124,7 +124,7 @@
   --shelly-settings-font-size-body: 16px;
   --shelly-settings-font-size-title: 19px;
   --shelly-settings-font-size-heading: 26px;
-  /* Popups and panels (D257). */
+  /* Popups and panels (D257), toasts and the OSD (D258). */
   --shelly-panel-font-size-caption: 14px;
   --shelly-panel-font-size-body: 16px;
   --shelly-panel-font-size-title: 18px;

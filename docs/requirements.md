@@ -320,7 +320,7 @@ The surface values are a starting point for the design pass (§4.6) and may be t
 | Radius | 6 (chips, small controls), 8 (buttons, inputs, list rows), 12 (cards), 16 (panels, toasts, OSD), full (pills, avatars). |
 | Border | 1 px `outline_variant` on panels, cards and inputs. |
 | Elevation | One shadow style for all floating surfaces. Nothing else casts a shadow. |
-| Type sizes | Bar text: Bar ▸ Font size. Elsewhere: caption 11, body 13, title 15, heading 20; in the Settings app larger: caption 14, body 16, title 19, heading 26 (D250, D253), in popups and panels caption 14, body 16, title 18, heading 22 (D257), on the lock screen caption 14, body 16, title 18, heading 26 (D256); lock-screen clock is display-sized. |
+| Type sizes | Bar text: Bar ▸ Font size. Elsewhere: caption 11, body 13, title 15, heading 20; in the Settings app larger: caption 14, body 16, title 19, heading 26 (D250, D253), in popups, panels, toasts and the OSD caption 14, body 16, title 18, heading 22 (D257, D258), on the lock screen caption 14, body 16, title 18, heading 26 (D256); lock-screen clock is display-sized. |
 | Type weights | Regular 400, Medium 500, Semibold 600, Bold 700. |
 | Numerals | Tabular figures for anything that updates. |
 | Icon sizes | Bar icons scale with bar font size. 18 in panels, 24 on large buttons. |
