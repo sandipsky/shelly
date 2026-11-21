@@ -89,6 +89,11 @@ progressbar.shelly-progress.low > trough > progress {
   padding: var(--shelly-space-2) var(--shelly-space-3);
 }
 
+/* The password prompt: a card pads nothing itself, so its fields stand clear of the border. */
+.shelly-wifi-prompt {
+  padding: var(--shelly-space-3);
+}
+
 .shelly-wifi-panel .shelly-card .shelly-scroll-area,
 .shelly-wifi-empty {
   padding: var(--shelly-space-2) var(--shelly-space-3);

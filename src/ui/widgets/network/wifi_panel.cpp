@@ -152,6 +152,7 @@ namespace shelly::ui {
       refresh();
     });
     prompt_box_.append(*buttons);
+    prompt_box_.add_css_class("shelly-wifi-prompt");
     prompt_card_.add(prompt_box_);
     prompt_card_.set_visible(false);
     add(prompt_card_);
