@@ -61,8 +61,28 @@ namespace shelly::services {
 
   bool UPowerService::on_battery() const { return on_battery_; }
 
+  // UPower is activated over the bus and often not enabled as a unit, so right after boot
+  // nothing may have started it yet. The bus is asked for it once (D264); a machine
+  // without UPower answers with an error, which is a normal state (NFR-04).
+  void UPowerService::start_once() {
+    if (start_asked_ || manager_.connection() == nullptr) {
+      return;
+    }
+    start_asked_ = true;
+    dbus::call(
+        manager_.connection(), "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+        "StartServiceByName", g_variant_new("(su)", kName, 0U), lifetime_,
+        [](dbus::Reply reply) {
+          if (!reply.ok()) {
+            kLog.debug("UPower was not started: {}", reply.error);
+          }
+        }
+    );
+  }
+
   void UPowerService::enumerate() {
     if (!manager_.owned()) {
+      start_once();
       devices_.clear();
       recompute();
       return;

@@ -17,7 +17,8 @@ namespace shelly::services {
   // and kept current by UPower's own signals.
   //
   // The battery is UPower's display device while it is present, otherwise the first
-  // system battery. Peripheral batteries (a mouse) never count: a desktop shows the
+  // system battery. UPower is the one daemon Shelly asks the bus to start, once, when it
+  // is not running yet (D264). Peripheral batteries (a mouse) never count: a desktop shows the
   // mains plug (BAT-05).
   class UPowerService {
   public:
@@ -39,6 +40,7 @@ namespace shelly::services {
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
 
   private:
+    void start_once();
     void enumerate();
     void add_device(const std::string& path);
     void recompute();
@@ -50,6 +52,8 @@ namespace shelly::services {
     std::optional<battery::Health> health_;
     bool on_battery_ = false;
     bool running_ = false;
+    bool start_asked_ = false;
+    dbus::Lifetime lifetime_;
     sigc::signal<void()> signal_changed_;
   };
 

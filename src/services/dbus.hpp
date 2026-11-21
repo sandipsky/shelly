@@ -89,7 +89,7 @@ namespace shelly::dbus {
 
   // A proxy for one interface of one object of a well-known name, with its properties
   // cached. Created asynchronously; never starts the service (NFR-04: a missing peer is
-  // a normal state). It follows the name's owner: owned() turns false while the service
+  // a normal state; UPowerService asks the bus itself, D264). It follows the name's owner: owned() turns false while the service
   // is gone, and the properties reload when it returns (ARCH-13).
   class Proxy {
   public:

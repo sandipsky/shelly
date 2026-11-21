@@ -136,7 +136,7 @@ progressbar.shelly-progress.low > trough > progress {
 
 .shelly-calendar-day {
   all: unset;
-  min-height: var(--shelly-control-height);
+  min-height: var(--shelly-calendar-row-height);
   border-radius: var(--shelly-radius-md);
   color: var(--shelly-on-surface);
   font-size: var(--shelly-calendar-font-size-day);
@@ -173,7 +173,7 @@ progressbar.shelly-progress.low > trough > progress {
 }
 
 .shelly-calendar-week {
-  min-height: var(--shelly-control-height);
+  min-height: var(--shelly-calendar-row-height);
   padding: 0 var(--shelly-space-1);
   font-size: var(--shelly-calendar-font-size-caption);
   font-feature-settings: "tnum";
