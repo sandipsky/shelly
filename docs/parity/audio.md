@@ -103,7 +103,7 @@ Input, used in the popup: muted or `pct == 0` → `microphone-mute` = `microphon
 | Gesture | Reference (output widget) | Shelly (`DS-44`) |
 |---|---|---|
 | Left click | `panel-toggle control-center audio` | Toggle the audio popup (`AUD-03`) |
-| Right click | `volume-mute` (toggle mute) | **— (nothing)**; `DS-44` is complete |
+| Right click | `volume-mute` (toggle mute) | Toggle mute of the default output (D266) |
 | Middle click | open the widget's settings | — |
 | Scroll up / down | `volume-up` / `volume-down` | Volume up / down (`AUD-02`) |
 
@@ -330,7 +330,7 @@ The OSD shows `pct` and the same glyph rule. Its click sound is dropped with `[a
 | Spectrum (`PipeWireSpectrum`), `spectrum_frame_rate` | Audio visualizer is a non-goal |
 | Sound player and every sound key | No such feature in §6 (`SCOPE-01`) |
 | Overdrive (`enable_overdrive`, 150 % ceiling) | `AUD-02` caps at 100 % |
-| Right click mute, middle click settings | `DS-44` |
+| Middle click settings | `DS-44` (right click mute is kept, D266) |
 | IPC `volume-set`, `volume-up`, `volume-down`, `volume-mute`, `mic-*`, `volume-osd`, `mic-volume-osd` | Not in `IPC-01` (`SCOPE-01`) |
 | Input-device bar widget | One Audio widget (`WGT-01`) |
 | Widget appearance keys (`glyph`, `mute_glyph`, `custom_image*`, `glyph_position`, `peek*`, `mute_color`) | Not in `AUD-01` |

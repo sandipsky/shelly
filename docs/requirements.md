@@ -366,7 +366,7 @@ The surface values are a starting point for the design pass (§4.6) and may be t
 | RAM | — | — | — |
 | Network | Toggle Wi-Fi panel | As reference | — |
 | Battery | Toggle battery popup | — | Brightness up / down |
-| Audio | Toggle audio popup | — | Volume up / down |
+| Audio | Toggle audio popup | Toggle output mute | Volume up / down |
 | Clock | Toggle calendar popup | — | — |
 | Notifications | Toggle history panel | As reference | — |
 | Clipboard | Toggle clipboard panel | As reference | — |

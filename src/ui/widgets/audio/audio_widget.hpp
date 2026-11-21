@@ -11,6 +11,7 @@ namespace shelly::ui::bar {
   // default output's level and mute, with an optional percentage.
   //
   //   left click   the Output and Input popup (AUD-03)
+  //   right click  mute or unmute the default output (D266)
   //   scroll       output level, 5 % a step, never above 100 % (AUD-02)
   //
   // Muted, glyph and percentage take the error colour, the reference's mute colour. With
@@ -20,6 +21,7 @@ namespace shelly::ui::bar {
     explicit AudioWidget(const Context& context);
 
     void primary_click() override;
+    void secondary_click() override;
     void scroll(int steps) override;
 
   private:

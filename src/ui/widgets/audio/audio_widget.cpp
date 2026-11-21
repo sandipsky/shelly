@@ -145,6 +145,14 @@ namespace shelly::ui::bar {
     toggle_panel("audio", [&audio] { return build_popup(audio); });
   }
 
+  // DS-44 (D266): mutes or unmutes the default output, as the reference does.
+  void AudioWidget::secondary_click() {
+    const services::AudioDevice& output = audio_.output();
+    if (output.present) {
+      audio_.set_muted(services::AudioService::Direction::Output, !output.muted);
+    }
+  }
+
   // DS-44: scroll down lowers the level. The host's steps are positive downwards.
   void AudioWidget::scroll(int steps) { audio_.scroll_output(-steps); }
 
