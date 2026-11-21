@@ -74,7 +74,7 @@ Each was built as `docs/parity/lockscreen.md` proposed; the decision named says 
 |---|---|---|
 | Q49 | `LOCK-21` says the session unlocks only through PAM or the grace period, while `LOCK-07` keeps the reference's fingerprint unlock (fprintd) and logind's Unlock signal (`loginctl unlock-session`), which unlock without PAM. Keep both? | Both kept; signals only from the name's owner (D207) |
 | Q50 | The reference unlocks at once when `[lockscreen] enabled` is turned off while locked. Shelly waits for the password and applies the change to the next lock (a config edit is not authentication). Keep? | Waits for the password (D207) |
-| Q51 | The Cover's clock uses the bar clock's format and zone; the date reads "Thursday, November 19". Another format? | As described (D209) |
+| Q51 | The Cover's clock uses the bar clock's format and zone; the date reads "Thursday, November 19". Another format? | Answered 2026-11-21: the clock has its own format, `%H:%M`, and only the zone is the bar clock's (D267) |
 | Q52 | The Sign-in step's session buttons show a glyph and a label, as the reference's do; `DESIGN.md` sketched icon buttons, which would need tooltips the lock screen may not have (`LOCK-25`). Keep labels? | Labels (D211) |
 | Q53 | The PAM helper is killed after 15 s without an answer (the reference waits for ever), and the PAM service file is `auth include login` / `account include login`, installed into `sysconfdir/pam.d` (packagers must configure with `--sysconfdir=/etc`; under `/usr/local/etc` PAM does not look). Acceptable? | As described (D205) |
 | Q54 | When Sign-in returns to the Cover after 30 s without input, the typed part of a password is cleared. Keep it? | Cleared (D209) |

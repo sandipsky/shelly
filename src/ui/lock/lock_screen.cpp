@@ -42,7 +42,9 @@ namespace shelly::ui::lock_ui {
     // unlock animation its length plus 1 s.
     constexpr unsigned kShownGraceMs = 3000;
     constexpr unsigned kUnlockGraceMs = 1000;
-    // LOCK-01: the date under the clock.
+    // LOCK-01: the clock and the date under it. Both are the lock screen's own; the bar
+    // clock's format does not reach here (D267).
+    constexpr const char* kTimeFormat = "%H:%M";
     constexpr const char* kDateFormat = "%A, %B %-d";
 
     float uniform(float low, float high) {
@@ -184,7 +186,7 @@ namespace shelly::ui::lock_ui {
     connections_.push_back(s_.wallpaper.signal_selection_changed().connect(follow_wallpaper));
     connections_.push_back(s_.wallpaper.signal_ready().connect(follow_wallpaper));
     for (const char* key :
-         {"widget.session.actions", "widget.session.hidden_actions", "widget.clock.format", "widget.clock.timezone"}) {
+         {"widget.session.actions", "widget.session.hidden_actions", "widget.clock.timezone"}) {
       connections_.push_back(s_.config.connect(key, [this] {
         refresh_actions();
         refresh_clock();
@@ -921,12 +923,11 @@ namespace shelly::ui::lock_ui {
       return;
     }
     const config::Snapshot& s = s_.config.snapshot();
-    const std::string format = s.get_string("widget.clock.format");
     const time_format::Moment moment = time_format::now(s.get_string("widget.clock.timezone"));
-    const std::string time = time_format::format(format, moment);
+    const std::string time = time_format::format(kTimeFormat, moment);
     const std::string date = time_format::format(kDateFormat, moment);
     if (clock_watch_) {
-      clock_watch_->set_needs_seconds(time_format::shows_seconds(format));
+      clock_watch_->set_needs_seconds(time_format::shows_seconds(kTimeFormat));
     }
     for (LockWindow* window : windows_) {
       window->set_clock(time, date);
