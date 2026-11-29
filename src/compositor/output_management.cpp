@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <glibmm/main.h>
 #include <wayland-client.h>
 
 namespace shelly::compositor {
@@ -22,6 +23,11 @@ namespace shelly::compositor {
     // newer serial the compositor has sent meanwhile.
     constexpr int kAttempts = 2;
 
+    // How long after a head's or mode's last report the list is published when the
+    // manager's "done" does not come (D275). Long enough for the rest of a batch that
+    // arrives in pieces; short enough that a control showing the rate follows at once.
+    constexpr unsigned kDoneGraceMs = 100;
+
   } // namespace
 
   struct OutputManagement::Mode {
@@ -34,11 +40,18 @@ namespace shelly::compositor {
       auto* self = static_cast<Mode*>(data);
       self->mode.width = width;
       self->mode.height = height;
+      self->owner->touched();
     }
     static void on_refresh(void* data, zwlr_output_mode_v1*, std::int32_t refresh) {
-      static_cast<Mode*>(data)->mode.refresh_mhz = refresh;
+      auto* self = static_cast<Mode*>(data);
+      self->mode.refresh_mhz = refresh;
+      self->owner->touched();
     }
-    static void on_preferred(void* data, zwlr_output_mode_v1*) { static_cast<Mode*>(data)->mode.preferred = true; }
+    static void on_preferred(void* data, zwlr_output_mode_v1*) {
+      auto* self = static_cast<Mode*>(data);
+      self->mode.preferred = true;
+      self->owner->touched();
+    }
     static void on_finished(void* data, zwlr_output_mode_v1*);
 
     static constexpr zwlr_output_mode_v1_listener kListener = {
@@ -62,7 +75,9 @@ namespace shelly::compositor {
     std::vector<std::unique_ptr<Mode>> modes;
 
     static void on_name(void* data, zwlr_output_head_v1*, const char* name) {
-      static_cast<Head*>(data)->name = name != nullptr ? name : "";
+      auto* self = static_cast<Head*>(data);
+      self->name = name != nullptr ? name : "";
+      self->owner->touched();
     }
     static void on_description(void*, zwlr_output_head_v1*, const char*) {}
     static void on_physical_size(void*, zwlr_output_head_v1*, std::int32_t, std::int32_t) {}
@@ -74,6 +89,7 @@ namespace shelly::compositor {
       mode->handle = handle;
       zwlr_output_mode_v1_add_listener(handle, &Mode::kListener, mode.get());
       self->modes.push_back(std::move(mode));
+      self->owner->touched();
     }
     static void on_enabled(void* data, zwlr_output_head_v1*, std::int32_t enabled) {
       auto* self = static_cast<Head*>(data);
@@ -81,6 +97,7 @@ namespace shelly::compositor {
       if (!self->enabled) {
         self->current = nullptr;
       }
+      self->owner->touched();
     }
     static void on_current_mode(void* data, zwlr_output_head_v1*, zwlr_output_mode_v1* handle) {
       auto* self = static_cast<Head*>(data);
@@ -90,6 +107,7 @@ namespace shelly::compositor {
           self->current = mode.get();
         }
       }
+      self->owner->touched();
     }
     static void on_position(void* data, zwlr_output_head_v1*, std::int32_t x, std::int32_t y) {
       auto* self = static_cast<Head*>(data);
@@ -97,7 +115,9 @@ namespace shelly::compositor {
       self->y = y;
     }
     static void on_transform(void* data, zwlr_output_head_v1*, std::int32_t transform) {
-      static_cast<Head*>(data)->transform = transform;
+      auto* self = static_cast<Head*>(data);
+      self->transform = transform;
+      self->owner->touched();
     }
     static void on_scale(void* data, zwlr_output_head_v1*, wl_fixed_t scale) {
       static_cast<Head*>(data)->scale = scale;
@@ -106,6 +126,7 @@ namespace shelly::compositor {
       auto* self = static_cast<Head*>(data);
       OutputManagement* owner = self->owner;
       owner->destroy_head(*self);
+      owner->touched();
     }
     static void on_make(void*, zwlr_output_head_v1*, const char*) {}
     static void on_model(void*, zwlr_output_head_v1*, const char*) {}
@@ -141,7 +162,9 @@ namespace shelly::compositor {
     } else {
       zwlr_output_mode_v1_destroy(self->handle);
     }
+    OutputManagement* owner = self->owner;
     std::erase_if(head->modes, [self](const std::unique_ptr<Mode>& mode) { return mode.get() == self; });
+    owner->touched();
   }
 
   // One configuration on its way to the compositor.
@@ -170,7 +193,11 @@ namespace shelly::compositor {
         kLog.warning("the compositor {} the mode change on {}", outcome, output);
         // Show the real state again.
         owner->signal_changed_.emit();
+        return;
       }
+      // The change is made: what the heads reported on the way counts now, whether or not
+      // the compositor closed it with a "done" (D275).
+      owner->publish();
     }
     static void on_succeeded(void* data, zwlr_output_configuration_v1*) { finish(data, "succeeded"); }
     static void on_failed(void* data, zwlr_output_configuration_v1*) { finish(data, "refused"); }
@@ -201,6 +228,43 @@ namespace shelly::compositor {
     };
   };
 
+  namespace {
+
+    power_mode::Panel to_panel(const Output& output) {
+      power_mode::Panel panel;
+      panel.name = output.name;
+      panel.enabled = output.enabled;
+      for (std::size_t i = 0; i < output.modes.size(); ++i) {
+        const OutputMode& mode = output.modes[i];
+        panel.modes.push_back({mode.width, mode.height, mode.refresh_mhz});
+        if (mode.preferred && !panel.preferred) {
+          panel.preferred = i;
+        }
+      }
+      if (output.current >= 0 && static_cast<std::size_t>(output.current) < output.modes.size()) {
+        panel.current = static_cast<std::size_t>(output.current);
+      }
+      return panel;
+    }
+
+  } // namespace
+
+  std::optional<power_mode::Panel> builtin_panel(const std::vector<Output>& outputs) {
+    const Output* found = nullptr;
+    for (const Output& output : outputs) {
+      if (!power_mode::is_builtin(output.name)) {
+        continue;
+      }
+      if (output.enabled) {
+        return to_panel(output);
+      }
+      if (found == nullptr) {
+        found = &output;
+      }
+    }
+    return found != nullptr ? std::optional{to_panel(*found)} : std::nullopt;
+  }
+
   OutputManagement::OutputManagement(wl_display* display) : display_(display) {
     if (display_ == nullptr) {
       return;
@@ -214,6 +278,7 @@ namespace shelly::compositor {
   }
 
   OutputManagement::~OutputManagement() {
+    grace_.disconnect();
     for (const std::unique_ptr<Configuration>& configuration : configurations_) {
       zwlr_output_configuration_v1_destroy(configuration->handle);
     }
@@ -276,7 +341,19 @@ namespace shelly::compositor {
     std::erase_if(heads_, [&head](const std::unique_ptr<Head>& entry) { return entry.get() == &head; });
   }
 
-  // The manager's "done": a consistent picture of every head.
+  void OutputManagement::touched() {
+    grace_.disconnect();
+    grace_ = Glib::signal_timeout().connect(
+        [this] {
+          kLog.debug("the compositor reported a change without its \"done\"; taking it as it stands");
+          publish();
+          return false;
+        },
+        kDoneGraceMs
+    );
+  }
+
+  // The manager's "done", or what stands in for it: a consistent picture of every head.
   void OutputManagement::publish() {
     std::vector<Output> outputs;
     for (const std::unique_ptr<Head>& head : heads_) {
@@ -296,6 +373,16 @@ namespace shelly::compositor {
       return;
     }
     outputs_ = std::move(outputs);
+    if (log::verbose()) {
+      for (const Output& output : outputs_) {
+        if (output.current >= 0) {
+          const OutputMode& mode = output.modes[static_cast<std::size_t>(output.current)];
+          kLog.debug("{}: {}x{} at {:.2f} Hz", output.name, mode.width, mode.height, mode.refresh_mhz / 1000.0);
+        } else {
+          kLog.debug("{}: {}", output.name, output.enabled ? "on, without a listed mode" : "off");
+        }
+      }
+    }
     signal_changed_.emit();
   }
 
@@ -351,7 +438,9 @@ namespace shelly::compositor {
   }
 
   void OutputManagement::finish_batch(std::uint32_t serial) {
+    grace_.disconnect(); // Closed as it should be.
     serial_ = serial;
+    kLog.debug("done (serial {})", serial);
     publish();
   }
 
@@ -364,6 +453,7 @@ namespace shelly::compositor {
       zwlr_output_manager_v1_destroy(manager_);
       manager_ = nullptr;
     }
+    grace_.disconnect();
     publish();
   }
 

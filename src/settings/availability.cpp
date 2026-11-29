@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <format>
 #include <gdk/wayland/gdkwayland.h>
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -25,13 +26,25 @@ namespace shelly::settings {
       return std::filesystem::exists(socket, error);
     }
 
+    // GDK's Wayland connection; null on any other display.
+    wl_display* wayland_display() {
+      GdkDisplay* display = gdk_display_get_default();
+      return display != nullptr && GDK_IS_WAYLAND_DISPLAY(display) ? gdk_wayland_display_get_wl_display(display)
+                                                                   : nullptr;
+    }
+
   } // namespace
 
   WidgetAvailability::WidgetAvailability(config::Store& store)
-      : store_(store), bluez_(G_BUS_TYPE_SYSTEM, "org.bluez", "/"), proc_stat_(readable("/proc/stat")),
-        proc_meminfo_(readable("/proc/meminfo")) {
+      : store_(store), bluez_(G_BUS_TYPE_SYSTEM, "org.bluez", "/"), outputs_(wayland_display()),
+        proc_stat_(readable("/proc/stat")), proc_meminfo_(readable("/proc/meminfo")) {
     bluez_.signal_changed().connect([this] { signal_changed_.emit(); });
-    upower_.signal_changed().connect([this] { signal_changed_.emit(); }); // PWR-14
+    upower_.signal_changed().connect([this] { signal_changed_.emit(); });   // PWR-14
+    profiles_.signal_changed().connect([this] { signal_changed_.emit(); }); // PWR-32
+    outputs_.signal_changed().connect([this] {
+      outputs_listed_ = true;
+      signal_changed_.emit();
+    });
     // Whether the compositor offers clipboard access: its globals, read on GDK's own
     // connection (ARCH-21). They arrive on the main loop; until then, no hint.
     data_control_ = true;
@@ -79,6 +92,8 @@ namespace shelly::settings {
             self->idle_notify_ = self->saw_idle_notify_;
             self->output_power_ = self->saw_output_power_;
             self->gamma_ = self->saw_gamma_;
+            // outputs_ made its registry first, so it has seen every global by now.
+            self->output_management_ = self->outputs_.available();
             self->signal_changed_.emit();
           },
       };
@@ -119,17 +134,41 @@ namespace shelly::settings {
   }
 
   std::optional<std::string> WidgetAvailability::power_reason(std::string_view key) const {
-    if (!idle_notify_) {
+    const bool timeout = key.ends_with(".screen_off_after") || key.ends_with(".suspend_after");
+    if (timeout && !idle_notify_) {
       return "Not available: this compositor does not report idle time (it lacks ext-idle-notify-v1).";
     }
-    if (key.starts_with("power.battery.")) {
+    // PWR-14. Not before UPower has answered: until then nothing is known to be missing.
+    if (key.starts_with("power.battery.") && upower_.settled()) {
+      const std::string_view what = timeout ? "times" : "values";
       if (!upower_.running()) {
-        return "Not available: UPower is not running, so Shelly cannot tell battery from mains power. The Plugged in "
-               "times apply.";
+        return std::format(
+            "Not available: UPower is not running, so Shelly cannot tell battery from mains power. The Plugged in "
+            "{} apply.",
+            what
+        );
       }
       if (!upower_.battery()) {
-        return "Not available: this machine has no battery. The Plugged in times always apply.";
+        return std::format("Not available: this machine has no battery. The Plugged in {} always apply.", what);
       }
+    }
+    // PWR-32
+    if (key.ends_with(".refresh_rate")) {
+      if (!output_management_) {
+        return "Not available: this compositor cannot change display modes (it lacks wlr-output-management).";
+      }
+      if (outputs_listed_) {
+        const std::optional<power_mode::Panel> panel = compositor::builtin_panel(outputs_.outputs());
+        if (!panel) {
+          return "Not available: this machine has no built-in display.";
+        }
+        if (power_mode::rates(*panel).size() < 2) {
+          return "Not available: the built-in display offers only one refresh rate.";
+        }
+      }
+    }
+    if (key.ends_with(".power_profile") && profiles_.settled() && !profiles_.available()) {
+      return "Not available: power-profiles-daemon is not running.";
     }
     // Hyprland, niri and Mango turn screens off through their own IPC (docs/parity/idle.md,
     // point 3); any other compositor needs the protocol.
@@ -139,6 +178,11 @@ namespace shelly::settings {
       return "Not available: this compositor cannot turn screens off (it lacks wlr-output-power-management).";
     }
     return std::nullopt;
+  }
+
+  std::vector<power_mode::Rate> WidgetAvailability::panel_rates() const {
+    const std::optional<power_mode::Panel> panel = compositor::builtin_panel(outputs_.outputs());
+    return panel ? power_mode::rates(*panel) : std::vector<power_mode::Rate>{};
   }
 
   std::optional<std::string> WidgetAvailability::night_light_reason() const {

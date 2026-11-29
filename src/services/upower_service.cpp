@@ -71,10 +71,15 @@ namespace shelly::services {
     start_asked_ = true;
     dbus::call(
         manager_.connection(), "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-        "StartServiceByName", g_variant_new("(su)", kName, 0U), lifetime_,
-        [](dbus::Reply reply) {
-          if (!reply.ok()) {
-            kLog.debug("UPower was not started: {}", reply.error);
+        "StartServiceByName", g_variant_new("(su)", kName, 0U), lifetime_, [this](dbus::Reply reply) {
+          if (reply.ok()) {
+            return; // Its name gets an owner next, and the devices are read.
+          }
+          kLog.debug("UPower was not started: {}", reply.error);
+          // PWR-36: no UPower here, so the power source is settled: mains (PWR-14).
+          if (!settled_) {
+            settled_ = true;
+            signal_changed_.emit();
           }
         }
     );
@@ -141,10 +146,18 @@ namespace shelly::services {
     }
 
     const bool on_battery = running && manager_.get_bool("OnBattery");
-    if (running == running_ && battery == battery_ && health == health_ && on_battery == on_battery_) {
+    // Once UPower has answered the source is known; it stays so when UPower stops later,
+    // which is never started again (D264).
+    const bool settled = settled_ || running;
+    if (running == running_
+        && settled == settled_
+        && battery == battery_
+        && health == health_
+        && on_battery == on_battery_) {
       return;
     }
     running_ = running;
+    settled_ = settled;
     battery_ = battery;
     health_ = health;
     on_battery_ = on_battery;

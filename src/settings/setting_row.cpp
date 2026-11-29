@@ -5,6 +5,7 @@
 #include "core/config/snapshot.hpp"
 #include "core/glyphs.hpp"
 #include "core/night_light.hpp"
+#include "core/power_mode.hpp"
 #include "core/time_format.hpp"
 #include "core/tokens.hpp"
 #include "core/wallpaper.hpp"
@@ -44,6 +45,14 @@ namespace shelly::settings {
     constexpr std::string_view kPositionKey = "bar.position";
     constexpr std::string_view kDayTemperatureKey = "nightlight.temperature_day";
     constexpr std::string_view kNightTemperatureKey = "nightlight.temperature_night";
+
+    // PWR-05 to PWR-08: lists whose choices are what this machine offers (PWR-32).
+    bool is_power_rate(const config::Setting& setting) {
+      return setting.key.starts_with("power.") && setting.key.ends_with(".refresh_rate");
+    }
+    bool is_power_profile(const config::Setting& setting) {
+      return setting.key.starts_with("power.") && setting.key.ends_with(".power_profile");
+    }
 
     // A value as the bare text a choice control uses for its ids: top, true, 500.
     std::string bare_literal(const Value& value) {
@@ -234,6 +243,22 @@ namespace shelly::settings {
         items.push_back(std::move(item));
       }
       control->set_items(std::move(items));
+      if (is_power_rate(s) || is_power_profile(s)) {
+        // Filled at every refresh, but rebuilt only when the choices changed: an open list
+        // stays as it is while the battery level ticks.
+        refill_ = [this, control] {
+          std::vector<std::pair<std::string, std::string>> offered = offered_choices();
+          if (offered == offered_) {
+            return;
+          }
+          std::vector<ui::Dropdown::Item> listed;
+          for (const auto& [id, label] : offered) {
+            listed.push_back(ui::Dropdown::Item{id, label});
+          }
+          control->set_items(std::move(listed));
+          offered_ = std::move(offered);
+        };
+      }
       control->signal_changed().connect([this](const std::string& id) {
         if (const std::optional<Value> value = config::value_from_literal(setting_, id)) {
           write(*value);
@@ -475,6 +500,45 @@ namespace shelly::settings {
     return value;
   }
 
+  std::vector<std::pair<std::string, std::string>> SettingRow::offered_choices() const {
+    const config::Snapshot& snapshot = context_.store.snapshot();
+    std::vector<std::pair<std::string, std::string>> out;
+
+    if (is_power_rate(setting_)) {
+      // The built-in display's rates (PWR-32). A rate from the file that this display
+      // lacks stays in the list, so the row shows what is stored; it is marked once the
+      // display's rates are known (PWR-37).
+      const std::int64_t stored = snapshot.get_int(setting_.key);
+      bool listed = stored == 0;
+      out.emplace_back("0", "Don't change");
+      for (const power_mode::Rate& rate : context_.availability.panel_rates()) {
+        out.emplace_back(std::to_string(rate.hz), std::format("{} Hz", rate.hz));
+        listed = listed || rate.hz == stored;
+      }
+      if (!listed) {
+        const bool known = context_.availability.panel_rates_known();
+        out.emplace_back(
+            std::to_string(stored), known ? std::format("{} Hz (not offered)", stored) : std::format("{} Hz", stored)
+        );
+      }
+      return out;
+    }
+
+    // The profiles the daemon offers; all three while it is away, when the row is disabled.
+    const std::string& stored = snapshot.get_string(setting_.key);
+    const std::vector<std::string>& offered = context_.availability.power_profiles();
+    for (const config::Choice& choice : setting_.choices) {
+      if (choice.value == power_mode::kUnchanged
+          || offered.empty()
+          || std::ranges::find(offered, choice.value) != offered.end()) {
+        out.emplace_back(choice.value, choice.label);
+      } else if (choice.value == stored) {
+        out.emplace_back(choice.value, choice.label + " (not offered)");
+      }
+    }
+    return out;
+  }
+
   std::optional<std::string> SettingRow::unavailable_reason() const {
     // APP-06: without the GSettings schema the family still applies to Shelly, but the
     // size has nowhere to go.
@@ -528,6 +592,10 @@ namespace shelly::settings {
     }
     set_enabled(enabled);
     set_note(reason);
+
+    if (refill_) {
+      refill_();
+    }
 
     // While a slider value waits for its write, the store still holds an older one.
     if (show_ && !pending_) {

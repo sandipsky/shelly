@@ -1,8 +1,12 @@
 #pragma once
 
+#include "core/power_mode.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
+#include <sigc++/connection.h>
 #include <sigc++/signal.h>
 #include <string>
 #include <vector>
@@ -37,6 +41,11 @@ namespace shelly::compositor {
     bool operator==(const Output&) const = default;
   };
 
+  // The built-in display among `outputs` (PWR-31): the first that is on, else the first;
+  // nothing on a machine without one. The shell switches its rate with the power source,
+  // and Settings lists its rates, from this same picture (PWR-32).
+  [[nodiscard]] std::optional<power_mode::Panel> builtin_panel(const std::vector<Output>& outputs);
+
   // Outputs, their modes, and switching an output to another of its modes, through
   // wlr-output-management (BAT-03 row 4; docs/parity/battery.md, D129). The same for every
   // backend: the reference has nothing to port here, and the protocol is temporary by
@@ -44,6 +53,11 @@ namespace shelly::compositor {
   //
   // Bound on GDK's connection with a registry of its own (ARCH-21); every event arrives
   // on the main loop. Without the protocol the list is empty.
+  //
+  // The list follows the manager's "done", which closes each batch of changes, and also
+  // what a head or mode reports when no "done" follows: Hyprland 0.57 sends a head's new
+  // current mode after a mode change and nothing after it, which left the list at the old
+  // rate (D275).
   class OutputManagement {
   public:
     // `display` is GDK's wl_display; null gives an empty, unavailable instance.
@@ -78,6 +92,9 @@ namespace shelly::compositor {
     void drop_manager();
     void destroy_head(Head& head);
     void publish();
+    // A head or mode reported something: published at the next "done", or shortly after
+    // the last such report when none comes.
+    void touched();
     void apply(const std::string& output, std::size_t mode, int attempt);
 
     wl_display* display_ = nullptr;
@@ -89,6 +106,7 @@ namespace shelly::compositor {
     std::vector<std::unique_ptr<Head>> heads_;
     std::vector<std::unique_ptr<Configuration>> configurations_;
     std::vector<Output> outputs_;
+    sigc::connection grace_; // Runs out when reports were not closed by a "done".
     sigc::signal<void()> signal_changed_;
   };
 

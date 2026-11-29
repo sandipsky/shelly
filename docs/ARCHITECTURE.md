@@ -144,9 +144,9 @@ Each service is a main-thread object holding state, emitting change signals and 
 | Service | Peer or protocol | Used by |
 |---|---|---|
 | Audio | PipeWire, through WirePlumber's `mixer-api` and `default-nodes-api` (D127) | Audio widget and popup, OSD |
-| Battery | UPower | Battery widget and popup, idle (power source) |
+| Battery | UPower | Battery widget and popup, idle and power mode (power source) |
 | Brightness | sysfs backlight per output, logind `SetBrightness` (D128) | Battery widget scroll and popup, OSD |
-| Power profile | power-profiles-daemon (optional) | Battery popup, OSD |
+| Power profile | power-profiles-daemon (optional) | Battery popup, OSD, power mode |
 | Network | NetworkManager, read through its ObjectManager; secret agent for Wi-Fi (D132) | Network widget, Wi-Fi panel |
 | Bluetooth | BlueZ | Bluetooth widget and panel, OSD |
 | System monitor | As in the reference | CPU and RAM widgets |
@@ -158,6 +158,7 @@ Each service is a main-thread object holding state, emitting change signals and 
 | Calculator | libqalculate, offline, on a worker (D150) | Launcher |
 | Wallpaper | Folder scans, the slideshow timer, gdk-pixbuf decoding and cached thumbnails on workers (D190, D194, D195); the chosen wallpapers in the state directory (D182) | Wallpaper and backdrop surfaces, picker, lock background (M7) |
 | Idle | `ext-idle-notify-v1` on GDK's connection, one notification per distinct timeout (D219); drives `idle::Machine` and carries out its effects through the backend, the lock service and the session service (D220 to D223) | Power feature |
+| Power mode | Feeds `power_mode::Machine` (`core/power_mode.*`) the power source from UPower once it is settled, the built-in display from the backend's output list and the profiles of power-profiles-daemon; sets the display's mode through the backend and the active profile through the Power profile service (D268 to D272) | Power feature (`PWR-30` to `PWR-38`) |
 | ScreenSaver | Owns `org.freedesktop.ScreenSaver` (Inhibit, UnInhibit, ActiveChanged); logind's `BlockInhibited` idle block (D224) | Idle, lock screen (`ActiveChanged`) |
 | Gamepad (new) | libudev + libevdev: joystick event nodes and hot-plug, read on the main loop, 1 s quiet after counted input (D226) | Idle |
 | Night light | `wlr-gamma-control` on GDK's connection, one control per output while on; the schedule maths in `core/night_light` (D228 to D231) | Night Light page, OSD |

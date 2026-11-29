@@ -5,7 +5,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
-Q18 to Q63 (M3 to M9) are still open. M9 is the last milestone: what is still unverified (V1 to V12) is handed over to the owner's tests on a real machine (`docs/TESTING.md`, "Verifying on a real machine"; `docs/STATUS.md`).
+Q18 to Q63 (M3 to M9) and Q64 to Q67 (the power source values, 2026-11-29) are still open. M9 is the last milestone: what is still unverified (V1 to V13) is handed over to the owner's tests on a real machine (`docs/TESTING.md`, "Verifying on a real machine"; `docs/STATUS.md`).
 
 ## Questions raised in M3
 
@@ -100,6 +100,17 @@ Each was built as `docs/parity/idle.md` and `docs/parity/nightlight.md` proposed
 |---|---|---|
 | Q63 | In the Minimal workspace style, an empty workspace's number is drawn at 0.68 of its colour instead of the reference's 0.55, which read at 3.7:1 against the bar with the default colours (`NFR-06` asks for 4.5:1). The difference between an empty and an occupied workspace is a little smaller. Keep 0.68, or keep the reference's look? | 0.68 (D242) |
 
+## Questions raised by the power source values (2026-11-29)
+
+Built as §6.9 now says (`PWR-05` to `PWR-08`, `PWR-30` to `PWR-38`); the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q64 | The refresh rate and power profile of a power source are applied when the charger is plugged in or unplugged, at startup, and when the setting is changed; in between, a rate or profile picked by hand (the Battery popup) stays. Enforce the configured values all the time instead? | Applied at those moments only (D269) |
+| Q65 | Only the built-in display's rate follows the power source; external monitors keep theirs. Switch them too? | Built-in display only (D270) |
+| Q66 | Plugging in or unplugging shows the power-profile OSD when the profile changes, as any profile change does. Keep it silent for Shelly's own switch? | Shown (D274) |
+| Q67 | A refresh rate that is due while an idle timeout has the screens off is set when the screens come back on, not while they are dark. Keep? | It waits (D272) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -116,6 +127,7 @@ Each was built as `docs/parity/idle.md` and `docs/parity/nightlight.md` proposed
 | V6 | **M3's exit criterion: "each widget behaves per §6.3 and degrades cleanly when its service is missing".** | Met against fake daemons in a headless sway (`docs/TESTING.md`, M3): every widget, popup and panel, NetworkManager restarting, services absent. Not met on real hardware and daemons: connecting to a real network (password, wrong password, the secret agent, 802.1X), pairing a real Bluetooth device, a real battery and backlight, power-profile switching against power-profiles-daemon, refresh rates on a monitor with several modes, and the `wlr-output-management` path on Hyprland, niri and Mango (D129). |
 | V11 | **M8's exit criterion: "idle tests pass with a fake clock and on real hardware with a controller connected".** | Half met. The idle state machine's tests pass with a fake clock, also under ASan and UBSan, and in a headless sway (`docs/TESTING.md`, M8) screen-off, the lock 2 s later, the cancel window, idle suspend, waking, ScreenSaver and logind inhibits, the power source, and controller deferral, wake, drift, hot-plug and the permission fallback all behaved as specified, with dbusmock's logind and UPower and **virtual uinput pads**. **Not met:** no real controller was connected (none here; the virtual pads go through the same udev and evdev path). Also untried: colours changing for real (headless sway refuses every gamma ramp), Hyprland's `dpms`, niri's `PowerOffMonitors` and Mango's `sleep_monitor` (each taken from the reference), a real suspend, a real battery, and a browser's own ScreenSaver inhibit. |
 | V12 | **M9's exit criterion: "the definition of done holds for every ID".** | Walked ID by ID in `docs/STATUS.md`. Built: auto-hide On and Smart, bar tooltips on the inward side, accessible names, the theme and user-CSS shield, faster startup, no polling while PipeWire is away, README and install rules. Checked in a headless sway with a scripted niri socket and fake daemons (`docs/TESTING.md`, M9). **Not met here:** condition 1 for anything that touches the compositor (V1); **focus rings by keyboard (`DS-22`)**: GTK reports the focus and `:focus-visible` on the right control and the stylesheet has a ring for it, but none was seen on screen after Tab, in panels or in Settings, and Tab in Settings' sidebar stepped through the pages instead of entering the page (unlike M2); whether that is the test session (wtype, headless sway, the cairo renderer) or Shelly is open; a screen reader; a real display at fractional scale. |
+| V13 | **The refresh rate and power profile of each power source** (`PWR-30` to `PWR-38`) | The rules are unit-tested, and on the owner's laptop (Hyprland, `eDP-1` at 60 and 144 Hz, power-profiles-daemon) the Settings rows and what the machine would switch were read without switching anything (`docs/TESTING.md`, "Power source values"). The mode change itself was made once on that Hyprland (0.57.2), to 60 Hz and back through `OutputManagement`, and the list followed (D275). **Not done anywhere:** an actual switch when the charger is plugged in or unplugged, at startup on each source, or after the screens come back; the Battery popup reopened after a change, in the running shell; the mode change on niri and Mango; a lid that turns the built-in display off and on; whether a mode change would light a screen that idle turned off (the reason for `PWR-38`). The Refresh rate list was seen filled only through the probe, not on screen. |
 
 ## Work left over (not questions)
 
@@ -126,3 +138,4 @@ Each was built as `docs/parity/idle.md` and `docs/parity/nightlight.md` proposed
 | T3 | Bluetooth device batteries reported only through UPower | Not ported yet: the panel shows BlueZ's `Battery1` only (D136). |
 | T4 | Volume, brightness and power-profile OSD on scroll (`AUD-02`, `BAT-02`) | Done in M5 (D175). |
 | P1 | Linux environment | WSL (Ubuntu 26.04), headless sway. Hyprland, niri and MangoWM are not installed; see V1. |
+| T5 | The sanitizer build with GCC 16.2 | `meson setup build-asan -Db_sanitize=address,undefined` stops in `core/notifications.cpp` on `-Werror=maybe-uninitialized` raised inside libstdc++'s `<regex>` (seen on Arch, GCC 16.2.1, 2026-11-29); the normal build is clean. With `-Dwerror=false` on that tree it builds and the tests pass. Not fixed: it is outside the change that found it. |

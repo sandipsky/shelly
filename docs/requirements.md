@@ -799,7 +799,7 @@ Security requirements (all MUST):
 
 ### 6.9 Power `[NEW]`
 
-Idle handling in the spirit of hypridle, with separate timeouts on battery and on mains power.
+Idle handling in the spirit of hypridle, with separate timeouts on battery and on mains power. Each power source also has a refresh rate for the built-in display and a power profile (`PWR-05` to `PWR-08`, `PWR-30` to `PWR-38`).
 
 | ID | Group | Setting | Values | Default |
 |---|---|---|---|---|
@@ -807,6 +807,10 @@ Idle handling in the spirit of hypridle, with separate timeouts on battery and o
 | `PWR-02` | On battery | Suspend after | Same list | 15 min `[ASSUMED]` |
 | `PWR-03` | Plugged in | Turn screen off after | Same list | 10 min `[ASSUMED]` |
 | `PWR-04` | Plugged in | Suspend after | Same list | Never `[ASSUMED]` |
+| `PWR-05` | On battery | Refresh rate | Don't change, or one of the built-in display's refresh rates (`PWR-32`) | Don't change `[ASSUMED]` |
+| `PWR-06` | On battery | Power profile | Don't change, Power Saver, Balanced, Performance | Don't change `[ASSUMED]` |
+| `PWR-07` | Plugged in | Refresh rate | Same as `PWR-05` | Don't change `[ASSUMED]` |
+| `PWR-08` | Plugged in | Power profile | Same as `PWR-06` | Don't change `[ASSUMED]` |
 
 - **`PWR-10` `[REF]`** Idle detection uses `ext-idle-notify-v1` and respects idle inhibitors, both Wayland inhibitors and `org.freedesktop.ScreenSaver` D-Bus inhibits (video players, games). Port the reference's idle service for this.
 - **`PWR-11`** "Turn screen off" powers off all outputs through the compositor backend. They come back on at the next user activity.
@@ -816,6 +820,18 @@ Idle handling in the spirit of hypridle, with separate timeouts on battery and o
 - **`PWR-15`** "Never" disables that action for that power source. The two actions are independent.
 - **`PWR-16`** The same timeouts apply while the session is locked.
 - **`PWR-17` Lock after screen-off.** When an idle timeout turns the screens off (`PWR-11`), the session locks 2 seconds later. There is no separate lock timeout and no setting for the delay: "Turn screen off after" is also the time to lock. Activity inside the 2 seconds turns the screens back on and cancels the lock. Nothing is locked when the lock screen is disabled (`[lockscreen] enabled`) or unavailable (`LOCK-20`), or when "Turn screen off after" is Never. The 2-second delay is a token-like constant in one place, cheap to change. `[ASSUMED]` for the cancel rule.
+
+Refresh rate and power profile by power source (asked for by the owner on 2026-11-29):
+
+- **`PWR-30`** When the power source changes (`PWR-13`), the refresh rate and the power profile of the new source are applied at once: unplugging the charger applies the On battery pair, plugging it in the Plugged in pair. "Don't change" leaves that value as it is.
+- **`PWR-31`** The refresh rate is that of the built-in display only: the output whose connector is `eDP`, `LVDS` or `DSI`. External monitors are never touched. The change goes through the compositor backend at the display's current resolution, like the Battery popup's row (`BAT-03` row 4), and is not written to the compositor's config. The rate is stored in whole hertz; `0` is "Don't change". `[ASSUMED]` for the connector rule.
+- **`PWR-32`** In Settings the Refresh rate dropdown lists "Don't change" and the distinct refresh rates the built-in display offers at its current resolution, in whole hertz (for example 60 Hz and 144 Hz). The Power profile dropdown lists "Don't change" and the profiles power-profiles-daemon offers. `SET-15` applies: the Refresh rate rows are disabled with a reason on a machine without a built-in display, when that display offers a single rate, and on a compositor without wlr-output-management; the Power profile rows when power-profiles-daemon is not running.
+- **`PWR-33`** At startup the values of the power source the machine is on are applied, whatever source the previous session ended on.
+- **`PWR-34`** A value that cannot be applied yet waits: a rate for the built-in display to be on, a profile for power-profiles-daemon. A built-in display that comes on (a lid opened) and a daemon that starts or restarts take the values of the current source. `[ASSUMED]`
+- **`PWR-35`** The values are applied at those moments, and when the setting of the current source is changed (`CFG-06`); they are not enforced in between. A rate or profile chosen by hand (the Battery popup, another program) stays until the next change of power source. `[ASSUMED]`
+- **`PWR-36`** Nothing is applied before UPower has reported the power source. A machine without UPower or without a battery counts as plugged in (`PWR-14`).
+- **`PWR-37`** A rate the built-in display does not offer, or a profile the daemon does not offer, is not applied; it is logged, and Settings marks the stored value "(not offered)".
+- **`PWR-38`** While an idle timeout has the screens off (`PWR-11`), a refresh rate that is due waits until the screens are back on; the power profile does not wait. `[ASSUMED]`
 
 Game controllers:
 
@@ -945,6 +961,7 @@ The brief left these open. Each row states what this document assumed; everythin
 | 17 | ★ Storage (`CLW-04`, `NOT-05`) | Clipboard and notification history are stored unencrypted in user-only files. The reference encrypts them with a Secret Service key. | Port the encrypted storage (adds a keyring dependency). |
 | 18 | OSD kinds (`OSD-02`) | Only kinds with a matching Shelly feature, plus lock keys. | Add or remove kinds. |
 | 19 | ★ Power (`PWR-01`–`04`, `PWR-17`) | The four timeouts and their defaults as listed. **Decided by the owner (2026-11-16):** the session locks 2 seconds after an idle timeout turns the screens off; there is no separate lock timeout. Locking also happens before suspend. Controllers also block suspend. | A separate lock timeout; different defaults. |
+| 19a | Power source values (`PWR-05`–`08`, `PWR-30`–`38`) | **Asked for by the owner (2026-11-29):** a refresh rate and a power profile for each power source, applied when the charger is plugged in or unplugged and at startup. Assumed: all four default to "Don't change"; only the built-in display's rate is switched; a value chosen by hand stays until the next change of source. | Enforce the values continuously; switch external monitors too; other defaults. |
 | 20 | Lock screen (`LOCK-04`) | Sign-in returns to the cover after 30 s without input. | Different timeout, or never. |
 | 21 | Night light | No bar widget or shortcut; it is controlled from Settings. | — |
 | 22 | ★ Not in the brief, therefore excluded | System tray, media controls, polkit agent, keyboard-layout indicator. Tray-only applications will have no icon in Shelly. | Add a tray widget. |
@@ -1057,10 +1074,14 @@ sunrise = "07:30"
 [power.battery]
 screen_off_after = 300      # seconds; 0 = never
 suspend_after = 900
+refresh_rate = 0            # Hz of the built-in display; 0 = don't change
+power_profile = "unchanged" # unchanged | power-saver | balanced | performance
 
 [power.plugged_in]
 screen_off_after = 600
 suspend_after = 0
+refresh_rate = 0
+power_profile = "unchanged"
 
 [wallpaper]                 # reference keys, incl. [wallpaper.automation]
 [backdrop]                  # reference keys

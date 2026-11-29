@@ -185,6 +185,11 @@ TEST_CASE("night light keeps the reference's keys and defaults", "[schema]") {
   CHECK(defaults.get_int("power.battery.suspend_after") == 900);
   CHECK(defaults.get_int("power.plugged_in.screen_off_after") == 600);
   CHECK(defaults.get_int("power.plugged_in.suspend_after") == 0);
+  // PWR-05 to PWR-08: nothing follows the power source until the owner says so.
+  CHECK(defaults.get_int("power.battery.refresh_rate") == 0);
+  CHECK(defaults.get_string("power.battery.power_profile") == "unchanged");
+  CHECK(defaults.get_int("power.plugged_in.refresh_rate") == 0);
+  CHECK(defaults.get_string("power.plugged_in.power_profile") == "unchanged");
 }
 
 TEST_CASE("the lock screen keeps the reference's keys and defaults", "[schema]") {
@@ -312,6 +317,11 @@ TEST_CASE("the defaults are those of Appendix A", "[schema]") {
   CHECK(defaults.get_int("power.battery.suspend_after") == 900);
   CHECK(defaults.get_int("power.plugged_in.screen_off_after") == 600);
   CHECK(defaults.get_int("power.plugged_in.suspend_after") == 0);
+  // PWR-05 to PWR-08: nothing follows the power source until the owner says so.
+  CHECK(defaults.get_int("power.battery.refresh_rate") == 0);
+  CHECK(defaults.get_string("power.battery.power_profile") == "unchanged");
+  CHECK(defaults.get_int("power.plugged_in.refresh_rate") == 0);
+  CHECK(defaults.get_string("power.plugged_in.power_profile") == "unchanged");
 }
 
 TEST_CASE("the default bar layout is Appendix B", "[schema]") {
@@ -380,6 +390,26 @@ TEST_CASE("zero means 'leave as it is' for the system font size", "[schema][vali
   CHECK(check("appearance.system_font_size", std::int64_t{11}).outcome == Outcome::Ok);
   CHECK(check("appearance.system_font_size", std::int64_t{3}).value == Value{std::int64_t{8}});
   CHECK(check("appearance.system_font_size", std::int64_t{40}).value == Value{std::int64_t{20}});
+}
+
+TEST_CASE("a power source's refresh rate and profile are checked for form only", "[schema][validation]") {
+  // PWR-05, PWR-07: which rates there are depends on the panel, so the file takes any
+  // whole number of hertz, and 0 to leave the rate as it is.
+  for (const char* key : {"power.battery.refresh_rate", "power.plugged_in.refresh_rate"}) {
+    CHECK(check(key, std::int64_t{0}).outcome == Outcome::Ok);
+    CHECK(check(key, std::int64_t{60}).outcome == Outcome::Ok);
+    CHECK(check(key, std::int64_t{144}).outcome == Outcome::Ok);
+    CHECK(check(key, std::int64_t{-60}).value == Value{std::int64_t{1}});
+    CHECK(check(key, 59.94).outcome == Outcome::Rejected);
+  }
+  // PWR-06, PWR-08: power-profiles-daemon's names, or "unchanged".
+  for (const char* key : {"power.battery.power_profile", "power.plugged_in.power_profile"}) {
+    for (const char* profile : {"unchanged", "power-saver", "balanced", "performance"}) {
+      CHECK(check(key, std::string{profile}).outcome == Outcome::Ok);
+    }
+    CHECK(check(key, std::string{"turbo"}).outcome == Outcome::Rejected);
+    CHECK(check(key, std::string{}).outcome == Outcome::Rejected);
+  }
 }
 
 TEST_CASE("an integer restricted to a list takes only those values", "[schema][validation]") {

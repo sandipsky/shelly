@@ -59,7 +59,10 @@ namespace shelly::services {
         }
       }
     }
-    if (profiles == profiles_ && active == active_) {
+    // refresh() first runs when the proxy exists, with or without the daemon behind it.
+    const bool first = !settled_;
+    settled_ = true;
+    if (!first && profiles == profiles_ && active == active_) {
       return;
     }
     profiles_ = std::move(profiles);

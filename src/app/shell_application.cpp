@@ -17,6 +17,7 @@
 #include "services/network_service.hpp"
 #include "services/night_light_service.hpp"
 #include "services/notification_service.hpp"
+#include "services/power_mode_service.hpp"
 #include "services/power_profiles_service.hpp"
 #include "services/screensaver_service.hpp"
 #include "services/session_service.hpp"
@@ -243,6 +244,10 @@ namespace shelly {
             *config_, *compositor_, *lock_, *session_, *login_, *upower_, *screensaver_, *gamepad_
         },
         wayland, seat
+    );
+    // PWR-30: the refresh rate and power profile of each power source.
+    power_mode_ = std::make_unique<services::PowerModeService>(
+        services::PowerModeService::Peers{*config_, *compositor_, *upower_, *power_profiles_, *idle_}
     );
     // A clock that jumped while asleep: the night-light schedule looks again at once.
     login_->signal_prepare_for_sleep().connect([this](bool sleeping) {

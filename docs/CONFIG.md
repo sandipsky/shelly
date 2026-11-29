@@ -301,8 +301,12 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 |---|---|---|---|---|---|---|
 | `power.battery.screen_off_after` | On battery › Turn screen off after | integer | `300` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on battery before the screens turn off. The session locks 2 seconds later. | `PWR-01` |
 | `power.battery.suspend_after` | On battery › Suspend after | integer | `900` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on battery before the machine suspends. | `PWR-02` |
+| `power.battery.refresh_rate` | On battery › Refresh rate | integer | `0` | 1 to 1000, or 0 | Built-in display's rate on battery. Set when the charger is unplugged and when Shelly starts. | `PWR-05` |
+| `power.battery.power_profile` | On battery › Power profile | choice | `"unchanged"` | `"unchanged"`, `"power-saver"`, `"balanced"`, `"performance"` | Power profile on battery. Set when the charger is unplugged and when Shelly starts. | `PWR-06` |
 | `power.plugged_in.screen_off_after` | Plugged in › Turn screen off after | integer | `600` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on mains power before the screens turn off. The session locks 2 seconds later. | `PWR-03` |
 | `power.plugged_in.suspend_after` | Plugged in › Suspend after | integer | `0` | `0` (Never), `60` (1 minute), `120` (2 minutes), `180` (3 minutes), `300` (5 minutes), `600` (10 minutes), `900` (15 minutes), `1200` (20 minutes), `1800` (30 minutes), `2700` (45 minutes), `3600` (1 hour), `7200` (2 hours) | Idle time on mains power before the machine suspends. | `PWR-04` |
+| `power.plugged_in.refresh_rate` | Plugged in › Refresh rate | integer | `0` | 1 to 1000, or 0 | Built-in display's rate on mains power. Set when the charger is plugged in and when Shelly starts. | `PWR-07` |
+| `power.plugged_in.power_profile` | Plugged in › Power profile | choice | `"unchanged"` | `"unchanged"`, `"power-saver"`, `"balanced"`, `"performance"` | Power profile on mains power. Set when the charger is plugged in and when Shelly starts. | `PWR-08` |
 
 ## Night Light
 
@@ -555,8 +559,12 @@ sunrise = "07:30"
 [power.battery]
 screen_off_after = 300
 suspend_after = 900
+refresh_rate = 0
+power_profile = "unchanged"
 
 [power.plugged_in]
 screen_off_after = 600
 suspend_after = 0
+refresh_rate = 0
+power_profile = "unchanged"
 ```

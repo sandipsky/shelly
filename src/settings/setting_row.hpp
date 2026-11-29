@@ -10,6 +10,7 @@
 #include <optional>
 #include <sigc++/connection.h>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace shelly::settings {
@@ -50,6 +51,8 @@ namespace shelly::settings {
     void write_soon(config::Value value);
     void flush();
     [[nodiscard]] config::Value shown_value() const;
+    // PWR-32: the choices of a list that depends on the machine, as id and label.
+    [[nodiscard]] std::vector<std::pair<std::string, std::string>> offered_choices() const;
     [[nodiscard]] std::optional<std::string> unavailable_reason() const;
 
     Context& context_;
@@ -58,6 +61,9 @@ namespace shelly::settings {
     ui::IconButton reset_;
     Gtk::Widget* control_ = nullptr;
     std::function<void(const config::Value&)> show_; // Puts a value into the control without writing it.
+    // PWR-32: fills a list that depends on the machine, and what it last put there.
+    std::function<void()> refill_;
+    std::vector<std::pair<std::string, std::string>> offered_;
     bool updating_ = false;
     std::vector<sigc::connection> connections_;
     sigc::connection throttle_;

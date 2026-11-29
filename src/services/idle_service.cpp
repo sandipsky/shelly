@@ -300,6 +300,9 @@ namespace shelly::services {
       p_.lock.set_screens_off(true); // A lock from now on has no transition (LOCK-07).
       p_.compositor.set_output_power(false);
     }
+    if (effects.screens_on || effects.screens_off) {
+      signal_screens_changed_.emit();
+    }
     if (effects.suspend) {
       kLog.info("idle: suspending");
       p_.session.run(SessionAction::Suspend); // PWR-12: locks first when the lock screen says so.

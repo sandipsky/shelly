@@ -28,6 +28,7 @@ namespace shelly::services {
   class NetworkService;
   class NightLightService;
   class NotificationService;
+  class PowerModeService;
   class PowerProfilesService;
   class ScreenSaverService;
   class SessionService;
@@ -113,6 +114,7 @@ namespace shelly {
     std::unique_ptr<services::ScreenSaverService> screensaver_;
     std::unique_ptr<services::GamepadService> gamepad_;
     std::unique_ptr<services::IdleService> idle_; // Gives the screens back before the above go.
+    std::unique_ptr<services::PowerModeService> power_mode_;
     std::unique_ptr<services::LauncherService> launcher_;
     std::unique_ptr<services::CalculatorService> calculator_;
     std::unique_ptr<services::ClipboardService> clipboard_;

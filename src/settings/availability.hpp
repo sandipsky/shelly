@@ -1,7 +1,10 @@
 #pragma once
 
+#include "compositor/output_management.hpp"
 #include "core/config/store.hpp"
+#include "core/power_mode.hpp"
 #include "services/dbus.hpp"
+#include "services/power_profiles_service.hpp"
 #include "services/upower_service.hpp"
 
 #include <optional>
@@ -44,9 +47,19 @@ namespace shelly::settings {
     [[nodiscard]] std::optional<std::string> lock_reason(std::string_view key) const;
 
     // Why a [power] setting cannot work here (SET-15): the compositor reports no idle time
-    // (ext-idle-notify-v1); the On battery pair on a machine without a battery (PWR-14);
-    // screen-off where the screens cannot be turned off (docs/parity/idle.md, point 3).
+    // (ext-idle-notify-v1); the On battery group on a machine without a battery (PWR-14);
+    // screen-off where the screens cannot be turned off (docs/parity/idle.md, point 3);
+    // a refresh rate without a built-in display that offers two, or without
+    // wlr-output-management; a power profile without power-profiles-daemon (PWR-32).
     [[nodiscard]] std::optional<std::string> power_reason(std::string_view key) const;
+
+    // PWR-32: the rates the built-in display offers, ascending, for the Refresh rate rows.
+    // Empty without one, and until the compositor has listed its outputs.
+    [[nodiscard]] std::vector<power_mode::Rate> panel_rates() const;
+    // Whether panel_rates() is the compositor's answer yet, and not just an empty start.
+    [[nodiscard]] bool panel_rates_known() const { return outputs_listed_; }
+    // The profiles power-profiles-daemon offers; empty while it is away.
+    [[nodiscard]] const std::vector<std::string>& power_profiles() const { return profiles_.profiles(); }
 
     // Why night light cannot work here (NL-12): no wlr-gamma-control.
     [[nodiscard]] std::optional<std::string> night_light_reason() const;
@@ -57,6 +70,10 @@ namespace shelly::settings {
     config::Store& store_;
     dbus::ObjectManager bluez_;
     services::UPowerService upower_;
+    services::PowerProfilesService profiles_;
+    // The outputs and their modes, read on GDK's own connection (ARCH-21).
+    compositor::OutputManagement outputs_;
+    bool outputs_listed_ = false; // The compositor has sent its first list.
     bool proc_stat_ = true;
     bool proc_meminfo_ = true;
     wl_registry* registry_ = nullptr;
@@ -68,6 +85,7 @@ namespace shelly::settings {
     bool idle_notify_ = true;
     bool output_power_ = true;
     bool gamma_ = true;
+    bool output_management_ = true;
     bool saw_session_lock_ = false;
     bool saw_screencopy_ = false;
     bool saw_idle_notify_ = false;

@@ -191,6 +191,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 | `NOT-01`–`NOT-07` | Notifications | Owner | Manager and filter unit tests; M5 | Q38, Q39, Q42; real `notify-send` and applications (V8) |
 | `OSD-01`–`OSD-04` | OSD | Owner | Trigger unit tests; M5 | Q40 (lock-key polling cost, measured in M9), Q41 |
 | `PWR-01`–`PWR-04`, `PWR-10`–`PWR-17` | Power | Owner | Idle state machine with a fake clock; M8 with dbusmock | Q55, Q56, Q58, Q59; real machine §4g |
+| `PWR-05`–`PWR-08`, `PWR-30`–`PWR-38` | Refresh rate and power profile by power source | Owner | `power_mode::Machine` unit tests; read-only on the owner's laptop and Settings offscreen (`docs/TESTING.md`, "Power source values") | An actual switch on plugging in, unplugging and at startup (V13); Q64–Q67; real machine §4g.7 |
 | `PWR-20`–`PWR-24` | Game controllers | Partly | Virtual uinput pads (M8) | A real controller (V11); Q57 |
 | `NL-01`–`NL-13` | Night light | Owner | Schedule maths unit tests; M8 | Colours really changing (headless sway refuses ramps); Q60–Q62 |
 

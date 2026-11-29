@@ -36,6 +36,10 @@ namespace shelly::services {
     [[nodiscard]] const std::optional<battery::Health>& health() const { return health_; }
     // The power source (PWR-13).
     [[nodiscard]] bool on_battery() const;
+    // Whether on_battery() can be acted on yet (PWR-36): UPower has answered, or the bus
+    // could not start it, which leaves the machine on mains power (PWR-14). False only
+    // for the first moments after start.
+    [[nodiscard]] bool settled() const { return settled_; }
 
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
 
@@ -52,6 +56,7 @@ namespace shelly::services {
     std::optional<battery::Health> health_;
     bool on_battery_ = false;
     bool running_ = false;
+    bool settled_ = false;
     bool start_asked_ = false;
     dbus::Lifetime lifetime_;
     sigc::signal<void()> signal_changed_;

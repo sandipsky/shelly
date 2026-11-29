@@ -20,6 +20,9 @@ namespace shelly::services {
 
     // The daemon runs and offers at least one of the three profiles.
     [[nodiscard]] bool available() const { return !profiles_.empty(); }
+    // The bus has answered: until then "not available" only means "not known yet", and
+    // Settings does not call the daemon missing (SET-15).
+    [[nodiscard]] bool settled() const { return settled_; }
 
     // In the reference's order: power-saver, balanced, performance; others are left out.
     [[nodiscard]] const std::vector<std::string>& profiles() const { return profiles_; }
@@ -36,6 +39,7 @@ namespace shelly::services {
     dbus::Proxy proxy_;
     std::vector<std::string> profiles_;
     std::string active_;
+    bool settled_ = false;
     sigc::signal<void()> signal_changed_;
   };
 

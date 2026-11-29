@@ -33,7 +33,9 @@ Each schema entry names the milestone that built it (`milestone_of()` in `schema
 
 M0 (Foundations) is complete and the owner agreed `docs/design/DESIGN.md` (D38).
 
-Every milestone is built. What is left is verification on Hyprland, niri and Mango and on real hardware (`docs/OPEN_QUESTIONS.md`, V1 to V12; `docs/TESTING.md`, "Verifying on a real machine"), and the owner's answers to Q18 to Q63.
+Every milestone is built. What is left is verification on Hyprland, niri and Mango and on real hardware (`docs/OPEN_QUESTIONS.md`, V1 to V13; `docs/TESTING.md`, "Verifying on a real machine"), and the owner's answers to Q18 to Q67.
+
+**After M9, on the owner's request (2026-11-29): a refresh rate and a power profile for each power source** (`PWR-05` to `PWR-08`, `PWR-30` to `PWR-38`). Four settings on the Power page, all "Don't change" by default; a pure machine in `core/power_mode.*` and `services/power_mode_service.*` apply the current source's pair when the charger is plugged in or unplugged, at startup, and when the setting changes, never in between. Only the built-in display (`eDP`, `LVDS`, `DSI`) is switched, through `Backend::set_output_mode()`. Settings fills the two dropdowns from the machine itself. Unit-tested; no switch by the charger was tried on any compositor (V13). With it came a fix for the Battery popup selecting the old refresh rate when reopened: Hyprland reports a mode change without the closing `done`, so `OutputManagement` publishes the list without one too (D275). The decisions are D268 to D276; the owner's questions Q64 to Q67.
 
 Read `docs/DECISIONS.md` before changing how something already built works, `docs/parity/REFERENCE.md` before reading the reference, and the feature's `docs/parity/<feature>.md` before touching a `[REF]` feature.
 

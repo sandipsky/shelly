@@ -42,6 +42,7 @@ if catch2_dep.found()
     'test_night_light.cpp',
     'test_notifications.cpp',
     'test_osd.cpp',
+    'test_power_mode.cpp',
     'test_scroll_time.cpp',
     'test_settings_search.cpp',
     'test_status_widgets.cpp',

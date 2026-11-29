@@ -61,6 +61,10 @@ namespace shelly::services {
     // The compositor reports idle time.
     [[nodiscard]] bool available() const { return notifier_ != nullptr && seat_ != nullptr; }
 
+    // Shelly has the screens off (PWR-11), for what must wait until they are back (PWR-38).
+    [[nodiscard]] bool screens_off() const { return machine_.screens_off(); }
+    [[nodiscard]] sigc::signal<void()>& signal_screens_changed() { return signal_screens_changed_; }
+
   private:
     struct Notification;
 
@@ -95,6 +99,7 @@ namespace shelly::services {
     sigc::connection timer_;
     sigc::connection release_timer_; // The inhibit release debounce.
     std::vector<sigc::connection> connections_;
+    sigc::signal<void()> signal_screens_changed_;
   };
 
 } // namespace shelly::services

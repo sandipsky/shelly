@@ -1353,31 +1353,80 @@ namespace shelly::config {
     }
 
     void add_power(std::vector<Setting>& out) {
-      struct Timeout {
-        const char* key;
-        std::int64_t fallback;
+      // One block per power source, so each [power.*] table is written in one piece.
+      struct Source {
+        const char* table;
         const char* group;
-        const char* label;
-        const char* description;
-        const char* requirement;
+        const char* on;   // "on battery"
+        const char* when; // When the two values of PWR-05 to PWR-08 are applied.
+        std::int64_t screen_off;
+        std::int64_t suspend;
+        const char* requirements[4]; // Screen off, suspend, refresh rate, power profile.
       };
-      // PWR-17: screen-off is also the time to lock; PWR-12: suspend locks first.
-      const Timeout timeouts[] = {
-          {"power.battery.screen_off_after", 300, "On battery", "Turn screen off after",
-           "Idle time on battery before the screens turn off. The session locks 2 seconds later.", "PWR-01"},
-          {"power.battery.suspend_after", 900, "On battery", "Suspend after",
-           "Idle time on battery before the machine suspends.", "PWR-02"},
-          {"power.plugged_in.screen_off_after", 600, "Plugged in", "Turn screen off after",
-           "Idle time on mains power before the screens turn off. The session locks 2 seconds later.", "PWR-03"},
-          {"power.plugged_in.suspend_after", 0, "Plugged in", "Suspend after",
-           "Idle time on mains power before the machine suspends.", "PWR-04"},
+      const Source sources[] = {
+          {"battery",
+           "On battery",
+           "on battery",
+           "when the charger is unplugged and when Shelly starts",
+           300,
+           900,
+           {"PWR-01", "PWR-02", "PWR-05", "PWR-06"}},
+          {"plugged_in",
+           "Plugged in",
+           "on mains power",
+           "when the charger is plugged in and when Shelly starts",
+           600,
+           0,
+           {"PWR-03", "PWR-04", "PWR-07", "PWR-08"}},
       };
-      for (const Timeout& entry : timeouts) {
-        Setting setting = integer_choice(entry.key, entry.fallback, timeout_choices(), entry.requirement);
-        setting.unit = "s";
+      const std::vector<std::string> idle_keywords = {"idle",  "timeout", "sleep",   "dpms",
+                                                      "blank", "lock",    "display", "monitor"};
+      for (const Source& source : sources) {
+        const auto key = [&source](std::string_view name) { return std::format("power.{}.{}", source.table, name); };
+
+        // PWR-17: screen-off is also the time to lock; PWR-12: suspend locks first.
+        Setting screen_off =
+            integer_choice(key("screen_off_after"), source.screen_off, timeout_choices(), source.requirements[0]);
+        screen_off.unit = "s";
         out.push_back(describe(
-            std::move(setting), Page::Power, "", entry.group, entry.label, entry.description,
-            {"idle", "timeout", "sleep", "dpms", "blank", "lock", "display", "monitor"}
+            std::move(screen_off), Page::Power, "", source.group, "Turn screen off after",
+            std::format("Idle time {} before the screens turn off. The session locks 2 seconds later.", source.on),
+            idle_keywords
+        ));
+        Setting suspend =
+            integer_choice(key("suspend_after"), source.suspend, timeout_choices(), source.requirements[1]);
+        suspend.unit = "s";
+        out.push_back(describe(
+            std::move(suspend), Page::Power, "", source.group, "Suspend after",
+            std::format("Idle time {} before the machine suspends.", source.on), idle_keywords
+        ));
+
+        // PWR-05, PWR-07: whole hertz; 0 leaves the rate as it is. Which rates there are
+        // depends on the panel, so Settings fills the list (PWR-32) and the file takes any.
+        Setting rate = integer(key("refresh_rate"), 0, 1, 1000, source.requirements[2]);
+        rate.also_allowed = {0};
+        rate.control = Control::Dropdown;
+        rate.unit = "Hz";
+        out.push_back(describe(
+            std::move(rate), Page::Power, "", source.group, "Refresh rate",
+            std::format("Built-in display's rate {}. Set {}.", source.on, source.when),
+            {"hz", "hertz", "display", "monitor", "screen", "laptop", "charger", "battery saver"}
+        ));
+
+        // PWR-06, PWR-08: power-profiles-daemon's three profiles, as the Battery popup names them.
+        Setting profile = choice(
+            key("power_profile"), "unchanged",
+            {{"unchanged", "Don't change", ""},
+             {"power-saver", "Power Saver", ""},
+             {"balanced", "Balanced", ""},
+             {"performance", "Performance", ""}},
+            source.requirements[3]
+        );
+        profile.control = Control::Dropdown;
+        out.push_back(describe(
+            std::move(profile), Page::Power, "", source.group, "Power profile",
+            std::format("Power profile {}. Set {}.", source.on, source.when),
+            {"power saver", "balanced", "performance", "power-profiles-daemon", "charger", "battery saver"}
         ));
       }
     }
