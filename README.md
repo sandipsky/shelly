@@ -1,6 +1,6 @@
 # Shelly
 
-A lean desktop shell for Wayland compositors: a bar with fifteen widgets and their popups, an application launcher with a calculator, clipboard history, notifications and an on-screen display, wallpapers with shader transitions, a lock screen, idle and power handling, and night light. A separate Settings app configures all of it, live.
+A lean desktop shell for Wayland compositors: a bar with fifteen widgets and their popups, an application launcher with a calculator, clipboard history, notifications and an on-screen display, wallpapers with shader transitions, a lock screen, idle and power handling, night light, and sounds for startup, shutdown, USB devices and notifications. A separate Settings app configures all of it, live.
 
 Shelly is built for **Hyprland**, **niri** and **MangoWM**, and works with reduced features on other compositors that offer `wlr-layer-shell` (the lock screen also needs `ext-session-lock-v1`). It is written in C++20 with GTK 4 (through gtkmm, without libadwaita) and gtk4-layer-shell, and borrows its behaviour from [Noctalia](https://github.com/noctalia-dev/noctalia) v5, whose MIT-licensed code it ports in parts (see `THIRD_PARTY_NOTICES.md`).
 
@@ -13,7 +13,7 @@ GTK must be 4.16 or newer, gtk4-layer-shell 1.1 or newer, wayland-protocols 1.39
 | | Needed for |
 |---|---|
 | gtkmm-4.0, gtk4-layer-shell, wayland-client, wayland-protocols, wayland-scanner, toml++, fontconfig, nlohmann/json, xkbcommon, libepoxy | Building at all |
-| WirePlumber 0.5 (and PipeWire) | Audio widget and OSD |
+| WirePlumber 0.5 (and PipeWire) | Audio widget and OSD; the event sounds |
 | libsoup 3, and glib-networking at run time | Weather (HTTPS to Open-Meteo) |
 | libqalculate | The launcher's calculator |
 | PAM | The lock screen's password check (`shelly-pam-helper`) |

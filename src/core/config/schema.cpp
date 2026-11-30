@@ -1431,6 +1431,61 @@ namespace shelly::config {
       }
     }
 
+    // §6.11, SND-01 to SND-05: one sound file for each event. The three with a default are
+    // the owner's files, installed in the data directory's sounds folder, which a bare
+    // file name refers to (SND-10); an empty value is no sound.
+    void add_sounds(std::vector<Setting>& out) {
+      struct Sound {
+        const char* key;
+        const char* fallback;
+        const char* label;
+        const char* description;
+        std::vector<std::string> keywords;
+        const char* requirement;
+      };
+      const Sound sounds[] = {
+          {"sounds.startup",
+           "",
+           "Startup",
+           "Played once when the session starts.",
+           {"login", "boot", "welcome", "chime"},
+           "SND-01"},
+          {"sounds.shutdown",
+           "",
+           "Shutdown",
+           "Played when the machine powers off or restarts.",
+           {"power off", "restart", "reboot", "goodbye"},
+           "SND-02"},
+          {"sounds.usb_insert",
+           "usb_insert.wav",
+           "USB device connected",
+           "Played when a USB device is plugged in.",
+           {"usb", "insert", "plug", "hardware", "device"},
+           "SND-03"},
+          {"sounds.usb_remove",
+           "usb_remove.wav",
+           "USB device removed",
+           "Played when a USB device is pulled out.",
+           {"usb", "remove", "unplug", "eject", "hardware", "device"},
+           "SND-04"},
+          {"sounds.notification",
+           "notification.wav",
+           "Notification",
+           "Played when a notification appears.",
+           {"toast", "alert", "ding", "bell", "message"},
+           "SND-05"},
+      };
+      for (const Sound& entry : sounds) {
+        Setting setting = text(entry.key, entry.fallback, entry.requirement);
+        setting.control = Control::SoundField;
+        std::vector<std::string> keywords = entry.keywords;
+        keywords.insert(keywords.end(), {"sound", "audio", "wav", "play", "file"});
+        out.push_back(describe(
+            std::move(setting), Page::Sounds, "", "Events", entry.label, entry.description, std::move(keywords)
+        ));
+      }
+    }
+
     // ---- Milestones ----------------------------------------------------------------------------
     //
     // Which milestone builds each setting's feature (requirements §10, docs/IMPLEMENTATION_PLAN.md).
@@ -1480,6 +1535,7 @@ namespace shelly::config {
           {"location.longitude", 3},
           {"location.", 8},
           {"power.", 8},
+          {"sounds.", 9}, // After M9, on the owner's request (D277).
       };
       for (const Prefix& entry : kPrefixes) {
         if (setting.key.starts_with(entry.prefix)) {
@@ -1757,6 +1813,8 @@ namespace shelly::config {
       return "Notifications";
     case Page::Osd:
       return "OSD";
+    case Page::Sounds:
+      return "Sounds";
     case Page::Power:
       return "Power";
     case Page::NightLight:
@@ -1793,6 +1851,8 @@ namespace shelly::config {
       return "Folder field";
     case Control::FileField:
       return "File field";
+    case Control::SoundField:
+      return "Sound field";
     case Control::Custom:
       return "Custom editor";
     }
@@ -2002,6 +2062,7 @@ namespace shelly::config {
     add_night_light(settings_);
     add_location(settings_);
     add_power(settings_);
+    add_sounds(settings_);
     for (std::size_t i = 0; i < settings_.size(); ++i) {
       Setting& setting = settings_[i];
       setting.milestone = milestone_of(setting);

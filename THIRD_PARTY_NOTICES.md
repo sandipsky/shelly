@@ -35,6 +35,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### Event sounds — `assets/notification.wav`, `assets/usb_insert.wav`, `assets/usb_remove.wav`
+
+- **What:** the default sounds for a notification and for a USB device being plugged in and pulled out (`SND-03` to `SND-05`). Supplied by the project owner on 2026-11-30; installed as `share/shelly/sounds/` under the same names.
+- **Format:** WAV, 16-bit PCM, stereo, 48 kHz; 1.29 s, 0.65 s and 0.84 s.
+- **Origin and licence:** not recorded. The files carry no metadata (a `fmt ` and a `data` chunk only) and are dated 2021-06-05. To be stated by the owner (`docs/OPEN_QUESTIONS.md`, Q68).
+
 ### Settings application icon — `assets/settings.svg`
 
 - **What:** the application icon of `shelly-settings` (desktop entry and window icon). Supplied by the project owner; installed as `share/icons/hicolor/scalable/apps/io.shelly.Settings.svg`.

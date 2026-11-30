@@ -185,6 +185,13 @@ namespace shelly::settings {
     return panel ? power_mode::rates(*panel) : std::vector<power_mode::Rate>{};
   }
 
+  std::optional<std::string> WidgetAvailability::sound_reason() const {
+    if (!pipewire_running()) {
+      return "Not available: PipeWire is not running.";
+    }
+    return std::nullopt;
+  }
+
   std::optional<std::string> WidgetAvailability::night_light_reason() const {
     if (!gamma_) {
       return "Not available: this compositor cannot change colour temperature (it lacks wlr-gamma-control).";

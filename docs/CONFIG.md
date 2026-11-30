@@ -295,6 +295,16 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 | `osd.kinds.dnd` | Kinds › Do Not Disturb | boolean | `true` | `true`, `false` | Show the OSD when Do Not Disturb turns on or off. Editable only when `osd.enabled` is `true`. | `OSD-02` |
 | `osd.kinds.lock_keys` | Kinds › Lock keys | boolean | `true` | `true`, `false` | Show the OSD when Caps Lock, Num Lock or Scroll Lock changes. Editable only when `osd.enabled` is `true`. | `OSD-02` |
 
+## Sounds
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `sounds.startup` | Events › Startup | string | `""` | Any text | Played once when the session starts. | `SND-01` |
+| `sounds.shutdown` | Events › Shutdown | string | `""` | Any text | Played when the machine powers off or restarts. | `SND-02` |
+| `sounds.usb_insert` | Events › USB device connected | string | `"usb_insert.wav"` | Any text | Played when a USB device is plugged in. | `SND-03` |
+| `sounds.usb_remove` | Events › USB device removed | string | `"usb_remove.wav"` | Any text | Played when a USB device is pulled out. | `SND-04` |
+| `sounds.notification` | Events › Notification | string | `"notification.wav"` | Any text | Played when a notification appears. | `SND-05` |
+
 ## Power
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
@@ -567,4 +577,11 @@ screen_off_after = 600
 suspend_after = 0
 refresh_rate = 0
 power_profile = "unchanged"
+
+[sounds]
+startup = ""
+shutdown = ""
+usb_insert = "usb_insert.wav"
+usb_remove = "usb_remove.wav"
+notification = "notification.wav"
 ```

@@ -5,7 +5,9 @@
 #include "core/config/snapshot.hpp"
 #include "core/glyphs.hpp"
 #include "core/night_light.hpp"
+#include "core/paths.hpp"
 #include "core/power_mode.hpp"
+#include "core/sound.hpp"
 #include "core/time_format.hpp"
 #include "core/tokens.hpp"
 #include "core/wallpaper.hpp"
@@ -363,6 +365,26 @@ namespace shelly::settings {
       break;
     }
 
+    case Control::SoundField: {
+      // SND-10: the file, a button that plays it and one that chooses another.
+      auto* control = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
+      auto* field = Gtk::make_managed<ui::TextField>();
+      field->set_size_request(tokens::field_width, -1);
+      field->set_placeholder("No sound");
+      field->signal_committed().connect([this](const Glib::ustring& text) { store_sound(text.raw()); });
+      auto* play = Gtk::make_managed<ui::IconButton>(glyphs::glyph("player-play"), "Play");
+      play->signal_clicked().connect([this, field] { play_sound(field->text().raw()); });
+      auto* browse = Gtk::make_managed<ui::IconButton>(glyphs::glyph("folder-open"), "Choose a sound file");
+      browse->signal_clicked().connect([this] { choose_sound(); });
+      control->append(*field);
+      control->append(*play);
+      control->append(*browse);
+      show_ = [field](const Value& value) { field->set_text(std::get<std::string>(value)); };
+      sound_field_ = field;
+      control_ = control;
+      break;
+    }
+
     case Control::Custom:
       // Edited by a bespoke editor (the widget editor), never built as a row.
       break;
@@ -443,6 +465,101 @@ namespace shelly::settings {
     }
   }
 
+  // Stored only once the file is known to be one Shelly can play (SND-11); the reason
+  // otherwise shows on the field, which keeps what was entered.
+  void SettingRow::store_sound(std::string value) {
+    const auto first = value.find_first_not_of(' ');
+    const auto last = value.find_last_not_of(' ');
+    value = first == std::string::npos ? std::string{} : value.substr(first, last - first + 1);
+    if (value == context_.store.snapshot().get_string(setting_.key)) {
+      return;
+    }
+    if (value.empty()) {
+      write(std::string{}); // No sound.
+      return;
+    }
+    const std::optional<std::filesystem::path> file = sound::resolve(value, paths::data_dir(), Glib::get_home_dir());
+    if (!file) {
+      sound_field_->set_error("Not a sound file.");
+      return;
+    }
+    std::weak_ptr<int> alive = alive_;
+    context_.sounds.check(*file, [this, alive, value](std::string error) {
+      if (alive.expired()) {
+        return;
+      }
+      if (!error.empty()) {
+        sound_field_->set_error(reason_for_people(std::move(error)));
+        return;
+      }
+      write(value);
+    });
+  }
+
+  void SettingRow::play_sound(const std::string& value) {
+    const std::optional<std::filesystem::path> file = sound::resolve(value, paths::data_dir(), Glib::get_home_dir());
+    if (!file) {
+      return; // No sound.
+    }
+    std::weak_ptr<int> alive = alive_;
+    context_.sounds.play(*file, [this, alive](services::SoundPlayer::Result result) {
+      if (alive.expired()) {
+        return;
+      }
+      if (result == services::SoundPlayer::Result::Unreadable) {
+        sound_field_->set_error("Shelly cannot play this file.");
+      } else if (result == services::SoundPlayer::Result::NoOutput) {
+        sound_field_->set_error("Nothing played: PipeWire is not running, or there is no output.");
+      }
+    });
+  }
+
+  void SettingRow::choose_sound() {
+    auto* window = dynamic_cast<Gtk::Window*>(get_root());
+    auto dialog = Gtk::FileDialog::create();
+    dialog->set_title(setting_.label);
+    dialog->set_modal(true);
+    auto wav = Gtk::FileFilter::create();
+    wav->set_name("WAV audio");
+    wav->add_suffix("wav");
+    for (const char* type : {"audio/x-wav", "audio/wav", "audio/vnd.wave"}) {
+      wav->add_mime_type(type);
+    }
+    auto filters = Gio::ListStore<Gtk::FileFilter>::create();
+    filters->append(wav);
+    dialog->set_filters(filters);
+    dialog->set_default_filter(wav);
+    // Starts at the sound in use, which for one of Shelly's own shows the others too;
+    // without one, in the Music folder.
+    const std::string home = Glib::get_home_dir();
+    const std::optional<std::filesystem::path> current =
+        sound::resolve(context_.store.snapshot().get_string(setting_.key), paths::data_dir(), home);
+    if (current) {
+      dialog->set_initial_file(Gio::File::create_for_path(current->string()));
+    } else {
+      const std::string music = Glib::get_user_special_dir(Glib::UserDirectory::MUSIC);
+      dialog->set_initial_folder(Gio::File::create_for_path(music.empty() ? home : music));
+    }
+    std::weak_ptr<int> alive = alive_;
+    const auto finish = [this, alive, dialog, home](const Glib::RefPtr<Gio::AsyncResult>& result) {
+      try {
+        const Glib::RefPtr<Gio::File> file = dialog->open_finish(result);
+        if (!alive.expired() && file && !file->get_path().empty()) {
+          const std::string value = sound::value_for(file->get_path(), paths::data_dir(), home);
+          sound_field_->set_text(value); // What a refusal is about.
+          store_sound(value);
+        }
+      } catch (const Glib::Error&) {
+        // Cancelled, or nothing chosen.
+      }
+    };
+    if (window != nullptr) {
+      dialog->open(*window, finish);
+    } else {
+      dialog->open(finish);
+    }
+  }
+
   bool SettingRow::focus_control() {
     return control_ != nullptr && control_->child_focus(Gtk::DirectionType::TAB_FORWARD);
   }
@@ -465,7 +582,8 @@ namespace shelly::settings {
     if (setting_.key.starts_with("lockscreen.")
         || setting_.key.starts_with("power.")
         || setting_.page == config::Page::NightLight) {
-      // LOCK-20, PWR-14, NL-12, SET-15.
+      // LOCK-20, PWR-14, NL-12, SET-15. Not the sound rows: nothing announces PipeWire
+      // coming or going, and a refresh would take a path being typed out of its field.
       connections_.push_back(context_.availability.signal_changed().connect(on_change));
     }
   }
@@ -556,6 +674,9 @@ namespace shelly::settings {
     }
     if (setting_.key.starts_with("power.")) {
       return context_.availability.power_reason(setting_.key); // PWR-14, SET-15
+    }
+    if (setting_.key.starts_with("sounds.")) {
+      return context_.availability.sound_reason(); // SND-17, SET-15
     }
     if (setting_.page == config::Page::NightLight) {
       return context_.availability.night_light_reason(); // NL-12

@@ -537,6 +537,7 @@ namespace shelly::notifications {
         n.category = std::move(request.category);
         n.desktop_entry = std::move(request.desktop_entry);
         n.glyph = std::move(request.glyph);
+        n.suppress_sound = request.suppress_sound;
         n.received_ms = now;
         n.expiry_ms = expiry(timeout);
         n.received_wall_ms = wall;
@@ -591,6 +592,7 @@ namespace shelly::notifications {
     n.category = std::move(request.category);
     n.desktop_entry = std::move(request.desktop_entry);
     n.glyph = std::move(request.glyph);
+    n.suppress_sound = request.suppress_sound;
     n.received_ms = now;
     n.expiry_ms = expiry(timeout);
     n.received_wall_ms = wall;

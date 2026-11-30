@@ -322,6 +322,32 @@ TEST_CASE("the defaults are those of Appendix A", "[schema]") {
   CHECK(defaults.get_string("power.battery.power_profile") == "unchanged");
   CHECK(defaults.get_int("power.plugged_in.refresh_rate") == 0);
   CHECK(defaults.get_string("power.plugged_in.power_profile") == "unchanged");
+
+  // SND-01 to SND-05: the owner's three sounds; startup and shutdown are silent.
+  CHECK(defaults.get_string("sounds.startup").empty());
+  CHECK(defaults.get_string("sounds.shutdown").empty());
+  CHECK(defaults.get_string("sounds.usb_insert") == "usb_insert.wav");
+  CHECK(defaults.get_string("sounds.usb_remove") == "usb_remove.wav");
+  CHECK(defaults.get_string("sounds.notification") == "notification.wav");
+}
+
+TEST_CASE("the five sounds are one group on their own page", "[schema]") {
+  // SND-01 to SND-05, SND-10
+  int count = 0;
+  for (const Setting& entry : Schema::instance().settings()) {
+    if (!entry.key.starts_with("sounds.")) {
+      continue;
+    }
+    ++count;
+    INFO(entry.key);
+    CHECK(entry.page == Page::Sounds);
+    CHECK(entry.group == "Events");
+    CHECK(entry.type == Type::String);
+    CHECK(entry.control == Control::SoundField);
+    CHECK(entry.is_built());
+  }
+  CHECK(count == 5);
+  CHECK(setting("sounds.notification").location() == "Sounds");
 }
 
 TEST_CASE("the default bar layout is Appendix B", "[schema]") {
@@ -549,12 +575,14 @@ TEST_CASE("settings know where they live in the Settings app", "[schema]") {
   CHECK(setting("location.sunset").location() == "Night Light");
   CHECK(setting("launcher.display").location() == "Launcher");
 
-  // The nine pages of SET-03, in order.
-  CHECK(kPages.size() == 9);
+  // The ten pages of SET-03, in order.
+  CHECK(kPages.size() == 10);
   CHECK(page_title(kPages[0]) == "Appearance");
   CHECK(page_title(kPages[1]) == "Bar");
   CHECK(page_title(kPages[4]) == "Lock Screen");
-  CHECK(page_title(kPages[8]) == "Night Light");
+  CHECK(page_title(kPages[7]) == "Sounds");
+  CHECK(page_title(kPages[8]) == "Power");
+  CHECK(page_title(kPages[9]) == "Night Light");
 }
 
 TEST_CASE("conditions are evaluated against a snapshot", "[schema]") {

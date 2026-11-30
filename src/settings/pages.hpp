@@ -3,12 +3,13 @@
 #include "core/config/schema.hpp"
 #include "core/glyphs.hpp"
 
-// Facts about the nine pages (SET-03) that are not settings.
+// Facts about the ten pages (SET-03) that are not settings.
 namespace shelly::settings {
 
   // Each page's glyph in the sidebar: the reference's glyph for the same section of its
   // own Settings (src/shell/settings/settings_registry.cpp), as DS-32 asks. Night Light
-  // has no section there and takes the reference's night-light glyph.
+  // has no section there and takes the reference's night-light glyph; Sounds is Shelly's
+  // own page and takes a speaker.
   [[nodiscard]] constexpr glyphs::Glyph page_glyph(config::Page page) {
     using glyphs::glyph;
     switch (page) {
@@ -26,6 +27,8 @@ namespace shelly::settings {
       return glyph("bell");
     case config::Page::Osd:
       return glyph("message-circle");
+    case config::Page::Sounds:
+      return glyph("device-speaker");
     case config::Page::Power:
       return glyph("bolt");
     case config::Page::NightLight:
@@ -54,6 +57,8 @@ namespace shelly::settings {
     case config::Page::Power:
     case config::Page::NightLight:
       return 8;
+    case config::Page::Sounds:
+      return 9;
     }
     return 0;
   }

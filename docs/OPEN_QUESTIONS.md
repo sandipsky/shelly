@@ -5,7 +5,7 @@ Points that need the owner's answer (`SCOPE-03`). Each says what Shelly does unt
 Everything raised during M0 was answered on 2026-11-16 (D31 to D58).
 Everything raised during M1 and M2 (Q9 to Q17) was answered on 2026-11-17 (D113 to D121).
 Q22 (low-battery notifications) still stands now that toasts exist: none are sent.
-Q18 to Q63 (M3 to M9) and Q64 to Q67 (the power source values, 2026-11-29) are still open. M9 is the last milestone: what is still unverified (V1 to V13) is handed over to the owner's tests on a real machine (`docs/TESTING.md`, "Verifying on a real machine"; `docs/STATUS.md`).
+Q18 to Q63 (M3 to M9), Q64 to Q67 (the power source values, 2026-11-29) and Q68 to Q72 (the sounds, 2026-11-30) are still open. M9 is the last milestone: what is still unverified (V1 to V14) is handed over to the owner's tests on a real machine (`docs/TESTING.md`, "Verifying on a real machine"; `docs/STATUS.md`).
 
 ## Questions raised in M3
 
@@ -111,6 +111,18 @@ Built as §6.9 now says (`PWR-05` to `PWR-08`, `PWR-30` to `PWR-38`); the decisi
 | Q66 | Plugging in or unplugging shows the power-profile OSD when the profile changes, as any profile change does. Keep it silent for Shelly's own switch? | Shown (D274) |
 | Q67 | A refresh rate that is due while an idle timeout has the screens off is set when the screens come back on, not while they are dark. Keep? | It waits (D272) |
 
+## Questions raised by the sounds (2026-11-30)
+
+Built as §6.11 says (`SND-01` to `SND-17`); the decision named says what Shelly does until the owner answers.
+
+| # | Question | What Shelly does now |
+|---|---|---|
+| Q68 | Where do `assets/notification.wav`, `usb_insert.wav` and `usb_remove.wav` come from, and under which licence? The repository is public and the files are installed with Shelly; `THIRD_PARTY_NOTICES.md` records them as supplied by the owner with origin and licence unknown. | Bundled as given |
+| Q69 | No notification sound while the session is locked, as no toast is shown then (`LOCK-24`). Play it anyway, like a phone? | Silent while locked (D279) |
+| Q70 | The startup sound plays once for each login session, not when the shell is restarted. And the shutdown sound also plays before a restart, but not on logging out. Keep both? | As described (D280, D281) |
+| Q71 | USB devices the kernel calls fixed (a built-in webcam, the Bluetooth adapter being switched) make no sound, and a hub with several devices makes one. Keep? | As described (D282) |
+| Q72 | Sounds are WAV files only, with no volume of their own (the system volume applies), no sound theme and no master switch. Add any of those? | None (D277, D278) |
+
 ## Not yet verified
 
 | # | Topic | State |
@@ -128,6 +140,7 @@ Built as §6.9 now says (`PWR-05` to `PWR-08`, `PWR-30` to `PWR-38`); the decisi
 | V11 | **M8's exit criterion: "idle tests pass with a fake clock and on real hardware with a controller connected".** | Half met. The idle state machine's tests pass with a fake clock, also under ASan and UBSan, and in a headless sway (`docs/TESTING.md`, M8) screen-off, the lock 2 s later, the cancel window, idle suspend, waking, ScreenSaver and logind inhibits, the power source, and controller deferral, wake, drift, hot-plug and the permission fallback all behaved as specified, with dbusmock's logind and UPower and **virtual uinput pads**. **Not met:** no real controller was connected (none here; the virtual pads go through the same udev and evdev path). Also untried: colours changing for real (headless sway refuses every gamma ramp), Hyprland's `dpms`, niri's `PowerOffMonitors` and Mango's `sleep_monitor` (each taken from the reference), a real suspend, a real battery, and a browser's own ScreenSaver inhibit. |
 | V12 | **M9's exit criterion: "the definition of done holds for every ID".** | Walked ID by ID in `docs/STATUS.md`. Built: auto-hide On and Smart, bar tooltips on the inward side, accessible names, the theme and user-CSS shield, faster startup, no polling while PipeWire is away, README and install rules. Checked in a headless sway with a scripted niri socket and fake daemons (`docs/TESTING.md`, M9). **Not met here:** condition 1 for anything that touches the compositor (V1); **focus rings by keyboard (`DS-22`)**: GTK reports the focus and `:focus-visible` on the right control and the stylesheet has a ring for it, but none was seen on screen after Tab, in panels or in Settings, and Tab in Settings' sidebar stepped through the pages instead of entering the page (unlike M2); whether that is the test session (wtype, headless sway, the cairo renderer) or Shelly is open; a screen reader; a real display at fractional scale. |
 | V13 | **The refresh rate and power profile of each power source** (`PWR-30` to `PWR-38`) | The rules are unit-tested, and on the owner's laptop (Hyprland, `eDP-1` at 60 and 144 Hz, power-profiles-daemon) the Settings rows and what the machine would switch were read without switching anything (`docs/TESTING.md`, "Power source values"). The mode change itself was made once on that Hyprland (0.57.2), to 60 Hz and back through `OutputManagement`, and the list followed (D275). **Not done anywhere:** an actual switch when the charger is plugged in or unplugged, at startup on each source, or after the screens come back; the Battery popup reopened after a change, in the running shell; the mode change on niri and Mango; a lid that turns the built-in display off and on; whether a mode change would light a screen that idle turned off (the reason for `PWR-38`). The Refresh rate list was seen filled only through the probe, not on screen. |
+| V14 | **The sounds** (`SND-01` to `SND-17`) | Checked without a sound being heard: the player, the service and the Settings page ran against a private PipeWire with a null sink, and what reached the sink was recorded and compared with the files, sample for sample (`docs/TESTING.md`, "Sounds"). **Not done:** anything through real speakers; a real USB device plugged in or pulled out (the watcher only listed what is plugged in); a real shutdown or restart (a stand-in for logind announced one); a real login, where PipeWire may start after the shell; the file dialog of the browse button; niri and Mango, which the feature does not depend on. |
 
 ## Work left over (not questions)
 

@@ -1,5 +1,5 @@
 # Shelly's data directory: CSS, the icon font, the launcher widget's bundled SVGs (LW-02),
-# and (uninstalled only) the application icon.
+# the event sounds (SND-10), and (uninstalled only) the application icon.
 #
 # Everything is staged under <build>/data in the installed layout, so pointing
 # SHELLY_DATA_DIR at that directory runs both executables without installing (BLD-02).
@@ -31,6 +31,7 @@ stage_data = custom_target(
       'icons/launcher/shell.svg',
       'css/lock.css',
     ),
+    sound_files,
   ],
   output: 'stage-data.stamp',
   command: [
@@ -50,6 +51,9 @@ stage_data = custom_target(
     '--copy', '@INPUT9@', 'icons/launcher/shell-symbolic.svg',
     '--copy', '@INPUT10@', 'icons/launcher/shell.svg',
     '--copy', '@INPUT11@', 'css/lock.css',
+    '--copy', '@INPUT12@', 'sounds' / sound_names[0],
+    '--copy', '@INPUT13@', 'sounds' / sound_names[1],
+    '--copy', '@INPUT14@', 'sounds' / sound_names[2],
   ],
   build_by_default: true,
 )
@@ -63,6 +67,9 @@ endforeach
 foreach name : launcher_svgs
   install_data('icons/launcher' / name, install_dir: pkgdatadir / 'icons' / 'launcher')
 endforeach
+
+# SND-10: the owner's sounds, the defaults of three of the five events.
+install_data(sound_files, install_dir: pkgdatadir / 'sounds')
 
 # DS-30 names data/fonts/tabler-icons.ttf; the source is the owner's assets/tabler.ttf.
 install_data(tabler_font, install_dir: pkgdatadir / 'fonts', rename: 'tabler-icons.ttf')

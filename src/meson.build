@@ -77,6 +77,7 @@ core_sources = files(
   'core/power_mode.cpp',
   'core/private_file.cpp',
   'core/serial_worker.cpp',
+  'core/sound.cpp',
   'core/sysmon.cpp',
   'core/time_format.cpp',
   'core/toast_stack.cpp',
@@ -214,13 +215,17 @@ services_sources = files(
   'services/screensaver_service.cpp',
   'services/screen_capture.cpp',
   'services/session_service.cpp',
+  'services/sound_player.cpp',
+  'services/sound_service.cpp',
   'services/system_font.cpp',
   'services/system_monitor.cpp',
   'services/time_service.cpp',
   'services/upower_service.cpp',
+  'services/usb_service.cpp',
   'services/virtual_keyboard.cpp',
   'services/wallpaper_service.cpp',
   'services/weather_service.cpp',
+  'services/wireplumber.cpp',
 )
 
 services_lib = static_library(
@@ -231,6 +236,7 @@ services_lib = static_library(
     core_dep,
     compositor_dep,
     wireplumber_dep,
+    pipewire_dep,
     soup_dep,
     json_dep,
     qalculate_dep,
@@ -243,7 +249,16 @@ services_lib = static_library(
 services_dep = declare_dependency(
   link_with: services_lib,
   include_directories: src_inc,
-  dependencies: [core_dep, compositor_dep, wireplumber_dep, soup_dep, qalculate_dep, udev_dep, evdev_dep],
+  dependencies: [
+    core_dep,
+    compositor_dep,
+    wireplumber_dep,
+    pipewire_dep,
+    soup_dep,
+    qalculate_dep,
+    udev_dep,
+    evdev_dep,
+  ],
 )
 
 # ---- The shell's own UI: bar, widgets ---------------------------------------------------------

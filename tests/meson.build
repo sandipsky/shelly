@@ -45,6 +45,7 @@ if catch2_dep.found()
     'test_power_mode.cpp',
     'test_scroll_time.cpp',
     'test_settings_search.cpp',
+    'test_sound.cpp',
     'test_status_widgets.cpp',
     'test_system_font.cpp',
     'test_toast_stack.cpp',

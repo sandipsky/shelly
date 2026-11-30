@@ -62,6 +62,9 @@ threads_dep = dependency('threads')
 # Audio (AUD-04): WirePlumber's client library and its mixer-api and default-nodes-api
 # modules, as in the reference (docs/DECISIONS.md, D127). It brings libpipewire with it.
 wireplumber_dep = dependency('wireplumber-0.5', include_type: 'system')
+# The sound player's streams (SND-11). WirePlumber already brings it; linked by name
+# because its functions are called directly.
+pipewire_dep = dependency('libpipewire-0.3', include_type: 'system')
 # Weather and the place search (WX-01, WX-03): HTTP on the main loop (D2). HTTPS needs
 # glib-networking at run time.
 soup_dep = dependency('libsoup-3.0', include_type: 'system')
@@ -90,6 +93,12 @@ evdev_dep = dependency('libevdev', include_type: 'system')
 # there and stages or installs them under the names the requirements use (DS-30).
 tabler_font = files('assets/tabler.ttf')
 settings_icon = files('assets/settings.svg')
+# SND-10: the sounds that are defaults, under their own names in <data>/sounds.
+sound_names = ['notification.wav', 'usb_insert.wav', 'usb_remove.wav']
+sound_files = []
+foreach name : sound_names
+  sound_files += files('assets' / name)
+endforeach
 
 subdir('data')
 subdir('protocols')

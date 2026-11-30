@@ -280,7 +280,7 @@ Cover: the clock at the display size (96), the date at heading size. Any input s
 
 ### Settings app (`SET-02` to `SET-06`)
 
-A normal window, 960 × 660 by default, 720 × 480 at least, with a 40 px title bar carrying the title and a close button. Sidebar 240 wide: the search field, then the nine entries, each a glyph and a name; the selected one is `surface_container_high`. The page scrolls: a heading, then Cards of Rows, at most 720 wide and centred in wider windows.
+A normal window, 960 × 660 by default, 720 × 480 at least, with a 40 px title bar carrying the title and a close button. Sidebar 240 wide: the search field, then the ten entries (nine until the Sounds page of 2026-11-30, D277), each a glyph and a name; the selected one is `surface_container_high`. The page scrolls: a heading, then Cards of Rows, at most 720 wide and centred in wider windows.
 
 ```
 ┌─ Settings ──────────────────────────────────────────────── [x]┐

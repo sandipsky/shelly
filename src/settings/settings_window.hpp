@@ -42,6 +42,7 @@ namespace shelly::settings {
     void save_size() const;
 
     WidgetAvailability availability_; // Before the context, which refers to it.
+    services::SoundPlayer sounds_;    // The same; connects to PipeWire only once a sound is played.
     Context context_;                 // Before the pages: they hold on to it.
     Sidebar sidebar_;
     Gtk::Stack stack_;

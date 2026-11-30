@@ -116,7 +116,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 |---|---|---|---|---|
 | `SET-01` | Normal window, single instance, three ways to open | Done | M2 | — |
 | `SET-02` | Sidebar with search, page on the right | Done | M2 | — |
-| `SET-03` | Exactly nine entries | Done | M2, M9 screenshots | — |
+| `SET-03` | Exactly ten entries (Sounds since 2026-11-30, D277) | Done | M2, M9 screenshots; the Sounds page offscreen (`docs/TESTING.md`, "Sounds") | — |
 | `SET-04` | Pages of groups of rows | Done | M2; description wraps to two lines (T1) | — |
 | `SET-05` | Same tokens and components | Done | — | — |
 | `SET-06` | Size, minimum, remembered, own title bar | Partly | Floating window in sway (D105) | Tiled and maximized (V5) |
@@ -193,6 +193,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 | `PWR-01`–`PWR-04`, `PWR-10`–`PWR-17` | Power | Owner | Idle state machine with a fake clock; M8 with dbusmock | Q55, Q56, Q58, Q59; real machine §4g |
 | `PWR-05`–`PWR-08`, `PWR-30`–`PWR-38` | Refresh rate and power profile by power source | Owner | `power_mode::Machine` unit tests; read-only on the owner's laptop and Settings offscreen (`docs/TESTING.md`, "Power source values") | An actual switch on plugging in, unplugging and at startup (V13); Q64–Q67; real machine §4g.7 |
 | `PWR-20`–`PWR-24` | Game controllers | Partly | Virtual uinput pads (M8) | A real controller (V11); Q57 |
+| `SND-01`–`SND-17` | Sounds: startup, shutdown, USB, notification | Owner | WAV, USB and notification rules unit-tested; player, service and page against a private PipeWire with a null sink, the recording compared with the files (`docs/TESTING.md`, "Sounds") | Real speakers, a real plug, shutdown and login (V14); Q68–Q72; real machine §4i |
 | `NL-01`–`NL-13` | Night light | Owner | Schedule maths unit tests; M8 | Colours really changing (headless sway refuses ramps); Q60–Q62 |
 
 ## 7. Non-functional

@@ -22,39 +22,55 @@ namespace shelly::services {
     constexpr const char* kManager = "org.freedesktop.login1.Manager";
     constexpr const char* kSession = "org.freedesktop.login1.Session";
 
-    // REF-22: the inhibitor names Shelly, not the reference.
+    // REF-22: the inhibitors name Shelly, not the reference.
     constexpr const char* kWho = "Shelly";
-    constexpr const char* kWhy = "Lock before sleep";
 
   } // namespace
 
-  LoginSession::LoginSession() : manager_(G_BUS_TYPE_SYSTEM, kLogind, kManagerPath, kManager) {
+  LoginSession::LoginSession()
+      : manager_(G_BUS_TYPE_SYSTEM, kLogind, kManagerPath, kManager), sleep_{"sleep", "Lock before sleep"},
+        shutdown_{"shutdown", "Play the shutdown sound"} {
     manager_.signal_changed().connect([this] {
       if (manager_.owned()) {
         find_session();
-        if (want_inhibitor_ && inhibitor_ < 0) {
-          take_sleep_delay();
+        for (Delay* delay : {&sleep_, &shutdown_}) {
+          if (delay->wanted && delay->fd < 0) {
+            take(*delay);
+          }
         }
       } else {
         session_.reset();
         session_path_.clear();
-        release_sleep_delay();
+        // logind is gone and its descriptors with it. The lock screen takes the sleep delay
+        // again at its own moments, as before; the shutdown delay stands for a setting
+        // and is taken again when logind is back.
+        release(sleep_);
+        const bool shutdown_wanted = shutdown_.wanted;
+        release(shutdown_);
+        shutdown_.wanted = shutdown_wanted;
       }
     });
     manager_.signal_signal().connect([this](const std::string& name, GVariant* parameters) {
-      if (name != "PrepareForSleep") {
+      if (name != "PrepareForSleep" && name != "PrepareForShutdown") {
         return;
       }
-      gboolean sleeping = FALSE;
-      g_variant_get(parameters, "(b)", &sleeping);
-      signal_prepare_for_sleep_.emit(sleeping != FALSE);
+      gboolean starting = FALSE;
+      g_variant_get(parameters, "(b)", &starting);
+      if (name == "PrepareForSleep") {
+        signal_prepare_for_sleep_.emit(starting != FALSE);
+      } else {
+        kLog.debug("logind: the machine {}", starting != FALSE ? "is shutting down" : "is not shutting down after all");
+        signal_prepare_for_shutdown_.emit(starting != FALSE);
+      }
     });
   }
 
   LoginSession::~LoginSession() {
     alive_.reset();
-    if (inhibitor_ >= 0) {
-      ::close(inhibitor_);
+    for (const Delay* delay : {&sleep_, &shutdown_}) {
+      if (delay->fd >= 0) {
+        ::close(delay->fd);
+      }
     }
   }
 
@@ -131,20 +147,26 @@ namespace shelly::services {
     });
   }
 
-  void LoginSession::take_sleep_delay() {
-    want_inhibitor_ = true;
-    if (inhibitor_ >= 0 || inhibiting_ || !manager_.owned()) {
+  void LoginSession::take_sleep_delay() { take(sleep_); }
+  void LoginSession::release_sleep_delay() { release(sleep_); }
+  void LoginSession::take_shutdown_delay() { take(shutdown_); }
+  void LoginSession::release_shutdown_delay() { release(shutdown_); }
+
+  void LoginSession::take(Delay& delay) {
+    delay.wanted = true;
+    if (delay.fd >= 0 || delay.asking || !manager_.owned()) {
       return;
     }
-    inhibiting_ = true;
+    delay.asking = true;
     struct Call {
       LoginSession* self;
+      Delay* delay; // A member of `self`: valid while `alive` is.
       std::weak_ptr<bool> alive;
     };
     g_dbus_connection_call_with_unix_fd_list(
         manager_.connection(), kLogind, kManagerPath, kManager, "Inhibit",
-        g_variant_new("(ssss)", "sleep", kWho, kWhy, "delay"), G_VARIANT_TYPE("(h)"), G_DBUS_CALL_FLAGS_NONE, -1,
-        nullptr, nullptr,
+        g_variant_new("(ssss)", delay.what, kWho, delay.why, "delay"), G_VARIANT_TYPE("(h)"), G_DBUS_CALL_FLAGS_NONE,
+        -1, nullptr, nullptr,
         [](GObject* source, GAsyncResult* result, gpointer data) {
           std::unique_ptr<Call> call(static_cast<Call*>(data));
           GUnixFDList* fds = nullptr;
@@ -170,32 +192,32 @@ namespace shelly::services {
             g_clear_error(&error);
             return;
           }
-          LoginSession* self = call->self;
-          self->inhibiting_ = false;
+          Delay& taken = *call->delay;
+          taken.asking = false;
           if (fd < 0) {
-            kLog.warning("cannot delay sleep to lock first: {}", error != nullptr ? error->message : "no descriptor");
+            kLog.warning("cannot delay {}: {}", taken.what, error != nullptr ? error->message : "no descriptor");
             g_clear_error(&error);
             return;
           }
-          // A child that inherited it would hold the sleep off for InhibitDelayMaxSec.
+          // A child that inherited it would hold the machine up for InhibitDelayMaxSec.
           ::fcntl(fd, F_SETFD, ::fcntl(fd, F_GETFD) | FD_CLOEXEC);
-          if (!self->want_inhibitor_) {
+          if (!taken.wanted) {
             ::close(fd);
             return;
           }
-          self->inhibitor_ = fd;
-          kLog.debug("holding a sleep delay inhibitor");
+          taken.fd = fd;
+          kLog.debug("holding a {} delay inhibitor", taken.what);
         },
-        new Call{this, alive_}
+        new Call{this, &delay, alive_}
     );
   }
 
-  void LoginSession::release_sleep_delay() {
-    want_inhibitor_ = false;
-    if (inhibitor_ >= 0) {
-      ::close(inhibitor_);
-      inhibitor_ = -1;
-      kLog.debug("released the sleep delay inhibitor");
+  void LoginSession::release(Delay& delay) {
+    delay.wanted = false;
+    if (delay.fd >= 0) {
+      ::close(delay.fd);
+      delay.fd = -1;
+      kLog.debug("released the {} delay inhibitor", delay.what);
     }
   }
 

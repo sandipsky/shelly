@@ -2,6 +2,7 @@
 
 #include "core/config/schema.hpp"
 #include "core/config/store.hpp"
+#include "services/sound_player.hpp"
 #include "services/system_font.hpp"
 #include "settings/availability.hpp"
 
@@ -25,6 +26,8 @@ namespace shelly::settings {
     services::SystemFont& system_font;
     // Whether each widget can show anything here, for the widget editor's hint (WGT-03).
     WidgetAvailability& availability;
+    // Plays a sound the user is choosing, and checks that a file can be played (SND-10).
+    services::SoundPlayer& sounds;
     // Opens a page or sub-page. Set by the window.
     std::function<void(const Location&)> navigate;
   };

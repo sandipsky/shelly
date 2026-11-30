@@ -6,6 +6,7 @@
 
 #include "core/audio.hpp"
 #include "core/log.hpp"
+#include "services/wireplumber.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -46,14 +47,6 @@ namespace shelly::services {
       return {};
     }
 
-    void init_wireplumber() {
-      static const bool done = [] {
-        wp_init(static_cast<WpInitFlags>(WP_INIT_PIPEWIRE | WP_INIT_SPA_TYPES));
-        return true;
-      }();
-      (void)done;
-    }
-
     std::string property_of(WpPipewireObject* object, const char* key) {
       const gchar* value = wp_pipewire_object_get_property(object, key);
       return value != nullptr ? value : "";
@@ -84,7 +77,7 @@ namespace shelly::services {
   };
 
   AudioService::AudioService() : reconnect_delay_ms_(kReconnectInitialMs), alive_(std::make_shared<bool>(true)) {
-    init_wireplumber();
+    ensure_wireplumber();
     connect();
   }
 

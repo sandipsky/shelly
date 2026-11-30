@@ -37,7 +37,7 @@ namespace shelly::settings {
   } // namespace
 
   SettingsWindow::SettingsWindow(config::Store& store, services::SystemFont& system_font)
-      : availability_(store), context_{store, system_font, availability_, {}},
+      : availability_(store), context_{store, system_font, availability_, sounds_, {}},
         presence_banner_(Gtk::Orientation::HORIZONTAL, tokens::space_3),
         error_banner_(Gtk::Orientation::HORIZONTAL, tokens::space_3),
         error_dismiss_(glyphs::glyph("x"), "Dismiss", ui::IconButton::Size::Small) {

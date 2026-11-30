@@ -32,6 +32,7 @@ namespace shelly::services {
   class PowerProfilesService;
   class ScreenSaverService;
   class SessionService;
+  class SoundService;
   class SystemFont;
   class SystemMonitor;
   class TimeService;
@@ -119,6 +120,7 @@ namespace shelly {
     std::unique_ptr<services::CalculatorService> calculator_;
     std::unique_ptr<services::ClipboardService> clipboard_;
     std::unique_ptr<services::NotificationService> notifications_;
+    std::unique_ptr<services::SoundService> sounds_; // Hears the notifications, logind and the lock.
     std::unique_ptr<services::LockKeysService> lock_keys_;
     std::unique_ptr<services::WallpaperService> wallpaper_;
     std::vector<std::string> reported_problems_; // CFG-03: each reported once while it stays.

@@ -545,6 +545,11 @@ namespace shelly::services {
     }
     request.category = hint_string(hints, "category");
     request.desktop_entry = hint_string(hints, "desktop-entry");
+    // SND-16: the specification's hint for a notification that brings its own sound, or
+    // wants none.
+    if (dbus::Variant silent = dbus::lookup(hints, "suppress-sound")) {
+      request.suppress_sound = dbus::as_bool(silent.get(), false);
+    }
 
     // The icon: app_icon, replaced by an image-path hint (svc.cpp:262-292).
     const std::string icon = notifications::truncate_utf8(app_icon != nullptr ? app_icon : "");

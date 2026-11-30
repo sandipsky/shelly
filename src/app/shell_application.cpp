@@ -21,6 +21,7 @@
 #include "services/power_profiles_service.hpp"
 #include "services/screensaver_service.hpp"
 #include "services/session_service.hpp"
+#include "services/sound_service.hpp"
 #include "services/system_font.hpp"
 #include "services/system_monitor.hpp"
 #include "services/time_service.hpp"
@@ -279,6 +280,10 @@ namespace shelly {
 
     // NOT-01: the notification daemon and its history ($XDG_STATE_HOME/shelly, NOT-05).
     notifications_ = std::make_unique<services::NotificationService>(*apps_, paths::state_dir());
+    // §6.11: the event sounds: startup, shutdown, USB devices and notifications.
+    sounds_ = std::make_unique<services::SoundService>(
+        services::SoundService::Peers{*config_, *notifications_, *lock_, *login_}
+    );
     follow_notification_settings();
     for (const char* key :
          {"notification.enable_daemon", "notification.keep_dismissed_in_history",

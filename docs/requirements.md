@@ -147,6 +147,7 @@ Read these first, in this order: `ARCHITECTURE.md`, `CONTRIBUTING.md`, `example.
 | OSD | `[osd]`, `[osd.kinds]` |
 | Power | `[idle]` (mechanics only; the settings model is Shelly's own) |
 | Night light | `[nightlight]`, schedule keys of `[location]` |
+| Sounds | Nothing: Shelly's own feature (§6.11). The reference's sound player and its `[audio]` sound keys are not ported |
 
 ---
 
@@ -397,7 +398,7 @@ Scroll directions and step sizes follow the reference.
 
 - **`SET-01`** `shelly-settings` is a normal application window (not a layer surface), single instance. It opens through `shelly msg settings`, its desktop entry, or the launcher.
 - **`SET-02`** Layout: a sidebar on the left with a search field at the top and the navigation list below it; the selected page on the right.
-- **`SET-03`** The sidebar contains exactly these nine entries, in this order, each with a Tabler glyph. Nothing else: no About, no General, no extra pages.
+- **`SET-03`** The sidebar contains exactly these ten entries, in this order, each with a Tabler glyph. Nothing else: no About, no General, no extra pages. (Sounds was added on the owner's request on 2026-11-30.)
 
 | # | Entry | Section |
 |---|---|---|
@@ -408,8 +409,9 @@ Scroll directions and step sizes follow the reference.
 | 5 | Lock Screen | §6.6 |
 | 6 | Notifications | §6.7 |
 | 7 | OSD | §6.8 |
-| 8 | Power | §6.9 |
-| 9 | Night Light | §6.10 |
+| 8 | Sounds | §6.11 |
+| 9 | Power | §6.9 |
+| 10 | Night Light | §6.10 |
 
 - **`SET-04`** A page is a title and one or more titled groups (cards) of rows. A row is a label, an optional description, and one control aligned to the right. The description wraps to at most two lines; longer text ends in an ellipsis and is shown in full as a tooltip.
 - **`SET-05`** The Settings app uses the same tokens and components as the shell (§4) and is visually indistinguishable in style.
@@ -867,6 +869,27 @@ on controller input while screens are off because of Shelly:    turn them back o
 - **`NL-12`** If the compositor lacks gamma control, the page is disabled with a reason.
 - **`NL-13`** Dropped: locating by IP address (`REF-20`) and the reference's scheduled brightness (a brightness feature, not night light).
 
+### 6.11 Sounds `[NEW]`
+
+Asked for by the owner on 2026-11-30: a short sound for each of five events, each chosen in Settings. The page is one group, "Events", of five rows.
+
+| ID | Setting | Played when | Default |
+|---|---|---|---|
+| `SND-01` | Startup | Shelly starts for the first time in a login session (`SND-13`) | No sound |
+| `SND-02` | Shutdown | The machine is about to power off or restart (`SND-14`) | No sound |
+| `SND-03` | USB device connected | A USB device is plugged in (`SND-15`) | `usb_insert.wav` |
+| `SND-04` | USB device removed | A USB device is pulled out (`SND-15`) | `usb_remove.wav` |
+| `SND-05` | Notification | A notification's toast appears (`SND-16`) | `notification.wav` |
+
+- **`SND-10`** Each setting is a sound file. Its row has a field showing the file, a button that plays it, and a button that chooses a WAV file from a file dialog; the field can also be edited by hand. An empty field is no sound. The three defaults are the owner's files in `assets/`, installed in the data directory's `sounds` folder; a value that is a bare file name (`notification.wav`) names a file there, anything else is a path, where a leading `~` is the home directory. Config table `[sounds]`: `startup`, `shutdown`, `usb_insert`, `usb_remove`, `notification`.
+- **`SND-11`** Sounds are played through PipeWire as a stream with the role of a notification on the default output; the system volume and mute apply. There is no volume setting, no sound theme and no master switch: an event is silenced by emptying its field. `[ASSUMED]` Files are WAV: PCM of 8, 16, 24 or 32 bits or float of 32 or 64 bits, 1 to 8 channels, at most 16 MiB. A file that cannot be played is logged, and Settings does not store it: the field shows why.
+- **`SND-12`** Files are read off the main loop (`NFR-01`). A sound asked for again while it is still playing is not started a second time.
+- **`SND-13`** Startup: once for each login session, not again when the shell is restarted in the same session. PipeWire may come up after the shell at login; the sound is tried for up to 10 seconds. `[ASSUMED]`
+- **`SND-14`** Shutdown: on logind's `PrepareForShutdown`, whoever asked for the power-off or restart. A "delay" inhibitor, held only while a shutdown sound is set, lets it play; it is released when the sound ends, at the latest after 4 seconds (logind waits 5 by default). Logging out plays nothing. `[ASSUMED]`
+- **`SND-15`** USB: devices of the kernel's `usb` subsystem, from udev. Not heard: root hubs; devices the kernel calls fixed (a built-in webcam, a Bluetooth adapter being switched on or off); devices already plugged in when Shelly starts; anything from the moment the machine prepares to sleep until 5 seconds after it is back, and once it is shutting down. Devices arriving together (a hub, a dock) are one sound: a plug within a second of the last one is silent; the same for removals. A removal is heard only for a device whose arrival would have been. `[ASSUMED]`
+- **`SND-16`** Notification: when the toast of a new notification appears. Not for an update of a notification that is already shown, not in Do Not Disturb (unless the notification bypasses it), not for one a filter hides, not while the session is locked (`LOCK-24`), and not when the sender set the `suppress-sound` hint. `[ASSUMED]`
+- **`SND-17`** Without PipeWire nothing plays and nothing fails (`NFR-04`); the rows are disabled with the reason (`SET-15`).
+
 ---
 
 ## 7. Non-functional requirements
@@ -962,6 +985,7 @@ The brief left these open. Each row states what this document assumed; everythin
 | 18 | OSD kinds (`OSD-02`) | Only kinds with a matching Shelly feature, plus lock keys. | Add or remove kinds. |
 | 19 | ★ Power (`PWR-01`–`04`, `PWR-17`) | The four timeouts and their defaults as listed. **Decided by the owner (2026-11-16):** the session locks 2 seconds after an idle timeout turns the screens off; there is no separate lock timeout. Locking also happens before suspend. Controllers also block suspend. | A separate lock timeout; different defaults. |
 | 19a | Power source values (`PWR-05`–`08`, `PWR-30`–`38`) | **Asked for by the owner (2026-11-29):** a refresh rate and a power profile for each power source, applied when the charger is plugged in or unplugged and at startup. Assumed: all four default to "Don't change"; only the built-in display's rate is switched; a value chosen by hand stays until the next change of source. | Enforce the values continuously; switch external monitors too; other defaults. |
+| 19b | Sounds (`SND-01`–`SND-17`) | **Asked for by the owner (2026-11-30):** sounds for startup, shutdown, USB insert, USB remove and notifications, the owner's three WAV files as defaults and any WAV file by choice. Assumed: WAV only; no volume, theme or master switch; startup once per login session; shutdown also on restart; built-in USB devices and devices that come back after sleep are silent; a notification's sound goes with its toast. | A sound theme, more formats, a volume slider; sounds while locked. |
 | 20 | Lock screen (`LOCK-04`) | Sign-in returns to the cover after 30 s without input. | Different timeout, or never. |
 | 21 | Night light | No bar widget or shortcut; it is controlled from Settings. | — |
 | 22 | ★ Not in the brief, therefore excluded | System tray, media controls, polkit agent, keyboard-layout indicator. Tray-only applications will have no icon in Shelly. | Add a tray widget. |
@@ -1082,6 +1106,13 @@ screen_off_after = 600
 suspend_after = 0
 refresh_rate = 0
 power_profile = "unchanged"
+
+[sounds]                    # a file name alone is one of Shelly's own sounds; "" = no sound
+startup = ""
+shutdown = ""
+usb_insert = "usb_insert.wav"
+usb_remove = "usb_remove.wav"
+notification = "notification.wav"
 
 [wallpaper]                 # reference keys, incl. [wallpaper.automation]
 [backdrop]                  # reference keys

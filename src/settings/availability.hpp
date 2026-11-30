@@ -61,6 +61,9 @@ namespace shelly::settings {
     // The profiles power-profiles-daemon offers; empty while it is away.
     [[nodiscard]] const std::vector<std::string>& power_profiles() const { return profiles_.profiles(); }
 
+    // Why no sound can be played here (SND-17, SET-15): PipeWire is not running.
+    [[nodiscard]] std::optional<std::string> sound_reason() const;
+
     // Why night light cannot work here (NL-12): no wlr-gamma-control.
     [[nodiscard]] std::optional<std::string> night_light_reason() const;
 

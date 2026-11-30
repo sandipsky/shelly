@@ -89,6 +89,8 @@ namespace shelly::notifications {
     std::string category;
     std::string desktop_entry;
     std::string glyph; // Internal notifications: a Tabler glyph name in place of an icon.
+    // The sender's "suppress-sound" hint (SND-16).
+    bool suppress_sound = false;
 
     std::int64_t received_ms = 0;          // Steady clock.
     std::optional<std::int64_t> expiry_ms; // Steady clock; nothing while it does not expire.
@@ -117,6 +119,7 @@ namespace shelly::notifications {
     std::string category;
     std::string desktop_entry;
     std::string glyph;
+    bool suppress_sound = false;
   };
 
   struct HistoryEntry {

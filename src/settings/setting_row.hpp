@@ -4,6 +4,7 @@
 #include "settings/context.hpp"
 #include "ui/components/icon_button.hpp"
 #include "ui/components/row.hpp"
+#include "ui/components/text_field.hpp"
 
 #include <functional>
 #include <memory>
@@ -45,6 +46,10 @@ namespace shelly::settings {
     // WALL-02: GTK's file dialog in folder mode, as the launcher's SVG choice (point 19).
     void choose_folder();
     void choose_file();
+    // SND-10: a sound is stored once it is known to play; chosen from a file dialog; heard.
+    void store_sound(std::string value);
+    void choose_sound();
+    void play_sound(const std::string& value);
     void connect_sources();
     void refresh();
     void write(config::Value value);
@@ -60,6 +65,7 @@ namespace shelly::settings {
     Gtk::Box controls_;
     ui::IconButton reset_;
     Gtk::Widget* control_ = nullptr;
+    ui::TextField* sound_field_ = nullptr;           // The field of a sound row (SND-10).
     std::function<void(const config::Value&)> show_; // Puts a value into the control without writing it.
     // PWR-32: fills a list that depends on the machine, and what it last put there.
     std::function<void()> refill_;

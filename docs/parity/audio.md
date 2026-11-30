@@ -66,7 +66,7 @@ Validation in the reference: `show_glyph` and `show_label` cannot both be false 
 |---|---|---|---|---|---|
 | `enable_overdrive` | bool | `false` | — | Ceiling 1.5 instead of 1.0 for sliders and volume commands (`maxAudioVolume`) | Dropped: `AUD-02` caps at 100 %. Shelly behaves as `false` everywhere |
 | `colorize_icons` | bool | `false` | — | Tint application icons in the control center mixer | Dropped: per-application streams are not in `AUD-03`; control center is a non-goal |
-| `enable_sounds` | bool | `true` (`example.toml:327` writes `false`) | — | Master switch for shell sounds | Dropped: Shelly plays no sounds (§6 has no such feature, `SCOPE-01`) |
+| `enable_sounds` | bool | `true` (`example.toml:327` writes `false`) | — | Master switch for shell sounds | Dropped: the reference's sounds are not ported. Shelly's own event sounds (§6.11, since 2026-11-30) have one file setting per event and none of these keys |
 | `enable_volume_sounds`, `enable_notification_sounds`, `enable_power_sounds`, `enable_screenshot_sounds` | bool | `true` | — | Per-event sounds | Dropped with `enable_sounds` |
 | `sound_volume` | float | `0.5` | 0.0 to 1.0, step 0.01 | Sound level | Dropped with `enable_sounds` |
 | `sound_theme` | string | `"freedesktop"` | installed theme | Sound theme | Dropped with `enable_sounds` |
@@ -328,7 +328,7 @@ The OSD shows `pct` and the same glyph rule. Its click sound is dropped with `[a
 | EasyEffects profiles (row, `effects_profile_glyphs`, tooltip row) | Not in the requirements |
 | Privacy tracking (links, clients, camera V4L2 scan, `hide_when_inactive`) | Privacy indicator is a non-goal (§1.3) |
 | Spectrum (`PipeWireSpectrum`), `spectrum_frame_rate` | Audio visualizer is a non-goal |
-| Sound player and every sound key | No such feature in §6 (`SCOPE-01`) |
+| Sound player and every sound key | Not ported. §6.11's sounds are Shelly's own: a PipeWire stream per WAV file (`services/sound_player.*`, D278) |
 | Overdrive (`enable_overdrive`, 150 % ceiling) | `AUD-02` caps at 100 % |
 | Middle click settings | `DS-44` (right click mute is kept, D266) |
 | IPC `volume-set`, `volume-up`, `volume-down`, `volume-mute`, `mic-*`, `volume-osd`, `mic-volume-osd` | Not in `IPC-01` (`SCOPE-01`) |

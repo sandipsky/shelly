@@ -38,12 +38,12 @@ namespace shelly::config {
 
   [[nodiscard]] std::string_view type_name(Type type);
 
-  // The nine Settings pages, in sidebar order (SET-03).
-  enum class Page { Appearance, Bar, Wallpaper, Launcher, LockScreen, Notifications, Osd, Power, NightLight };
+  // The ten Settings pages, in sidebar order (SET-03).
+  enum class Page { Appearance, Bar, Wallpaper, Launcher, LockScreen, Notifications, Osd, Sounds, Power, NightLight };
 
-  inline constexpr std::array<Page, 9> kPages = {
-      Page::Appearance,    Page::Bar, Page::Wallpaper, Page::Launcher,   Page::LockScreen,
-      Page::Notifications, Page::Osd, Page::Power,     Page::NightLight,
+  inline constexpr std::array<Page, 10> kPages = {
+      Page::Appearance,    Page::Bar, Page::Wallpaper, Page::Launcher, Page::LockScreen,
+      Page::Notifications, Page::Osd, Page::Sounds,    Page::Power,    Page::NightLight,
   };
 
   [[nodiscard]] std::string_view page_title(Page page);
@@ -63,6 +63,7 @@ namespace shelly::config {
     Chips,       // A List: one toggle chip per choice, any number on (the wallpaper's effect pool, WALL-02).
     FolderField, // A path: a text field with a button that chooses a folder (WALL-02).
     FileField,   // A path: a text field with a button that chooses an image file (LOCK-07).
+    SoundField,  // A sound: a text field with buttons that play it and choose a WAV file (SND-10).
     Custom,      // Edited by a bespoke editor (widget editor, action list, pickers), not a generated row.
   };
 

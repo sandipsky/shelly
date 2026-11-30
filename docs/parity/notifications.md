@@ -194,7 +194,7 @@ While DND is on, Respect notifications show no toast; turning DND on removes tho
 | 3 | Shadow room | No shadow | The surface keeps room for the shadow around the stack; where `offset_x` or `offset_y` is smaller than that room the shadow is cut at the screen edge |
 | 4 | Remote images | Downloaded over HTTP into `/tmp` | Not fetched (`REF-20`, `NFR-05`: only Open-Meteo); the toast falls back to the glyph |
 | 5 | Reading images | `image-path` read and decoded on the main thread at ingest | Read and decoded on a worker (`NFR-01`); `Notify` answers once the picture is in, and notifications are handled in arrival order. A local `app_icon` path is decoded the same way, so the UI never reads files |
-| 6 | Sound | Plays `message-new-instant` when `[audio] enable_notification_sounds` and the filter's `play_sound` allow | Shelly plays no sounds: `[audio]` is not a Shelly section and no requirement asks for sound. `play_sound` dropped; asked as a question |
+| 6 | Sound | Plays `message-new-instant` when `[audio] enable_notification_sounds` and the filter's `play_sound` allow | Not ported: `[audio]` is not a Shelly section, and `play_sound` is dropped. Since 2026-11-30 Shelly plays its own notification sound, a WAV file chosen on the Sounds page, when a new notification's toast appears (`SND-05`, `SND-16`, D279) |
 | 7 | Critical timeout | Expires like any other (−1 → 6 s) | As the reference; asked, since the specification suggests critical notifications stay until dismissed |
 | 8 | DND across restarts | In memory, off at start | As the reference |
 | 9 | Low urgency | Toast, no history | As the reference |
