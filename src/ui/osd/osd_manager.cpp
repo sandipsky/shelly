@@ -40,7 +40,8 @@ namespace shelly::ui {
     std::int64_t now_ms() { return g_get_monotonic_time() / 1000; }
 
     osd::AudioTracker::Device device_of(const services::AudioDevice& device) {
-      return osd::AudioTracker::Device{device.present, device.id, device.label, device.level, device.muted};
+      return osd::AudioTracker::Device{device.present, device.id,    device.label,
+                                       device.level,   device.muted, device.headphones};
     }
 
     // How a position anchors (docs/parity/osd.md, "Surface").

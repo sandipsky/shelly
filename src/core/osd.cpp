@@ -32,10 +32,10 @@ namespace shelly::osd {
 
   std::string percent_text(double level) { return std::format("{} %", audio::percent(level)); }
 
-  Content volume_content(bool input, double level, bool muted) {
+  Content volume_content(bool input, double level, bool muted, bool headphones) {
     Content content;
     content.kind = input ? Kind::VolumeInput : Kind::VolumeOutput;
-    content.glyph = input ? audio::input_glyph(level, muted) : audio::output_glyph(level, muted);
+    content.glyph = input ? audio::input_glyph(level, muted) : audio::output_glyph(level, muted, headphones);
     content.text = percent_text(level);
     content.level = std::clamp(level, 0.0, 1.0);
     content.inactive = muted;
@@ -43,10 +43,10 @@ namespace shelly::osd {
     return content;
   }
 
-  Content device_content(bool input, const std::string& name, bool muted) {
+  Content device_content(bool input, const std::string& name, bool muted, bool headphones) {
     Content content;
     content.kind = input ? Kind::VolumeInput : Kind::VolumeOutput;
-    content.glyph = input ? audio::input_glyph(1.0, muted) : audio::output_glyph(1.0, muted);
+    content.glyph = input ? audio::input_glyph(1.0, muted) : audio::output_glyph(1.0, muted, headphones);
     content.text = name;
     content.inactive = muted;
     return content;
@@ -156,10 +156,10 @@ namespace shelly::osd {
         // The default output went away: nothing to show, and the input waits.
         hold_input_until_ms_ = now_ms + kInputHoldAfterSwitchMs;
       } else if (switched(output_, output)) {
-        shown = device_content(false, output.label, output.muted);
+        shown = device_content(false, output.label, output.muted, output.headphones);
         hold_input_until_ms_ = now_ms + kInputHoldAfterSwitchMs;
       } else if (output.present && moved(*output_, output)) {
-        shown = volume_content(false, output.level, output.muted);
+        shown = volume_content(false, output.level, output.muted, output.headphones);
         hold_input_until_ms_ = now_ms + kInputHoldAfterOutputMs;
       }
     }
@@ -188,7 +188,7 @@ namespace shelly::osd {
       output_ = device;
       hold_input_until_ms_ = now_ms + kInputHoldAfterOutputMs;
     }
-    return volume_content(input, device.level, device.muted);
+    return volume_content(input, device.level, device.muted, device.headphones);
   }
 
   // ---- Brightness ---------------------------------------------------------------------------------

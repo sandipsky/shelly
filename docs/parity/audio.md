@@ -88,6 +88,8 @@ Shelly's only audio key stays `widget.audio.show_percentage` (plus `visible`). N
 | `v < 0.4` (raw value, not `pct`) | `volume-low` | `volume-2` |
 | otherwise | `volume-high` | `volume` |
 
+Shelly adds a headset while the output is headphones, wired or Bluetooth: `headset`, or `headset-off` in the first row's state (`AUD-05`, D304, D305). The reference has no such rule.
+
 Input, used in the popup: muted or `pct == 0` → `microphone-mute` = `microphone-off`; else `microphone`. All four font names exist in `tabler.ttf` and are outline glyphs; none is `-filled`. (`volume-3` is the crossed speaker; the reference does not use it.)
 
 **Colour.** Muted: glyph and label in `mute_color`, default the `error` role (`volume_widget.cpp:139`, `148`). Otherwise the widget foreground.

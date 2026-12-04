@@ -22,14 +22,25 @@ namespace shelly::audio {
   // round(max(0, level) * 100), half away from zero, as the reference.
   [[nodiscard]] int percent(double level);
 
-  // The reference's audio glyphs (src/pipewire/audio_glyphs.cpp), as font names.
-  [[nodiscard]] glyphs::Glyph output_glyph(double level, bool muted);
+  // The reference's audio glyphs (src/pipewire/audio_glyphs.cpp), as font names. On
+  // headphones the output is a headset instead (AUD-05): `headset`, or `headset-off`
+  // where the speaker would be `volume-off`.
+  [[nodiscard]] glyphs::Glyph output_glyph(double level, bool muted, bool headphones = false);
   [[nodiscard]] glyphs::Glyph input_glyph(double level, bool muted);
 
   // Where a scroll of `steps` (positive is up, louder) takes the level `base` (AUD-02):
   // 5 % a step, never above 100 %. A scroll up never lowers a level that another program
   // set above 100 %; a scroll down from there lands at 100 % at most.
   [[nodiscard]] double scroll_target(double base, int steps);
+
+  // AUD-05: whether the default output is worn on the head, wired, USB or Bluetooth.
+  // `form_factor` is its device's device.form-factor; `port_type` and `route_name` are
+  // the port.type and name of the device's active route for it. Any of: a form factor of
+  // headphone, headset or hands-free (Bluetooth, USB headsets); a port type of headphones,
+  // headset or handsfree (the jack, Bluetooth); a route named for headphones or a headset
+  // (UCM cards, which may not type their ports).
+  [[nodiscard]] bool
+  is_headphones(std::string_view form_factor, std::string_view port_type, std::string_view route_name);
 
   // A node's name as the reference shows it: node.description, else node.nick, else
   // node.name.

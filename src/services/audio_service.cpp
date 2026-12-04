@@ -9,11 +9,16 @@
 #include "services/wireplumber.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <giomm/file.h>
 #include <glibmm/main.h>
+#include <optional>
+#include <spa/param/route.h>
+#include <spa/pod/parser.h>
+#include <string_view>
 #include <wp/wp.h>
 
 namespace shelly::services {
@@ -50,6 +55,70 @@ namespace shelly::services {
     std::string property_of(WpPipewireObject* object, const char* key) {
       const gchar* value = wp_pipewire_object_get_property(object, key);
       return value != nullptr ? value : "";
+    }
+
+    // The port.type and name of a device's active output route, from the Route params
+    // WirePlumber keeps for it. `profile_device` is the sink's card.profile.device, which
+    // tells the routes of a card's several outputs apart; without one any output will do.
+    struct Route {
+      std::string port_type;
+      std::string name;
+    };
+
+    std::optional<Route> output_route(WpPipewireObject* device, std::optional<int> profile_device) {
+      WpIterator* routes = wp_pipewire_object_enum_params_sync(device, "Route", nullptr);
+      if (routes == nullptr) {
+        return std::nullopt;
+      }
+      std::optional<Route> found;
+      GValue item = G_VALUE_INIT;
+      while (!found && wp_iterator_next(routes, &item) != FALSE) {
+        const spa_pod* pod = wp_spa_pod_get_spa_pod(static_cast<WpSpaPod*>(g_value_get_boxed(&item)));
+        spa_pod_parser parser;
+        spa_pod_parser_pod(&parser, pod);
+        spa_pod_frame frame;
+        std::uint32_t direction = 0;
+        std::int32_t index = -1;
+        const char* name = nullptr;
+        const spa_pod* info = nullptr;
+        if (spa_pod_parser_push_object(&parser, &frame, SPA_TYPE_OBJECT_ParamRoute, nullptr) == 0) {
+          const int parsed = spa_pod_parser_get(
+              &parser, SPA_PARAM_ROUTE_direction, SPA_POD_Id(&direction), SPA_PARAM_ROUTE_device, SPA_POD_Int(&index),
+              SPA_PARAM_ROUTE_name, SPA_POD_String(&name), SPA_PARAM_ROUTE_info, SPA_POD_OPT_Pod(&info), 0
+          );
+          spa_pod_parser_pop(&parser, &frame);
+          if (parsed >= 0 && direction == SPA_DIRECTION_OUTPUT && (!profile_device || index == *profile_device)) {
+            Route route;
+            route.name = name != nullptr ? name : "";
+            // info: Struct(Int n, then n pairs of String key, String value).
+            spa_pod_parser pairs;
+            spa_pod_frame pairs_frame;
+            std::int32_t count = 0;
+            if (info != nullptr) {
+              spa_pod_parser_pod(&pairs, info);
+              if (spa_pod_parser_push_struct(&pairs, &pairs_frame) == 0) {
+                if (spa_pod_parser_get_int(&pairs, &count) == 0) {
+                  for (std::int32_t i = 0; i < count; ++i) {
+                    const char* key = nullptr;
+                    const char* value = nullptr;
+                    if (spa_pod_parser_get_string(&pairs, &key) < 0 || spa_pod_parser_get_string(&pairs, &value) < 0) {
+                      break;
+                    }
+                    if (key != nullptr && value != nullptr && std::string_view{key} == "port.type") {
+                      route.port_type = value;
+                    }
+                  }
+                }
+                spa_pod_parser_pop(&pairs, &pairs_frame);
+              }
+            }
+            found = std::move(route);
+          }
+        }
+        g_value_unset(&item);
+      }
+      wp_iterator_unref(routes);
+      return found;
     }
 
     void emit_mixer_write(WpPlugin* mixer, guint id, const char* key, GVariant* value) {
@@ -131,6 +200,36 @@ namespace shelly::services {
     handlers_.emplace_back(nodes_, g_signal_connect(nodes_, "object-added", G_CALLBACK(on_nodes), this));
     handlers_.emplace_back(nodes_, g_signal_connect(nodes_, "object-removed", G_CALLBACK(on_nodes), this));
     wp_core_install_object_manager(core_, nodes_);
+
+    // The devices, with their routes: a jack plugged in switches the card's route, which
+    // turns the output glyph into a headset (AUD-05).
+    devices_ = wp_object_manager_new();
+    wp_object_manager_add_interest(devices_, WP_TYPE_DEVICE, nullptr);
+    wp_object_manager_request_object_features(
+        devices_, WP_TYPE_DEVICE,
+        static_cast<WpObjectFeatures>(WP_PIPEWIRE_OBJECT_FEATURES_MINIMAL | WP_PIPEWIRE_OBJECT_FEATURE_PARAM_ROUTE)
+    );
+    const auto on_device_added = +[](WpObjectManager*, gpointer object, gpointer data) {
+      auto* self = static_cast<AudioService*>(data);
+      const auto on_params = +[](WpPipewireObject*, const gchar* id, gpointer watch) {
+        const auto* pending = static_cast<const Pending*>(watch);
+        if (!pending->alive.expired()
+            && pending->self->generation_ == pending->generation
+            && g_strcmp0(id, "Route") == 0) {
+          pending->self->refresh();
+        }
+      };
+      // Held as long as the device lives, which may outlast the service or its connection:
+      // the watch checks both before it reaches back.
+      g_signal_connect_data(
+          object, "params-changed", G_CALLBACK(on_params), new Pending{self, self->alive_, self->generation_, false},
+          +[](gpointer watch, GClosure*) { delete static_cast<Pending*>(watch); }, GConnectFlags{}
+      );
+      self->refresh();
+    };
+    handlers_.emplace_back(devices_, g_signal_connect(devices_, "object-added", G_CALLBACK(on_device_added), this));
+    handlers_.emplace_back(devices_, g_signal_connect(devices_, "object-removed", G_CALLBACK(on_nodes), this));
+    wp_core_install_object_manager(core_, devices_);
 
     const auto on_loaded = +[](GObject* source, GAsyncResult* result, gpointer data) {
       std::unique_ptr<Pending> pending{static_cast<Pending*>(data)};
@@ -219,6 +318,7 @@ namespace shelly::services {
     g_clear_object(&mixer_);
     g_clear_object(&defaults_);
     g_clear_object(&nodes_);
+    g_clear_object(&devices_);
     if (core_ != nullptr) {
       if (wp_core_is_connected(core_) != FALSE) {
         wp_core_disconnect(core_);
@@ -315,6 +415,9 @@ namespace shelly::services {
     device.label = audio::device_label(
         property_of(node, "node.description"), property_of(node, "node.nick"), property_of(node, "node.name")
     );
+    if (std::string_view{media_class} == "Audio/Sink") {
+      device.headphones = plays_on_headphones(node);
+    }
     g_object_unref(node);
 
     // The level is unknown until the mixer has it: no made-up 100 % meanwhile.
@@ -335,6 +438,32 @@ namespace shelly::services {
     device.level = std::max(0.0, level);
     device.muted = muted != FALSE;
     return device;
+  }
+
+  bool AudioService::plays_on_headphones(WpPipewireObject* node) const {
+    const std::string device_id = property_of(node, "device.id");
+    if (device_id.empty()) {
+      return false; // A virtual sink (a filter, a loopback) has no device behind it.
+    }
+    auto* device = static_cast<WpPipewireObject*>(wp_object_manager_lookup(
+        devices_, WP_TYPE_DEVICE, WP_CONSTRAINT_TYPE_PW_GLOBAL_PROPERTY, "object.id", "=s", device_id.c_str(), nullptr
+    ));
+    if (device == nullptr) {
+      return false;
+    }
+    std::optional<int> profile_device;
+    const std::string profile = property_of(node, "card.profile.device");
+    int index = 0;
+    if (const auto [end, error] = std::from_chars(profile.data(), profile.data() + profile.size(), index);
+        error == std::errc{} && end == profile.data() + profile.size() && !profile.empty()) {
+      profile_device = index;
+    }
+    const std::optional<Route> route = output_route(device, profile_device);
+    const bool headphones = audio::is_headphones(
+        property_of(device, "device.form-factor"), route ? route->port_type : "", route ? route->name : ""
+    );
+    g_object_unref(device);
+    return headphones;
   }
 
   void AudioService::refresh() {

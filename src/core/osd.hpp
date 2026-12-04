@@ -38,9 +38,10 @@ namespace shelly::osd {
   // "45 %", as the bar writes percentages (D125).
   [[nodiscard]] std::string percent_text(double level);
 
-  [[nodiscard]] Content volume_content(bool input, double level, bool muted);
+  // `headphones`: the output is a headset, and shows its glyph (AUD-05).
+  [[nodiscard]] Content volume_content(bool input, double level, bool muted, bool headphones = false);
   // The default device changed: its name (docs/parity/osd.md, point 8).
-  [[nodiscard]] Content device_content(bool input, const std::string& name, bool muted);
+  [[nodiscard]] Content device_content(bool input, const std::string& name, bool muted, bool headphones = false);
   [[nodiscard]] Content brightness_content(double level);
   [[nodiscard]] Content bluetooth_content(bool powered);
   [[nodiscard]] Content power_profile_content(const std::string& profile);
@@ -64,6 +65,7 @@ namespace shelly::osd {
       std::string label;
       double level = 0.0;
       bool muted = false;
+      bool headphones = false; // Only the glyph: plugging headphones in shows nothing (AUD-05).
     };
 
     static constexpr std::int64_t kSettleMs = 2000;

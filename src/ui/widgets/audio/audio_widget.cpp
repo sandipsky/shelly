@@ -91,8 +91,11 @@ namespace shelly::ui::bar {
         }
 
         // The button shows the state, as the reference's: the plain glyph while sound
-        // passes, the crossed one while muted, then in the error colour.
-        if (output()) {
+        // passes, the crossed one while muted, then in the error colour. A headset on
+        // headphones, as on the bar (AUD-05).
+        if (output() && device.headphones) {
+          mute_.set_glyph(device.muted ? glyphs::glyph("headset-off") : glyphs::glyph("headset"));
+        } else if (output()) {
           mute_.set_glyph(device.muted ? glyphs::glyph("volume-off") : glyphs::glyph("volume"));
         } else {
           mute_.set_glyph(device.muted ? glyphs::glyph("microphone-off") : glyphs::glyph("microphone"));
@@ -161,7 +164,7 @@ namespace shelly::ui::bar {
     set_available(audio_.available());
 
     const services::AudioDevice& output = audio_.output();
-    icon_.set_glyph(audio::output_glyph(output.present ? output.level : 0.0, output.muted));
+    icon_.set_glyph(audio::output_glyph(output.present ? output.level : 0.0, output.muted, output.headphones));
     value_.set_visible(settings().get_bool("widget.audio.show_percentage") && output.present);
     value_.set_percent(output.present ? std::optional<double>{audio::percent(output.level)} : std::nullopt);
     if (output.present && output.muted) {

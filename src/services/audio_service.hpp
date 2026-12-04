@@ -12,6 +12,7 @@
 using WpCore = struct _WpCore;
 using WpObjectManager = struct _WpObjectManager;
 using WpPlugin = struct _WpPlugin;
+using WpPipewireObject = struct _WpPipewireObject;
 
 namespace shelly::services {
 
@@ -22,6 +23,7 @@ namespace shelly::services {
     std::string label;    // node.description, else node.nick, else node.name.
     double level = 0.0;   // Perceptual scale: 1.0 is 100 %. May exceed 1.0 when set elsewhere.
     bool muted = false;
+    bool headphones = false; // The output only: headphones or a headset, wired or not (AUD-05).
 
     bool operator==(const AudioDevice&) const = default;
   };
@@ -32,6 +34,7 @@ namespace shelly::services {
   // Ported from the reference's audio service and its WirePlumber mixer, on WirePlumber's
   // client library alone (D127): one connection on GTK's own main loop, with
   //   - an object manager for the nodes (their names),
+  //   - one for the devices, with their active routes (whether the output is headphones),
   //   - WirePlumber's default-nodes-api for the default sink and source,
   //   - WirePlumber's mixer-api for every level and mute read and write, on the cubic
   //     scale, exactly as the reference and wpctl.
@@ -82,9 +85,12 @@ namespace shelly::services {
     void on_plugin_activated(bool mixer, bool ok);
     void refresh();
     [[nodiscard]] AudioDevice read_default(const char* media_class) const;
+    // AUD-05: the sink `node` plays through headphones or a headset.
+    [[nodiscard]] bool plays_on_headphones(WpPipewireObject* node) const;
 
     WpCore* core_ = nullptr;
     WpObjectManager* nodes_ = nullptr;
+    WpObjectManager* devices_ = nullptr;
     WpPlugin* mixer_ = nullptr;
     WpPlugin* defaults_ = nullptr;
     std::vector<std::pair<void*, unsigned long>> handlers_; // GObject instance and handler id.

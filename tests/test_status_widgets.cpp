@@ -214,6 +214,32 @@ TEST_CASE("audio glyphs at their boundaries", "[audio]") {
   CHECK(percent(-0.1) == 0);
 }
 
+TEST_CASE("headphones show a headset (AUD-05)", "[audio]") {
+  using namespace shelly::audio;
+  CHECK(output_glyph(0.2, false, true) == glyph("headset"));
+  CHECK(output_glyph(0.8, false, true) == glyph("headset"));
+  CHECK(output_glyph(0.8, true, true) == glyph("headset-off"));
+  CHECK(output_glyph(0.004, false, true) == glyph("headset-off"));
+
+  // What PipeWire reported on the owner's laptop: Bluetooth earbuds, and the built-in card
+  // on its speakers and on the jack.
+  CHECK(is_headphones("headphone", "headphones", "headphone-output"));
+  CHECK_FALSE(is_headphones("internal", "speaker", "analog-output-speaker"));
+  CHECK(is_headphones("internal", "headphones", "analog-output-headphones"));
+  CHECK_FALSE(is_headphones("internal", "hdmi", "hdmi-output-0"));
+  // A headset, wired or Bluetooth (headset or hands-free profile), and a USB headset whose
+  // card names no port type.
+  CHECK(is_headphones("internal", "headset", "analog-output-headset"));
+  CHECK(is_headphones("hands-free", "handsfree", "handsfree-output"));
+  CHECK(is_headphones("headset", "", "analog-output"));
+  // A UCM card's route, untyped.
+  CHECK(is_headphones("internal", "", "[Out] Headphones"));
+  CHECK_FALSE(is_headphones("internal", "", "[Out] Speaker"));
+  // Bluetooth speakers are speakers; no device at all is no headphones.
+  CHECK_FALSE(is_headphones("speaker", "speaker", "speaker-output"));
+  CHECK_FALSE(is_headphones("", "", ""));
+}
+
 TEST_CASE("scrolling the volume", "[audio]") {
   using namespace shelly::audio;
   CHECK(scroll_target(0.53, 1) == Approx(0.58)); // Not snapped to fives.

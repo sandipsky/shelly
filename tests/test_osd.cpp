@@ -31,6 +31,11 @@ TEST_CASE("volume content follows the reference's glyph and colour rules", "[osd
   CHECK(loud.level == 1.0);
   CHECK(loud.text == "125 %");
   CHECK(volume_content(true, 0.3, true).glyph == glyphs::glyph("microphone-off"));
+  // AUD-05: on headphones the output's glyph is a headset; the input keeps its microphone.
+  CHECK(volume_content(false, 0.45, false, true).glyph == glyphs::glyph("headset"));
+  CHECK(volume_content(false, 0.45, true, true).glyph == glyphs::glyph("headset-off"));
+  CHECK(volume_content(true, 0.45, false, true).glyph == glyphs::glyph("microphone"));
+  CHECK(device_content(false, "RYTE T1", false, true).glyph == glyphs::glyph("headset"));
 }
 
 TEST_CASE("the text kinds", "[osd]") {
@@ -90,6 +95,16 @@ TEST_CASE("audio changes show after the first two seconds", "[osd][audio]") {
 
   SECTION("a device that goes away shows nothing") {
     CHECK_FALSE(tracker.update(AudioTracker::Device{}, mic, now).has_value());
+  }
+
+  SECTION("headphones change the glyph, and plugging them in shows nothing") {
+    AudioTracker::Device jack = device(40, 0.6);
+    jack.headphones = true;
+    CHECK_FALSE(tracker.update(jack, mic, now).has_value()); // Same sink, its route switched.
+    jack.level = 0.7;
+    const std::optional<Content> shown = tracker.update(jack, mic, now);
+    REQUIRE(shown.has_value());
+    CHECK(shown->glyph == glyphs::glyph("headset"));
   }
 
   SECTION("a preview shows at once and its echo shows nothing") {

@@ -66,7 +66,7 @@ Card at scale 1: horizontal 252 × 46 (row of glyph 20, level bar 6 high and fle
 
 | Kind | Glyph | Text | Bar | Inactive |
 |---|---|---|---|---|
-| Output volume | `volume-off` when muted or 0 %, `volume-2` below 0.4, else `volume` | "45%" | level, full above 100 % (text and accent in `error`) | muted |
+| Output volume | `volume-off` when muted or 0 %, `volume-2` below 0.4, else `volume`; on headphones `headset-off` and `headset` (Shelly's `AUD-05`, D305) | "45%" | level, full above 100 % (text and accent in `error`) | muted |
 | Output device changed | as volume at 100 % (or muted) | the device's name | none | muted |
 | Input volume | `microphone-off` when muted or 0 %, else `microphone` | "45%" | level | muted |
 | Input device changed | as input | the device's name | none | muted |

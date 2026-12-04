@@ -685,7 +685,7 @@ A battery glyph reflecting level and charging state, with an optional percentage
 
 #### Audio `[NEW]`
 
-A speaker glyph reflecting volume and mute, with an optional percentage.
+A speaker glyph reflecting volume and mute, with an optional percentage; a headset glyph while the output is headphones (`AUD-05`).
 
 | ID | Setting | Values | Default |
 |---|---|---|---|
@@ -694,6 +694,7 @@ A speaker glyph reflecting volume and mute, with an optional percentage.
 - **`AUD-02`** Scrolling over the widget changes the output volume (capped at 100 %), showing the volume OSD.
 - **`AUD-03`** Clicking opens a popup near the widget with two rows, **Output** and **Input**. Each shows the default device's name, its level as a bar with the percentage, and a mute button. The bar is draggable to set the level. `[ASSUMED]`
 - **`AUD-04`** The audio service is ported from the reference.
+- **`AUD-05`** While the default output is headphones or a headset, wired (the sound card's active port is headphones or a headset), USB or Bluetooth (the device calls itself headphones, a headset or hands-free), the glyph is a headset in place of the speaker: `headset`, or `headset-off` when muted or at 0 %. The volume OSD and the popup's Output mute button show the same glyph. Plugging headphones in or out changes only the glyph; it shows no OSD of its own. Asked for by the owner on 2026-12-04.
 - Tooltip: output device and level, or "Muted".
 
 #### Clock / calendar `[REF]`
