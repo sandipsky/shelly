@@ -284,16 +284,16 @@ namespace shelly::ui {
         spinner->set_spinning(true);
         line->append(*spinner);
       } else {
-        IconButton* action = nullptr;
+        // The row's one action, in words (D303): a glyph alone was not seen as one. A
+        // device not paired yet is paired, trusted and connected by the same Connect.
+        auto* action = Gtk::make_managed<Button>(device.connected ? "Disconnect" : "Connect");
+        action->set_valign(Gtk::Align::CENTER);
+        set_accessible_label(*action, std::format("{} {}", device.connected ? "Disconnect" : "Connect", device.name));
         if (device.connected) {
-          action = Gtk::make_managed<IconButton>(glyphs::glyph("plug-off"), "Disconnect", IconButton::Size::Small);
-          action->add_css_class("destructive");
           action->signal_clicked().connect([this, path] { bluetooth_.disconnect(path); });
         } else if (device.paired) {
-          action = Gtk::make_managed<IconButton>(glyphs::glyph("plug"), "Connect", IconButton::Size::Small);
           action->signal_clicked().connect([this, path] { bluetooth_.connect(path); });
         } else {
-          action = Gtk::make_managed<IconButton>(glyphs::glyph("bluetooth"), "Pair", IconButton::Size::Small);
           action->signal_clicked().connect([this, path] { bluetooth_.pair(path); });
         }
         line->append(*action);

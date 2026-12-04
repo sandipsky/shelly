@@ -147,7 +147,7 @@ All are asynchronous D-Bus calls (`callMethodAsync`, `setPropertyAsync`). Signat
 | Scan | `Adapter1.StartDiscovery()`, no discovery filter. Stop: `StopDiscovery()`. Timing is the panel's (below). |
 | Connect | `Device1.Connect()`; the row shows `connecting` until `Connected` flips or the error reply. |
 | Disconnect | `Device1.Disconnect()`. |
-| Pair | `connecting = true`, then `Device1.Pair()`; the agent handles any prompt. On success: `Trusted = true`. **No `Connect()` is sent**; the reference relies on pairing bringing the link up (`:792-829`; point 10). On failure: `connecting` cleared, logged, nothing shown. |
+| Pair | `connecting = true`, then `Device1.Pair()`; the agent handles any prompt. On success: `Trusted = true`. **No `Connect()` is sent**; the reference relies on pairing bringing the link up (`:792-829`; point 10). On failure: `connecting` cleared, logged, nothing shown. Shelly sends `Connect()` once `Trusted` is set (D303). |
 | Trust | Set `Device1.Trusted` (the row's Auto-reconnect switch, "Trust and allow", and after Pair). |
 | Forget | `Adapter1.RemoveDevice(path)`, at once, no confirmation; BlueZ drops a live link first; `InterfacesRemoved` removes the row (`:870-892`). |
 | Cancel pairing | `Device1.CancelPairing()` exists in the service but nothing in the UI calls it. |
@@ -279,7 +279,7 @@ Order inside a group (`:96-121`, `:807-825`):
 | Battery pill | `battery` glyph and "87%", caption size, `on_surface_variant`; when a battery is known |
 | Signal pill | `antenna-bars-5` glyph and the signal percent; Available rows with RSSI only |
 | Spinner | Instead of the action button while `connecting` |
-| Action button, glyph only | Connected: `plug-off`, destructive → Disconnect. Paired: `plug` → Connect. Available: `bluetooth` → Pair |
+| Action button, glyph only | Connected: `plug-off`, destructive → Disconnect. Paired: `plug` → Connect. Available: `bluetooth` → Pair. Shelly: a text button, "Disconnect" or "Connect"; on an Available device Connect pairs, trusts and connects (D303) |
 | Forget button | `trash`, ghost → Forget at once; paired devices only (connected ones included) |
 | Chevron | `chevron-down`, rotates when the row is expanded (`Collapsible`) |
 
@@ -427,7 +427,7 @@ Where the reference and the requirements pull apart or leave a gap. Each has a p
 | 7 | Agent request while the panel is closed | Opens the control center on the Bluetooth tab (closing any other panel) | `BTW-02` places the panel near the widget, but the request has no widget behind it | Open the panel near the Bluetooth widget on the focused output's bar; centred on the focused output when the widget is not on that bar or hidden (`IPC-02` rule). Another open panel closes (`DS-42`) | No |
 | 8 | OSD when the panel switch changes power | Not shown (only external changes and the IPC toggle) | `OSD-04`: "whoever changed it" | Settle in the OSD parity file (M5) | Later |
 | 9 | Failure feedback | Silent unless `connection_notifications` (default off); pair failures always silent | Wi-Fi shows failures in its panel (D54) | Follow the reference: no error line; toasts from M5 when the option is on | No |
-| 10 | Connect after pairing | Pair → `Trusted`; no `Connect()` | `BTW-01`: "scan and pair" | Follow the reference. A device left paired but disconnected is connected with its `plug` button | No |
+| 10 | Connect after pairing | Pair → `Trusted`; no `Connect()` | `BTW-01`: "scan and pair" | Follow the reference. A device left paired but disconnected is connected with its `plug` button. **Changed by the owner on 2026-12-04 (D303):** Pair → `Trusted` → `Connect()`, from one Connect button | No |
 | 11 | BlueZ restarting (`ARCH-13`) | No name-owner watch; agent never re-registered | `ARCH-13`, `NFR-04` | Watch the name; reset, re-sync and re-register as in "Implementation notes" | No |
 | 12 | Class of Device for peripherals | `minor & 0x0F`: 1 → Keyboard, 2 → Mouse | The Bluetooth assigned numbers put keyboard and pointer in the minor's top two bits (0x10, 0x20) and joystick 1, gamepad 2 in the low four; so the reference turns a gamepad into a mouse and a keyboard into Unknown. Rarely reached: `Icon` wins | Port the `Icon` table as is; correct the CoD fallback to the assigned numbers (keyboard, pointer, joystick and gamepad → Gamepad) | No |
 | 13 | Several adapters | First adapter adopted; devices of every adapter listed; on its removal no other adapter is adopted until the next re-sync; forgetting a device of another adapter fails | — | Read `Device1.Adapter` and list only the adopted adapter's devices; adopt the next adapter when the current one goes | No |

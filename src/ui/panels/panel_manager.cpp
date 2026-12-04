@@ -208,6 +208,7 @@ namespace shelly::ui {
               GTK_LAYER_SHELL_EDGE_RIGHT}) {
           gtk_layer_set_anchor(window, edge, FALSE);
         }
+        fit_to_content();
         return;
       }
 
@@ -258,12 +259,37 @@ namespace shelly::ui {
         set_frame_margins(before, kGap, after, kShadowBleed);
         break;
       }
+      fit_to_content();
     }
 
     // Plays the closing animation; the owner destroys the window once it has run.
     void conceal() { add_css_class("concealed"); }
 
   private:
+    // Once a window is mapped GTK keeps its size and only grows it to the content's
+    // minimum, not its natural size. A list in a scroll area has a minimum of a few
+    // pixels, so a list that filled in after the panel opened (a Bluetooth scan) stayed
+    // squeezed into the height the empty text had. Asking for the natural height as the
+    // default makes the surface follow the body, taller and shorter (D302). The width
+    // stays GTK's: the natural one when the panel opens, then the one it has, so text
+    // that wraps (an error line) never widens an open panel.
+    void fit_to_content() {
+      int min_width = 0;
+      int natural_width = 0;
+      int min_height = 0;
+      int height = 0;
+      int baseline = 0;
+      measure(Gtk::Orientation::HORIZONTAL, -1, min_width, natural_width, baseline, baseline);
+      int default_width = 0;
+      int default_height = 0;
+      get_default_size(default_width, default_height); // GTK keeps them at the window's size.
+      const int width = default_width > 0 ? std::max(default_width, min_width) : natural_width;
+      measure(Gtk::Orientation::VERTICAL, width, min_height, height, baseline, baseline);
+      if (default_width != width || default_height != height) {
+        set_default_size(width, height);
+      }
+    }
+
     void set_layer_margin(GtkLayerShellEdge edge, int margin) {
       if (gtk_layer_get_margin(gobj(), edge) != margin) {
         gtk_layer_set_margin(gobj(), edge, margin);

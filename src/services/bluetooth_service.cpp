@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <format>
 #include <glibmm/main.h>
+#include <string_view>
 
 namespace shelly::services {
 
@@ -29,6 +30,8 @@ namespace shelly::services {
     constexpr const char* kAgentPath = "/io/shelly/BluetoothAgent";
     constexpr const char* kRejected = "org.bluez.Error.Rejected";
     constexpr const char* kCanceled = "org.bluez.Error.Canceled";
+    constexpr std::string_view kAlreadyConnected = "org.bluez.Error.AlreadyConnected";
+    constexpr std::string_view kAlreadyExists = "org.bluez.Error.AlreadyExists";
 
     // The reference's numbers: a scan window per Rescan, and the controller's time to be
     // ready after Powered flips before the connect pass starts.
@@ -350,6 +353,14 @@ namespace shelly::services {
     dbus::call(
         objects_.connection(), kName, path.c_str(), kDevice, method, nullptr, lifetime_,
         [this, path, name, mark_connecting](dbus::Reply reply) {
+          // Every profile up already (a device that connected itself as pairing ended):
+          // the connect has nothing left to do, which is no failure.
+          if (!reply.ok() && name == "Connect" && reply.error_name == kAlreadyConnected) {
+            reply.error.clear();
+          }
+          if (!reply.ok() && name == "Pair" && reply.error_name == kAlreadyExists) {
+            reply.error.clear(); // Paired by another program meanwhile: go on to connect.
+          }
           if (!reply.ok()) {
             kLog.warning("Bluetooth {} failed: {}", name, reply.error);
             connecting_.erase(path);
@@ -363,8 +374,13 @@ namespace shelly::services {
             return;
           }
           if (name == "Pair") {
-            // As the reference: trust the paired device; BlueZ brings the link up.
-            set_trusted(path, true);
+            // Trust the paired device, as the reference does, so it may reconnect and
+            // use its services without asking. Then connect it: pairing alone leaves
+            // most headsets without their audio profiles, where the reference stops
+            // (D303). The row keeps its spinner until Connect answers.
+            set_trusted(path, true, [this, path] { call_device(path, "Connect", true); });
+          } else if (name == "Connect") {
+            // Connected is normally true by now; the mark must not outlive the call.
             connecting_.erase(path);
             schedule_recompute();
           }
@@ -393,12 +409,17 @@ namespace shelly::services {
     );
   }
 
-  void BluetoothService::set_trusted(const std::string& path, bool trusted) {
+  void BluetoothService::set_trusted(const std::string& path, bool trusted) { set_trusted(path, trusted, {}); }
+
+  void BluetoothService::set_trusted(const std::string& path, bool trusted, std::function<void()> then) {
     dbus::set_property(
         objects_.connection(), kName, path.c_str(), kDevice, "Trusted", g_variant_new_boolean(trusted), lifetime_,
-        [](dbus::Reply reply) {
+        [then = std::move(then)](dbus::Reply reply) {
           if (!reply.ok()) {
             kLog.warning("cannot change whether the device is trusted: {}", reply.error);
+          }
+          if (then) {
+            then(); // Whether or not the device could be trusted.
           }
         }
     );

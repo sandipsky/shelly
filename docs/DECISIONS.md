@@ -614,6 +614,15 @@ Asked for by the owner on 2026-12-04: the memory-module glyph for RAM and the ch
 |---|---|---|---|
 | D301 | **The session panel's list rows are 200 wide** (`--shelly-session-row-width`), not the popup width (360) they had. Asked for by the owner on 2026-12-04. | The five labels are short; at 360 the rows were mostly empty. The grid's tiles are unchanged. | `SES-05`, `DS-10` |
 
+### Bluetooth panel height and Connect, after M9
+
+Reported by the owner on 2026-12-04: after a scan the device list was a sliver with a scrollbar, and their earbuds had no Connect.
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D302 | **A panel's surface follows its body's natural height while open**, taller and shorter: the panel manager sets the window's default size to it on every layout. The width keeps GTK's rule (natural when the panel opens, then kept), so wrapping text that appears later (the Wi-Fi password error) never widens an open panel. | Once mapped, GTK only grows a window to its content's minimum. A scroll area's minimum is a few pixels, so a list that filled in after opening (a Bluetooth scan, Wi-Fi networks) kept the height the empty text had: 39 px for two devices, in a test of the real panel against a stand-in BlueZ. | `DS-42`, `BTW-02`, `NET-03` |
+| D303 | **Each device row's action is a text button, Connect or Disconnect**, in place of the glyph-only `plug`, `plug-off` and `bluetooth` buttons (Forget stays a glyph). **Connect on a device that is not paired yet pairs it, trusts it, then connects it**; the row keeps its spinner throughout. BlueZ's `AlreadyConnected` answer to Connect, and `AlreadyExists` to Pair, count as success. Amends the parity file's point 10. | The owner saw no way to connect: the Pair button's `bluetooth` glyph read as the device-type glyph. Pairing alone leaves most headsets without their audio profiles, which is where the reference stops. Checked against a stand-in BlueZ (Pair, then Trusted, then Connect, in that order); not with real earbuds. | `BTW-01`, `DS-41` |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.

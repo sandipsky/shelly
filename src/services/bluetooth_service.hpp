@@ -4,6 +4,7 @@
 #include "services/dbus.hpp"
 
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -50,7 +51,8 @@ namespace shelly::services {
     void stop_scan();
     void connect(const std::string& path);
     void disconnect(const std::string& path);
-    // Pairs, then trusts the device; BlueZ brings the link up itself.
+    // Pairs, trusts, then connects the device (D303): the panel's Connect on a device
+    // that is not paired yet.
     void pair(const std::string& path);
     void forget(const std::string& path);
     void set_trusted(const std::string& path, bool trusted);
@@ -104,6 +106,8 @@ namespace shelly::services {
     void schedule_recompute();
     void recompute();
     void call_device(const std::string& path, const char* method, bool mark_connecting);
+    // Then runs `then` once BlueZ has answered, whatever the answer.
+    void set_trusted(const std::string& path, bool trusted, std::function<void()> then);
     void start_connect_pass();
     void connect_next(unsigned int generation);
 
