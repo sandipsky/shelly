@@ -157,7 +157,7 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 
 | ID | Requirement | Status | Evidence | Still to check |
 |---|---|---|---|---|
-| `WGT-01`–`WGT-05` | Fifteen widgets, text, availability, tooltip, sub-pages | Done | M1–M6 | — |
+| `WGT-01`–`WGT-05` | Seventeen widgets, text, availability, tooltip, sub-pages | Done | M1–M6; GPU and Disk after M9 | — |
 | `LW-01`–`LW-04` | Launcher widget | Owner | M4 | Q32 (bundled SVGs) |
 | `WPW-01`–`WPW-04` | Wallpaper widget and popup | Owner | M6 | Q47; real machine §4e.1 |
 | `AW-01`–`AW-05`, `AW-07`, `AW-08` | Active window | Done | M1, M2; `AW-08` and the inert room after a short text (D259, D260) built, not seen running | Real machine §4.2 |
@@ -166,6 +166,9 @@ Conditions 2 to 7 hold for every row unless the row says otherwise: every settin
 | `WS-01`–`WS-15`, `WS-17`, `WS-18` | Workspaces | Done | Workspace model tests; scripted niri (M1); Minimal empty label at 0.68 for contrast (D242) | Q63; real machine §4.1 |
 | `WS-16` | Urgent colour | Done | Scripted niri (M1) | Urgency from a real application |
 | `CPU-01`, `RAM-01`, `SYS-01`, `SYS-02` | CPU and RAM | Owner | `/proc` parsing tests; M3 | Q18 (colour tint) |
+| `CPU-02`, `RAM-02`, `SYS-03`–`SYS-07` | The second value of CPU and RAM, the click, the tooltips, the glyphs | Owner | Sensor choice and formats unit-tested; the system monitor run on the owner's laptop; Settings rows and glyphs offscreen (`docs/TESTING.md`, "CPU, RAM and GPU widgets") | V15: the widgets on a bar, the click; Q73, Q74, Q78; real machine §4j |
+| `DISK-01`, `DISK-02`, `DISK-10` | Disk widget: the root partition | Owner | Block arithmetic and formats unit-tested; the root partition read on the owner's laptop and compared with `df`; Settings rows and glyph offscreen | V15: the widget on a bar; Q79, Q80; real machine §4j |
+| `GPU-01`–`GPU-13` | GPU widget | Owner | `tests/test_gpu.cpp` against made-up `/sys` and `/proc`; Intel `i915` and NVIDIA (NVML) read on the owner's laptop; Settings rows offscreen, the disabled states with the machine's second card and sensors hidden | V15: the widget on a bar; AMD, Arc, `nouveau`; a card that powers down; Q75–Q77; real machine §4j |
 | `NET-01`–`NET-05` | Network widget and Wi-Fi panel | Partly | NetworkManager mock (M3) | V6: a real network, password, wrong password; real machine §4b.1 |
 | `BAT-01`–`BAT-05` | Battery widget and popup | Partly | UPower and power-profiles-daemon mocks (M3) | V6: a real battery, backlight, several refresh rates; Q19–Q23 |
 | `AUD-01`–`AUD-04` | Audio | Done | PipeWire with null devices (M3); PipeWire restarting (M9) | Real devices (real machine §4b.2) |

@@ -132,7 +132,7 @@ Read these first, in this order: `ARCHITECTURE.md`, `CONTRIBUTING.md`, `example.
 | Active window | `active_window` widget |
 | Weather | `weather` widget, `[weather]`, `[location]` |
 | Workspaces | `workspaces` widget |
-| CPU, RAM | `sysmon` widget, system monitor service |
+| CPU, RAM, GPU, Disk | `sysmon` widget, system monitor service. The GPU and Disk widgets, the temperatures and the click are `[NEW]` (`SYS-03` to `SYS-07`, `GPU-01` to `GPU-13`, `DISK-01` to `DISK-10`) |
 | Network | `network` widget, network service |
 | Battery | `battery`, `brightness`, `power_profile` widgets and their services |
 | Audio | `volume` widget, audio service |
@@ -172,6 +172,7 @@ These choices are fixed unless the owner changes them.
 | Calculator | libqalculate, as in the reference (verify) | Offline; no exchange-rate downloads. |
 | Shader effects | `GtkGLArea` with OpenGL ES | |
 | Input devices | libudev + libevdev | Game controller activity (§6.9). |
+| CPU and GPU figures | procfs and sysfs; NVIDIA's management library at run time | No root, no helper programs (`SYS-05`, `GPU-11`). |
 | Tests | Catch2, doctest or GoogleTest | Pick one. |
 
 ### 3.2 Executables
@@ -363,8 +364,10 @@ The surface values are a starting point for the design pass (§4.6) and may be t
 | Active window | Toggle maximize of the active window | Close the active window | — |
 | Weather | — | — | — |
 | Workspaces | Switch to the clicked workspace | — | Previous / next workspace |
-| CPU | — | — | — |
-| RAM | — | — | — |
+| CPU | Show the other value: usage or temperature (`SYS-03`) | — | — |
+| RAM | Show the other value: percentage or amount (`SYS-03`) | — | — |
+| GPU | Show the other value: usage or temperature (`SYS-03`) | — | — |
+| Disk | Show the other value: percentage or amount (`SYS-03`) | — | — |
 | Network | Toggle Wi-Fi panel | As reference | — |
 | Battery | Toggle battery popup | — | Brightness up / down |
 | Audio | Toggle audio popup | Toggle output mute | Volume up / down |
@@ -437,7 +440,7 @@ Scroll directions and step sizes follow the reference.
 
 ### 5.4 Widget editor (Bar ▸ Widgets)
 
-- **`SET-30`** Three lists titled Start, Center and End show all fifteen widgets in their current lanes and order.
+- **`SET-30`** Three lists titled Start, Center and End show all seventeen widgets in their current lanes and order.
 - **`SET-31`** Each row has, left to right: drag handle, widget glyph, widget name, a settings (gear) button if the widget has settings, and an eye toggle.
 - **`SET-32` Drag to reorder.** Rows can be dragged within a list and between lists. While dragging, the row lifts, a line shows the drop position, lists auto-scroll at their edges, and an empty list shows a drop target. Keyboard alternative (SHOULD): `Alt+↑/↓` moves the focused row, `Alt+←/→` moves it to the neighbouring lane.
 - **`SET-33` Eye.** Toggles whether the widget is shown on the bar. A hidden widget's row stays in place, dimmed, with the eye-off glyph.
@@ -499,7 +502,7 @@ Notes:
 
 #### Common rules
 
-- **`WGT-01`** There are exactly fifteen widgets: Launcher, Wallpaper, Active window, Weather, Workspaces, CPU, RAM, Network, Battery, Audio, Clock, Notifications, Clipboard, Bluetooth, Session. Each exists once, sits in exactly one lane, and has a shown/hidden flag. Widgets cannot be added, duplicated or removed.
+- **`WGT-01`** There are exactly seventeen widgets: Launcher, Wallpaper, Active window, Weather, Workspaces, CPU, RAM, GPU, Disk, Network, Battery, Audio, Clock, Notifications, Clipboard, Bluetooth, Session. Each exists once, sits in exactly one lane, and has a shown/hidden flag. Widgets cannot be added, duplicated or removed.
 - **`WGT-02`** Widget text uses the bar's font size and boldness unless the widget overrides it. A "Bold" switch means weight 700 when on and the bar's weight when off.
 - **`WGT-03`** A widget whose backing service is unavailable (no Bluetooth adapter, no location set) renders nothing and takes no space. Its row in the widget editor shows a short "not available" hint.
 - **`WGT-04`** Every widget has a tooltip (`DS-41`); the content is given per widget below.
@@ -602,18 +605,50 @@ Shows a condition glyph and the current temperature.
 - **`WS-18`** Labels are workspace numbers. A named workspace with no number shows the first character of its name (reference default).
 - Tooltip: per indicator, the workspace's number or full name.
 
-#### CPU and RAM `[NEW]` settings, `[REF]` data
+#### CPU, RAM, GPU and Disk `[NEW]` settings, `[REF]` data for CPU usage and memory
 
-Two separate widgets, each a glyph with an optional percentage.
+Four separate widgets, each a glyph with an optional value. Each has two values it can show, and a click switches between them. The GPU and Disk widgets, the second value of each widget, the click and the glyphs were asked for by the owner on 2026-12-04.
 
 | ID | Setting | Values | Default |
 |---|---|---|---|
-| `CPU-01` | Show percentage | Switch | On `[ASSUMED]` |
-| `RAM-01` | Show percentage | Switch | On `[ASSUMED]` |
+| `CPU-01` | Show value | Switch | On `[ASSUMED]` |
+| `CPU-02` | Value | Usage · Temperature | Usage |
+| `RAM-01` | Show value | Switch | On `[ASSUMED]` |
+| `RAM-02` | Value | Percentage · Amount | Percentage |
+| `GPU-01` | Show value | Switch | On |
+| `GPU-02` | Value | Usage · Temperature | Usage |
+| `GPU-03` | Graphics card | Discrete · Integrated | Discrete |
+| `DISK-01` | Show value | Switch | On |
+| `DISK-02` | Value | Percentage · Amount | Percentage |
 
-- **`SYS-01`** Usage figures and polling interval come from the reference's system monitor service.
-- **`SYS-02`** With the percentage off, the widget is the glyph alone and the tooltip carries the value.
-- Tooltips: "CPU 23 %"; "RAM 6.2 of 15.5 GiB (40 %)".
+"Show value" was "Show percentage" while a percentage was all the widgets showed; its key is still `show_percentage`.
+
+- **`SYS-01`** CPU usage, the memory figures and the polling interval come from the reference's system monitor service.
+- **`SYS-02`** With the value off, the widget is the glyph alone and the tooltip carries the values.
+- **`SYS-03` Click.** A left click on the widget shows its other value (`DS-44`): CPU and GPU switch between usage in percent ("23 %") and temperature in degrees Celsius ("48 °C"), RAM between the percentage of memory in use ("40 %") and the amount in use ("6.2 GiB"), Disk between the percentage of the root partition in use ("33 %") and the amount in use ("74.1 GiB"). The click changes the Value setting, so the choice lasts, is the same on every bar, and can be made in Settings too. A click does nothing while the value is off, and where this machine has no other value to show (`SYS-06`, `GPU-05`).
+- **`SYS-04` Tooltips** carry both values: "CPU 23 %, 48 °C"; "RAM 6.2 of 15.5 GiB (40 %)"; "GPU 12 %, 49 °C"; "Disk 74.1 of 233 GiB (33 %)". A value this machine does not have is left out.
+- **`SYS-05` CPU temperature** comes from the kernel's sensors (hwmon, then the thermal zones), without root: the reading that stands for the processor as a whole (Intel's package, AMD's Tctl or Tdie, the CPU zone of an ARM board), not one core, a disk or the mainboard. It is shown in whole degrees Celsius; there is no Fahrenheit.
+- **`SYS-06`** On a machine without such a sensor the CPU widget shows its usage whatever Value says, a click does nothing, and the Value row in Settings is disabled with a reason and shows Usage (`SET-15`).
+- **`SYS-07` Glyphs.** CPU is a chip (`cpu`), RAM a memory module (`memory`), GPU a graphics card (`gpu`), Disk the storage drum (`database`), on the bar and in the widget editor. This replaces the reference's pair, a speedometer for the CPU and the chip for memory (`DS-32`).
+
+The GPU widget:
+
+- **`GPU-03` Which card.** On a machine with both an integrated and a discrete graphics card, "Graphics card" chooses whose figures the widget shows; the discrete card is the default. A machine with one kind shows that one, whatever the setting says.
+- **`GPU-04`** On a machine that does not have both kinds, the Graphics card row is disabled with a reason and shows the kind in use (`SET-15`).
+- **`GPU-05`** A card that reports only one of the two figures shows that one, whatever Value says; a click does nothing, and the Value row is disabled with a reason.
+- **`GPU-06` Tooltip.** "GPU 12 %, 49 °C". On a machine with both kinds it names the card: "Discrete GPU 12 %, 49 °C". For a card that is powered down (`GPU-12`): "Discrete GPU asleep".
+- **`GPU-10` Cards.** A graphics card is a PCI display controller that the kernel lists under `/sys/class/drm`. NVIDIA's cards are discrete. Intel's graphics at PCI address `00:02.0` are integrated; any other Intel card is discrete. A card of another make is discrete beside a known integrated card and integrated beside a known discrete one; among cards of which nothing more is known, the one the firmware started the screen on is the integrated one; a single such card counts as discrete. Where several cards are of the wanted kind, the first by PCI address is shown. `[ASSUMED]`
+- **`GPU-11` Figures.** They are read without root and without starting another program:
+  - Intel (`i915`, `xe`): usage is the time the card's engines were kept busy, added up from what the kernel counts for each program that has the card open (`/proc/<pid>/fdinfo`), as a share of the time that passed; the card is as busy as its busiest kind of engine. Only the user's own programs can be read. Where the kernel keeps no such count (before Linux 5.19, or for old hardware) the card has no usage figure. The temperature is the card's own sensor, or for integrated graphics without one the CPU's (`SYS-05`), whose chip they are part of.
+  - AMD (`amdgpu`): the driver's busy percentage and the card's own sensor.
+  - NVIDIA's own driver: both figures from its management library (`libnvidia-ml.so.1`), which Shelly loads at run time when it is installed. It is not needed to build or to run Shelly.
+  - Any other driver: the card's own sensor where it has one, and no usage.
+- **`GPU-12` A sleeping card stays asleep.** The widget never wakes a card that is powered down to read it: such a card shows 0 % and, for the temperature, "–". A discrete card that may power down when unused is read at every poll only while it shows load; while it shows none it is read once in 30 seconds, so that reading it does not keep it awake. `[ASSUMED]`
+- **`GPU-13`** On a machine without a graphics card that reports anything (a virtual machine, a driver that keeps no figures, NVIDIA's driver without its library) the widget renders nothing, and the widget editor says why (`WGT-03`).
+
+The Disk widget:
+
+- **`DISK-10` The root partition.** The widget shows how full the filesystem mounted at `/` is, and no other: there is no setting for another mount point. The figures are the kernel's (`statvfs`), counted as `df` counts them: the amount in use is the size less what is free, and the percentage is that amount as a share of itself and what the user can still fill, so that 100 % is a disk the user cannot write to any more. Sizes are in GiB with one decimal below 100 and none from there, in TiB from 1024 GiB on and in MiB below 1 GiB. The root partition is asked every 10 seconds, as the reference asks its disks. Where it gives no answer the widget renders nothing (`WGT-03`).
 
 #### Network `[NEW]` settings, `[REF]` data and panel
 
@@ -917,7 +952,7 @@ Asked for by the owner on 2026-11-30: a short sound for each of five events, eac
 |---|---|
 | Build and link | gtkmm-4.0 (GTK ≥ 4.16), gtk4-layer-shell ≥ 1.1, wayland-client, wayland-protocols, wayland-scanner, toml++, PipeWire, PAM, libudev, libevdev, libsoup 3 or libcurl, libqalculate, fontconfig |
 | Runtime services | logind (systemd or elogind), UPower, NetworkManager, BlueZ |
-| Optional at runtime | power-profiles-daemon, AccountsService, a fingerprint PAM module |
+| Optional at runtime | power-profiles-daemon, AccountsService, a fingerprint PAM module, NVIDIA's management library `libnvidia-ml.so.1` (the GPU widget on NVIDIA's driver, `GPU-11`) |
 
 Adjust the list to what the ported reference code actually needs, and record each addition in `docs/DECISIONS.md`.
 
@@ -1011,8 +1046,8 @@ font_weight = 500           # 400 | 500 | 600 | 700
 autohide = "off"            # off | on | smart
 start  = ["launcher", "workspaces", "active_window"]
 center = ["clock"]
-end    = ["weather", "cpu", "ram", "wallpaper", "clipboard", "network",
-          "bluetooth", "audio", "battery", "notifications", "session"]
+end    = ["weather", "cpu", "ram", "gpu", "disk", "wallpaper", "clipboard",
+          "network", "bluetooth", "audio", "battery", "notifications", "session"]
 
 [widget.launcher]
 visible = true
@@ -1049,11 +1084,24 @@ urgent_color   = "error"
 
 [widget.cpu]
 visible = false
-show_percentage = true
+show_percentage = true      # "Show value" in Settings
+value = "usage"             # usage | temperature
 
 [widget.ram]
 visible = false
 show_percentage = true
+value = "percentage"        # percentage | used
+
+[widget.gpu]
+visible = false
+show_percentage = true
+value = "usage"             # usage | temperature
+device = "discrete"         # discrete | integrated
+
+[widget.disk]
+visible = false
+show_percentage = true
+value = "percentage"        # percentage | used
 
 [widget.network]
 visible = true
@@ -1130,9 +1178,9 @@ notification = "notification.wav"
 |---|---|
 | Start | Launcher · Workspaces · Active window |
 | Center | Clock |
-| End | Weather (hidden) · CPU (hidden) · RAM (hidden) · Wallpaper · Clipboard · Network · Bluetooth · Audio · Battery · Notifications · Session |
+| End | Weather (hidden) · CPU (hidden) · RAM (hidden) · GPU (hidden) · Disk (hidden) · Wallpaper · Clipboard · Network · Bluetooth · Audio · Battery · Notifications · Session |
 
-Weather starts hidden because it needs a location; CPU and RAM start hidden to keep the default bar calm.
+Weather starts hidden because it needs a location; CPU, RAM, GPU and Disk start hidden to keep the default bar calm. A configuration file written before the GPU and Disk widgets existed gets each right after the widget before it in this order (GPU after RAM, Disk after GPU), in whichever lane that one is, hidden.
 
 ## Appendix C: GNOME accent colours
 

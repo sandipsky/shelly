@@ -34,6 +34,7 @@ if catch2_dep.found()
     'test_config_store.cpp',
     'test_config_writer.cpp',
     'test_glyphs.cpp',
+    'test_gpu.cpp',
     'test_idle.cpp',
     'test_ipc.cpp',
     'test_launcher.cpp',

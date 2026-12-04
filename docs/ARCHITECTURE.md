@@ -149,7 +149,7 @@ Each service is a main-thread object holding state, emitting change signals and 
 | Power profile | power-profiles-daemon (optional) | Battery popup, OSD, power mode |
 | Network | NetworkManager, read through its ObjectManager; secret agent for Wi-Fi (D132) | Network widget, Wi-Fi panel |
 | Bluetooth | BlueZ | Bluetooth widget and panel, OSD |
-| System monitor | As in the reference | CPU and RAM widgets |
+| System monitor | As in the reference for CPU usage and memory. Since 2026-12-04 also temperatures and graphics cards: `sysmon_probe` finds the sensors and cards in sysfs, `drm_clients` adds up an Intel card's engine time from `/proc/<pid>/fdinfo`, `nvml` loads NVIDIA's library at run time, and `sysmon_probe::read_disk()` asks how full the root filesystem is; the rules are in `core/sysmon.*` and `core/gpu.*` | CPU, RAM, GPU and Disk widgets; Settings, for what this machine has |
 | Weather | Open-Meteo over HTTP | Weather widget |
 | Location and sun times | Local computation; Open-Meteo geocoding | Weather, night light |
 | Notifications | Owns `org.freedesktop.Notifications` | Toasts, history panel, widget, OSD (DND) |
@@ -236,7 +236,7 @@ BarWindow (one per output)
         └── the widget                       reads one or more services
 ```
 
-- Exactly fifteen widgets, each in one lane with a shown/hidden flag (`WGT-01`). The host applies the common rules; the widget supplies content.
+- Exactly seventeen widgets, each in one lane with a shown/hidden flag (`WGT-01`). The host applies the common rules; the widget supplies content.
 - Gestures come from the table in `DS-44` and nowhere else. Scroll input is normalised once in the host: one wheel notch is one step, touchpad deltas accumulate to a threshold (`DS-43`).
 - Vertical bars stack glyph above text. Sideways text uses one shared `RotatedBin` container, since `GtkLabel` has no angle property (`ARCH-22`, `AW-05`).
 - Values that update use tabular figures and reserve their widest width (`DS-04`).

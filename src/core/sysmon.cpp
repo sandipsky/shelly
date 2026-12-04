@@ -148,26 +148,153 @@ namespace shelly::sysmon {
     return memory;
   }
 
+  std::optional<double> parse_millidegrees(std::string_view text) {
+    text = trim(text);
+    if (const std::size_t end = text.find('\n'); end != std::string_view::npos) {
+      text = trim(text.substr(0, end));
+    }
+    long value = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    if (error != std::errc{} || end != text.data() + text.size() || text.empty()) {
+      return std::nullopt;
+    }
+    const double celsius = static_cast<double>(value) / 1000.0;
+    if (celsius < 1.0 || celsius > 150.0) {
+      return std::nullopt;
+    }
+    return celsius;
+  }
+
+  std::optional<std::size_t> choose_cpu_sensor(const std::vector<Sensor>& sensors) {
+    // Lower is better; -1 is no CPU sensor at all.
+    const auto rank = [](const Sensor& sensor) {
+      const std::string_view chip = sensor.chip;
+      const std::string_view label = sensor.label;
+      if (chip == "coretemp") {
+        return label.starts_with("Package id") ? 0 : 4;
+      }
+      if (chip == "k10temp" || chip == "zenpower") {
+        return label == "Tctl" ? 1 : (label == "Tdie" ? 2 : 4);
+      }
+      if (chip == "cpu_thermal" || chip == "cpu-thermal" || chip == "soc_thermal" || chip == "soc-thermal") {
+        return 5;
+      }
+      if (chip == "x86_pkg_temp") {
+        return 6;
+      }
+      if (chip == "acpitz") {
+        return 7;
+      }
+      return -1;
+    };
+    std::optional<std::size_t> best;
+    int best_rank = 0;
+    for (std::size_t i = 0; i < sensors.size(); ++i) {
+      const int here = rank(sensors[i]);
+      if (here >= 0 && (!best || here < best_rank)) {
+        best = i;
+        best_rank = here;
+      }
+    }
+    return best;
+  }
+
   // std::format rounds correctly and is independent of the locale, unlike printf under
   // a locale GTK set from the environment.
   std::string format_number(double percent) { return std::format("{:.0f}", std::clamp(percent, 0.0, 100.0)); }
 
   std::string format_percent(double percent) { return format_number(percent) + " %"; }
 
-  std::string cpu_tooltip(std::optional<double> percent) {
-    return percent ? std::format("CPU {}", format_percent(*percent)) : std::string{"CPU"};
+  std::string format_temperature(double celsius) { return std::format("{:.0f} °C", celsius); }
+
+  std::string format_degrees(double celsius) { return std::format("{:.0f}°", celsius); }
+
+  // MiB by integer division, then GiB with one decimal, as the reference formats it.
+  std::string format_used_number(const Memory& memory) {
+    return std::format("{:.1f}", static_cast<double>(memory.used_kib() / 1024) / 1024.0);
+  }
+
+  std::string format_used(const Memory& memory) { return format_used_number(memory) + " GiB"; }
+
+  namespace {
+
+    struct Unit {
+      double bytes;
+      const char* name;
+      bool decimal; // Whether a short number gets one decimal.
+    };
+
+    // The unit a size of this many bytes reads best in.
+    Unit unit_for(std::uint64_t bytes) {
+      constexpr double kMib = 1024.0 * 1024.0;
+      const double size = static_cast<double>(bytes);
+      if (size >= kMib * 1024.0 * 1024.0) {
+        return {kMib * 1024.0 * 1024.0, "TiB", true};
+      }
+      if (size >= kMib * 1024.0) {
+        return {kMib * 1024.0, "GiB", true};
+      }
+      return {kMib, "MiB", false};
+    }
+
+    // "74.1", "118": one decimal while the number is short.
+    std::string in_unit(std::uint64_t bytes, const Unit& unit) {
+      const double value = static_cast<double>(bytes) / unit.bytes;
+      return unit.decimal && value < 99.95 ? std::format("{:.1f}", value) : std::format("{:.0f}", value);
+    }
+
+  } // namespace
+
+  double Disk::percent() const {
+    const std::uint64_t reachable = used() + available;
+    return reachable == 0 ? 0.0 : 100.0 * static_cast<double>(used()) / static_cast<double>(reachable);
+  }
+
+  std::optional<Disk> disk_from_blocks(
+      std::uint64_t block_size, std::uint64_t blocks, std::uint64_t free_blocks, std::uint64_t available_blocks
+  ) {
+    if (block_size == 0 || blocks == 0 || free_blocks > blocks) {
+      return std::nullopt;
+    }
+    // What the user may fill is never more than what is free.
+    return Disk{blocks * block_size, free_blocks * block_size, std::min(available_blocks, free_blocks) * block_size};
+  }
+
+  std::string format_disk_used_number(const Disk& disk) { return in_unit(disk.used(), unit_for(disk.used())); }
+
+  std::string format_disk_used(const Disk& disk) {
+    return format_disk_used_number(disk) + " " + unit_for(disk.used()).name;
+  }
+
+  std::string disk_tooltip(const std::optional<Disk>& disk) {
+    if (!disk) {
+      return "Disk";
+    }
+    const Unit unit = unit_for(disk->total);
+    return std::format(
+        "Disk {} of {} {} ({})", in_unit(disk->used(), unit), in_unit(disk->total, unit), unit.name,
+        format_percent(disk->percent())
+    );
+  }
+
+  std::string cpu_tooltip(std::optional<double> percent, std::optional<double> temperature) {
+    std::string text = "CPU";
+    if (percent) {
+      text += " " + format_percent(*percent);
+    }
+    if (temperature) {
+      text += (percent ? ", " : " ") + format_temperature(*temperature);
+    }
+    return text;
   }
 
   std::string ram_tooltip(const std::optional<Memory>& memory) {
     if (!memory) {
       return "RAM";
     }
-    // MiB by integer division, then GiB with one decimal, as the reference formats it.
-    const std::uint64_t used_mib = memory->used_kib() / 1024;
-    const std::uint64_t total_mib = memory->total_kib / 1024;
     return std::format(
-        "RAM {:.1f} of {:.1f} GiB ({})", static_cast<double>(used_mib) / 1024.0,
-        static_cast<double>(total_mib) / 1024.0, format_percent(memory->percent())
+        "RAM {} of {:.1f} GiB ({})", format_used_number(*memory),
+        static_cast<double>(memory->total_kib / 1024) / 1024.0, format_percent(memory->percent())
     );
   }
 

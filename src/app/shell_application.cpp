@@ -194,6 +194,14 @@ namespace shelly {
     time_ = std::make_unique<services::TimeService>();
     apps_ = std::make_unique<services::AppIndex>();
     sysmon_ = std::make_unique<services::SystemMonitor>();
+    // GPU-03: which card the GPU widget reports.
+    const auto follow_gpu = [this] {
+      sysmon_->set_gpu(
+          gpu::kind_from_id(config_->snapshot().get_string("widget.gpu.device")).value_or(gpu::Kind::Discrete)
+      );
+    };
+    follow_gpu();
+    config_->connect("widget.gpu.device", follow_gpu);
     audio_ = std::make_unique<services::AudioService>();
     upower_ = std::make_unique<services::UPowerService>();
     power_profiles_ = std::make_unique<services::PowerProfilesService>();

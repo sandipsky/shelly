@@ -10,7 +10,7 @@
 
 namespace shelly::ui::bar {
 
-  // The frame around one bar widget. It applies what is the same for all fifteen
+  // The frame around one bar widget. It applies what is the same for all seventeen
   // (WGT-01 to WGT-04), so that no widget has to:
   //
   //   visibility   widget.<id>.visible, and nothing at all while the widget has

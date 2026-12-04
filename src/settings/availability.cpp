@@ -1,6 +1,8 @@
 #include "settings/availability.hpp"
 
 #include "compositor/backend.hpp"
+#include "core/main_context.hpp"
+#include "core/serial_worker.hpp"
 
 #include <cstdlib>
 #include <cstring>
@@ -37,7 +39,23 @@ namespace shelly::settings {
 
   WidgetAvailability::WidgetAvailability(config::Store& store)
       : store_(store), bluez_(G_BUS_TYPE_SYSTEM, "org.bluez", "/"), outputs_(wayland_display()),
-        proc_stat_(readable("/proc/stat")), proc_meminfo_(readable("/proc/meminfo")) {
+        proc_stat_(readable("/proc/stat")), proc_meminfo_(readable("/proc/meminfo")),
+        alive_(std::make_shared<bool>(true)), worker_(std::make_unique<SerialWorker>()) {
+    // SYS-06, GPU-04: which cards and sensors this machine has. Dozens of small files,
+    // so off the main loop (NFR-01).
+    worker_->post([this, alive = std::weak_ptr<bool>(alive_), context = g_main_context_ref_thread_default()] {
+      const bool root_disk = services::sysmon_probe::read_disk().has_value(); // DISK-10
+      post_to_main_context(context, [this, alive, root_disk, machine = services::sysmon_probe::probe()]() mutable {
+        if (alive.expired()) {
+          return;
+        }
+        machine_ = std::move(machine);
+        root_disk_ = root_disk;
+        signal_changed_.emit();
+      });
+      g_main_context_unref(context);
+    });
+    connections_.push_back(store_.connect("widget.gpu.device", [this] { signal_changed_.emit(); }));
     bluez_.signal_changed().connect([this] { signal_changed_.emit(); });
     upower_.signal_changed().connect([this] { signal_changed_.emit(); });   // PWR-14
     profiles_.signal_changed().connect([this] { signal_changed_.emit(); }); // PWR-32
@@ -108,6 +126,8 @@ namespace shelly::settings {
   }
 
   WidgetAvailability::~WidgetAvailability() {
+    alive_.reset();
+    worker_.reset(); // Joins; what it posts back finds alive_ gone.
     for (sigc::connection& connection : connections_) {
       connection.disconnect();
     }
@@ -185,6 +205,66 @@ namespace shelly::settings {
     return panel ? power_mode::rates(*panel) : std::vector<power_mode::Rate>{};
   }
 
+  WidgetAvailability::GpuInUse WidgetAvailability::gpu_in_use() const {
+    GpuInUse out;
+    if (!machine_) {
+      return out;
+    }
+    std::vector<gpu::Kind> kinds;
+    for (const services::sysmon_probe::GpuSource& source : machine_->gpus) {
+      kinds.push_back(source.kind);
+    }
+    out.choice = gpu::choose(
+        kinds, gpu::kind_from_id(store_.snapshot().get_string("widget.gpu.device")).value_or(gpu::Kind::Discrete)
+    );
+    if (out.choice.card) {
+      out.source = &machine_->gpus[*out.choice.card];
+      out.usage = out.source->has_usage();
+      out.temperature = machine_->has_temperature(*out.source);
+    }
+    return out;
+  }
+
+  std::optional<std::string> WidgetAvailability::monitor_reason(std::string_view key) const {
+    if (!machine_) {
+      return std::nullopt;
+    }
+    if (key == "widget.cpu.value") {
+      return machine_->cpu_sensor ? std::nullopt
+                                  : std::optional<std::string>{"Not available: no CPU temperature sensor was found."};
+    }
+    const GpuInUse gpu = gpu_in_use();
+    if (key == "widget.gpu.device" && !gpu.choice.has_both()) {
+      // GPU-04
+      return gpu.source == nullptr
+          ? "Not available: no graphics card was found."
+          : "Not available: this machine does not have both an integrated and a discrete graphics card.";
+    }
+    if (key == "widget.gpu.value" && gpu.source != nullptr && gpu.usage != gpu.temperature) {
+      // GPU-05
+      return gpu.usage ? "Not available: this graphics card reports only its usage."
+                       : "Not available: this graphics card reports only its temperature.";
+    }
+    return std::nullopt;
+  }
+
+  std::optional<std::string> WidgetAvailability::monitor_shown(std::string_view key) const {
+    if (!monitor_reason(key)) {
+      return std::nullopt;
+    }
+    if (key == "widget.cpu.value") {
+      return "usage";
+    }
+    const GpuInUse gpu = gpu_in_use();
+    if (gpu.source == nullptr) {
+      return std::nullopt;
+    }
+    if (key == "widget.gpu.device") {
+      return std::string{gpu::kind_id(gpu.source->kind)};
+    }
+    return gpu.usage ? "usage" : "temperature";
+  }
+
   std::optional<std::string> WidgetAvailability::sound_reason() const {
     if (!pipewire_running()) {
       return "Not available: PipeWire is not running.";
@@ -205,6 +285,19 @@ namespace shelly::settings {
     }
     if (id == "ram" && !proc_meminfo_) {
       return "Not available: /proc/meminfo cannot be read";
+    }
+    if (id == "gpu" && machine_) {
+      // GPU-13
+      const GpuInUse gpu = gpu_in_use();
+      if (gpu.source == nullptr) {
+        return "Not available: no graphics card found";
+      }
+      if (!gpu.usage && !gpu.temperature) {
+        return "Not available: the graphics card reports neither usage nor temperature";
+      }
+    }
+    if (id == "disk" && !root_disk_) {
+      return "Not available: the root partition does not say how full it is";
     }
     if (id == "audio" && !pipewire_running()) {
       return "Not available: PipeWire is not running";

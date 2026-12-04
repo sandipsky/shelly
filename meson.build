@@ -86,6 +86,10 @@ endif
 # events through libevdev (requirements 3.1).
 udev_dep = dependency('libudev', include_type: 'system')
 evdev_dep = dependency('libevdev', include_type: 'system')
+# The GPU widget on NVIDIA's driver (GPU-11): the driver's management library is loaded at
+# run time, where there is one, and never linked. dlopen() is in libc since glibc 2.34;
+# older ones keep it in libdl.
+dl_dep = cpp.find_library('dl', required: false)
 
 # ---- Owner-supplied assets ------------------------------------------------------------
 #

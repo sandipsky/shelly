@@ -375,14 +375,34 @@ namespace shelly::config {
         lanes[i].push_back(id);
       }
     }
-    for (const WidgetInfo& widget : kWidgets) {
+    for (std::size_t index = 0; index < kWidgets.size(); ++index) {
+      const WidgetInfo& widget = kWidgets[index];
       if (placed.contains(widget.id)) {
         continue;
+      }
+      if (widget.added_later && index > 0) {
+        // A file written before the widget existed is not at fault (D291): no report, and
+        // the widget goes where a new file has it, after the one it follows in Appendix
+        // B, in whichever lane that one sits by now.
+        bool inserted = false;
+        for (StringList& lane : lanes) {
+          const auto before = std::ranges::find(lane, kWidgets[index - 1].id);
+          if (before != lane.end()) {
+            lane.insert(std::next(before), std::string{widget.id});
+            inserted = true;
+            break;
+          }
+        }
+        if (inserted) {
+          continue;
+        }
       }
       const std::size_t lane = static_cast<std::size_t>(widget.default_lane);
       const std::string_view key = lane_key(widget.default_lane);
       lanes[lane].emplace_back(widget.id);
-      report(key, std::format("\"{}\" is not in any lane; adding it to {}", widget.id, key));
+      if (!widget.added_later) {
+        report(key, std::format("\"{}\" is not in any lane; adding it to {}", widget.id, key));
+      }
     }
     for (std::size_t i = 0; i < kLanes.size(); ++i) {
       snapshot.set(lane_key(kLanes[i]), std::move(lanes[i]));

@@ -25,13 +25,26 @@ namespace shelly::settings {
     // Each widget's glyph in the editor: the reference's choice for the same widget in its
     // own editor (DS-32), resolved to Tabler names (src/shell/settings/widget_settings_registry.cpp,
     // lib/render/text/glyph_registry.cpp). Network shows "wifi" where the reference's
-    // "wifi-off" would read as "Wi-Fi is off".
+    // "wifi-off" would read as "Wi-Fi is off". CPU, RAM, GPU and Disk show what they show
+    // on the bar: a chip, a memory module, a graphics card and a storage drum (SYS-07).
     constexpr WidgetGlyph kWidgetGlyphs[] = {
-        {"launcher", glyph("search")},   {"workspaces", glyph("layout-grid")},  {"active_window", glyph("app-window")},
-        {"clock", glyph("clock")},       {"weather", glyph("cloud")},           {"cpu", glyph("brand-speedtest")},
-        {"ram", glyph("cpu")},           {"wallpaper", glyph("library-photo")}, {"clipboard", glyph("clipboard")},
-        {"network", glyph("wifi")},      {"bluetooth", glyph("bluetooth")},     {"audio", glyph("volume")},
-        {"battery", glyph("battery-4")}, {"notifications", glyph("bell")},      {"session", glyph("power")},
+        {"launcher", glyph("search")},
+        {"workspaces", glyph("layout-grid")},
+        {"active_window", glyph("app-window")},
+        {"clock", glyph("clock")},
+        {"weather", glyph("cloud")},
+        {"cpu", glyph("cpu")},
+        {"ram", glyph("memory")},
+        {"gpu", glyph("gpu")},
+        {"disk", glyph("database")},
+        {"wallpaper", glyph("library-photo")},
+        {"clipboard", glyph("clipboard")},
+        {"network", glyph("wifi")},
+        {"bluetooth", glyph("bluetooth")},
+        {"audio", glyph("volume")},
+        {"battery", glyph("battery-4")},
+        {"notifications", glyph("bell")},
+        {"session", glyph("power")},
     };
 
     glyphs::Glyph widget_glyph(std::string_view id) {

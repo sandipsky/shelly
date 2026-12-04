@@ -2,6 +2,8 @@
 
 Parity record for `CPU-01`, `RAM-01`, `SYS-01` and `SYS-02` (`REF-10`), with `NFR-01`, `NFR-02` and `DS-04` as they apply here. Shelly's CPU and RAM widgets have `[NEW]` settings and `[REF]` data: each is a glyph with an optional percentage. The reference has one `sysmon` widget that shows any of sixteen stats, fed by one sampling service; only the CPU-usage and RAM-percentage paths of both are ported. Reference version: Noctalia **5.5.0**. What the bar does for every widget (hover, tooltip placement, fonts) is in `bar.md`.
 
+**Amended on 2026-12-04**, on the owner's request: both widgets have a second value and a click that switches to it, their glyphs changed, and there are a GPU widget and a Disk widget. These parts are `[NEW]` and specified in full in §6.3 (`CPU-02`, `RAM-02`, `GPU-01` to `GPU-13`, `DISK-01` to `DISK-10`, `SYS-03` to `SYS-07`); what they mean for this record is in "After M9" at the end. Everything above that section describes the CPU-usage and RAM-percentage port as it was built in M3.
+
 ## Source
 
 Read from the local checkout `../noctalia-main` (`VERSION` = 5.5.0, D31) on 2026-11-17. Paths are relative to that checkout. Short names used in the citations:
@@ -117,6 +119,8 @@ RAM shows `ram_pct`. The reference's `ram_used` stat (`6.2 GiB`) appears in Shel
 |---|---|---|---|---|
 | CPU | `cpu-usage` | `brand-speedtest` (`:69`) | yes | **`brand-speedtest`** |
 | RAM | `memory` | `cpu` (`:72`) | yes | **`cpu`** |
+
+(Changed on 2026-12-04, D285: Shelly now draws `cpu` for CPU, `memory` for RAM and `gpu` for GPU; see "After M9".)
 
 So the reference draws a **speedometer for CPU and a chip for memory**. `DS-32` asks for the reference's choices; the widget editor already uses the same two (`src/settings/widget_editor.cpp:31-32`, D90). Neither is a `-filled` glyph. The reference's widget picker shows `sysmon` as `cpu-usage` (`widget_settings_registry.cpp:253`).
 
@@ -319,3 +323,28 @@ Settled by the requirements, no decision needed:
 - Glyphs `brand-speedtest` and `cpu`, the reference's (`DS-32`, D90), odd as the pairing looks.
 
 Differences inside the reference (`REF-03`, the source wins): `example.toml:278` says `cpu_poll_seconds` covers "CPU usage, CPU temperature, and load average", `mon.mdx:12` adds frequency; `sysmon.mdx:22` types `label_min_width` as float, the source as int (`sysmon.h:68`).
+
+## After M9: the second values, the click and the GPU widget (2026-12-04)
+
+Asked for by the owner; specified in §6.3 as `[NEW]`. **The reference checkout was not on the machine this was built on**, and the files this record lists as not read (`cpu_temp_sensor.*`, the GPU readers for NVML, ROCm SMI and `intel_gpu.*`) are still not read. Nothing below is ported; where it agrees with the reference, that is from the settings table above, which was written from the source in M3.
+
+| Topic | Reference, as far as this record has it | Shelly |
+|---|---|---|
+| Which stat a widget shows | The `stat` setting, one of sixteen, per widget instance | Two per widget: CPU `cpu_usage` or `cpu_temp`, RAM `ram_pct` or `ram_used`, GPU `gpu_usage` or `gpu_temp`, chosen by `widget.<id>.value` and switched by a left click (`SYS-03`, D286). The reference's left click opens the control center's System tab instead ("Gestures" above) |
+| Glyphs | `cpu-usage` → `brand-speedtest`, `memory` → `cpu` (the table under "Glyphs"); its GPU glyph was not looked up | `cpu`, `memory`, `gpu` (`SYS-07`, D285). `memory` here is Tabler's own glyph of that name, added to the font (D284), not the reference's alias for the chip |
+| CPU temperature | `cpu_temp_sensor_path` overrides a sensor found by scanning hwmon (`svc.cpp:1204-1260`, read only as far as that it scans) | Chosen by chip name and label, no setting (`SYS-05`, D288) |
+| Thresholds for the tint | `cpu_temp_*` 60 and 85, `gpu_temp_*` 60 and 85, `gpu_usage_*` 50 and 95, as settings | The same numbers, fixed (D290) |
+| GPU polling | `gpu_poll_seconds`, 5 s by default | The monitor's 2 s; an idle discrete card that may power down every 30 s, and never while it is powered down (`GPU-12`, D295). What the reference does about sleeping cards is not known here |
+| GPU readers | NVML, ROCm SMI, `intel_gpu.*` (not read) | NVML through `dlopen` (D294); AMD's `gpu_busy_percent` and hwmon; Intel's per-client engine time (D293) |
+| Which card | Not known here | Discrete or integrated by setting, discrete by default (`GPU-03`, `GPU-10`, D292) |
+| Tooltip | The table of every stat that has a value | One line with both values of the widget (`SYS-04`, `GPU-06`) |
+| Temperature unit | Not known here | Celsius only (D287, Q78) |
+| Disk | Four stats (`disk_used_pct`, `disk_used`, `disk_free_pct`, `disk_free`) of the mount in `path`, `"/"` by default; asked every `disk_poll_seconds`, 10 s; thresholds 80 and 95 for each. `disk_mounts.*` and the `statvfs` helper are not read, so how it counts "used" and which glyph it draws are not known here | One Disk widget for `/` alone, with the percentage or the amount in use (`DISK-01` to `DISK-10`, D298). Every 10 s; the tint from 80 %, full at 95 %. Counted as `df` counts (D299). Glyph `database` (D300) |
+
+To do when a reference checkout is at hand again: read `cpu_temp_sensor.*` and the GPU readers and compare the sensor order, the Intel usage source and the handling of a powered-down card with D288, D293 and D295; read the disk `statvfs` helper and the glyph registry and compare how "used" is counted and which glyph the disk stats get with D299 and D300. Differences found then go here and, where Shelly should change, to the owner.
+
+Amendments to the sections above:
+
+- "Dropped, and why": of the fourteen dropped stats, `cpu_temp`, `ram_used` (on the bar), `gpu_usage`, `gpu_temp`, `disk_used_pct` and `disk_used` are now shown, built anew; the key `path` stays dropped, the Disk widget being for `/` only. `gpu_vram`, `gpu_vram_used`, frequency, swap, the two free-space stats and network stay dropped.
+- "Settled by the requirements": "No gestures" no longer holds: `DS-44` now gives the three widgets a left click. The glyph pair is replaced as above.
+- `/proc/stat` and `/proc/meminfo` handling, the 2 s interval, the worker thread and polling only while a widget is shown are unchanged and now also carry the temperature and GPU reads.

@@ -5,8 +5,10 @@
 #include "core/power_mode.hpp"
 #include "services/dbus.hpp"
 #include "services/power_profiles_service.hpp"
+#include "services/sysmon_probe.hpp"
 #include "services/upower_service.hpp"
 
+#include <memory>
 #include <optional>
 #include <sigc++/connection.h>
 #include <sigc++/signal.h>
@@ -17,6 +19,10 @@
 struct wl_callback;
 struct wl_registry;
 
+namespace shelly {
+  class SerialWorker;
+}
+
 namespace shelly::settings {
 
   // Whether a built widget can show anything on this system, for the widget editor's
@@ -24,6 +30,8 @@ namespace shelly::settings {
   // the system itself, cheaply, rather than the shell (D111):
   //
   //   cpu, ram    the /proc file the system monitor reads
+  //   gpu         a graphics card under /sys/class/drm that reports something (GPU-13)
+  //   disk        a root filesystem that says how full it is (DISK-10)
   //   audio       PipeWire's socket
   //   bluetooth   an adapter in BlueZ's object tree
   //   weather     a place set in [location]
@@ -61,6 +69,14 @@ namespace shelly::settings {
     // The profiles power-profiles-daemon offers; empty while it is away.
     [[nodiscard]] const std::vector<std::string>& power_profiles() const { return profiles_.profiles(); }
 
+    // Why a setting of the CPU or GPU widget cannot work here (SET-15): the CPU's Value
+    // without a temperature sensor (SYS-06); the GPU's card without both kinds in the
+    // machine (GPU-04); the GPU's Value for a card that reports one figure only (GPU-05).
+    // Nothing until the machine has been looked at.
+    [[nodiscard]] std::optional<std::string> monitor_reason(std::string_view key) const;
+    // What such a row is showing while it cannot be changed: the value in effect.
+    [[nodiscard]] std::optional<std::string> monitor_shown(std::string_view key) const;
+
     // Why no sound can be played here (SND-17, SET-15): PipeWire is not running.
     [[nodiscard]] std::optional<std::string> sound_reason() const;
 
@@ -70,6 +86,15 @@ namespace shelly::settings {
     [[nodiscard]] sigc::signal<void()>& signal_changed() { return signal_changed_; }
 
   private:
+    // The card the GPU widget reads with the device stored now, and what the machine has.
+    struct GpuInUse {
+      gpu::Choice choice;
+      const services::sysmon_probe::GpuSource* source = nullptr;
+      bool usage = false;
+      bool temperature = false;
+    };
+    [[nodiscard]] GpuInUse gpu_in_use() const;
+
     config::Store& store_;
     dbus::ObjectManager bluez_;
     services::UPowerService upower_;
@@ -79,6 +104,11 @@ namespace shelly::settings {
     bool outputs_listed_ = false; // The compositor has sent its first list.
     bool proc_stat_ = true;
     bool proc_meminfo_ = true;
+    // The cards and sensors, looked for on a worker (NFR-01); nothing until it is back.
+    std::optional<services::sysmon_probe::Probe> machine_;
+    bool root_disk_ = true; // The root filesystem answered, on the same worker.
+    std::shared_ptr<bool> alive_;
+    std::unique_ptr<SerialWorker> worker_;
     wl_registry* registry_ = nullptr;
     wl_callback* sync_ = nullptr;
     bool data_control_ = false;

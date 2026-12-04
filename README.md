@@ -1,6 +1,6 @@
 # Shelly
 
-A lean desktop shell for Wayland compositors: a bar with fifteen widgets and their popups, an application launcher with a calculator, clipboard history, notifications and an on-screen display, wallpapers with shader transitions, a lock screen, idle and power handling, night light, and sounds for startup, shutdown, USB devices and notifications. A separate Settings app configures all of it, live.
+A lean desktop shell for Wayland compositors: a bar with seventeen widgets and their popups, an application launcher with a calculator, clipboard history, notifications and an on-screen display, wallpapers with shader transitions, a lock screen, idle and power handling, night light, and sounds for startup, shutdown, USB devices and notifications. A separate Settings app configures all of it, live.
 
 Shelly is built for **Hyprland**, **niri** and **MangoWM**, and works with reduced features on other compositors that offer `wlr-layer-shell` (the lock screen also needs `ext-session-lock-v1`). It is written in C++20 with GTK 4 (through gtkmm, without libadwaita) and gtk4-layer-shell, and borrows its behaviour from [Noctalia](https://github.com/noctalia-dev/noctalia) v5, whose MIT-licensed code it ports in parts (see `THIRD_PARTY_NOTICES.md`).
 
@@ -21,7 +21,7 @@ GTK must be 4.16 or newer, gtk4-layer-shell 1.1 or newer, wayland-protocols 1.39
 | Catch2 3 | The unit tests (optional) |
 | Python 3, Meson ≥ 1.1, Ninja | The build |
 
-At run time Shelly talks to **logind** (systemd or elogind), **UPower**, **NetworkManager** and **BlueZ**; **power-profiles-daemon**, **AccountsService** and **fprintd** are used when present. A missing service hides or disables what depends on it. WebP wallpapers need `webp-pixbuf-loader` (or a gdk-pixbuf built with glycin).
+At run time Shelly talks to **logind** (systemd or elogind), **UPower**, **NetworkManager** and **BlueZ**; **power-profiles-daemon**, **AccountsService** and **fprintd** are used when present, and so is NVIDIA's management library (`libnvidia-ml.so.1`, part of its driver) for the GPU widget. A missing service hides or disables what depends on it. WebP wallpapers need `webp-pixbuf-loader` (or a gdk-pixbuf built with glycin).
 
 ### Debian and Ubuntu
 

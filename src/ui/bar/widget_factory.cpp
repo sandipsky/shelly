@@ -19,7 +19,7 @@ namespace shelly::ui::bar {
 
   std::unique_ptr<BarWidget> create_widget(std::string_view id, const Context& context) {
     // M1: Workspaces, Active window and Clock. M3: the status widgets. M4: Launcher,
-    // Clipboard and Session. M5: Notifications. M6: Wallpaper.
+    // Clipboard and Session. M5: Notifications. M6: Wallpaper. After M9: GPU and Disk.
     if (id == "workspaces") {
       return std::make_unique<WorkspacesWidget>(context);
     }
@@ -64,6 +64,12 @@ namespace shelly::ui::bar {
     }
     if (id == "ram") {
       return std::make_unique<SysmonWidget>(context, services::SystemMonitor::Metric::Memory);
+    }
+    if (id == "gpu") {
+      return std::make_unique<SysmonWidget>(context, services::SystemMonitor::Metric::Gpu);
+    }
+    if (id == "disk") {
+      return std::make_unique<SysmonWidget>(context, services::SystemMonitor::Metric::Disk);
     }
     return nullptr;
   }

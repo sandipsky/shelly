@@ -68,6 +68,128 @@ TEST_CASE("percentages round as std::format does", "[sysmon]") {
   CHECK(cpu_tooltip(std::nullopt) == "CPU");
 }
 
+TEST_CASE("temperatures", "[sysmon]") {
+  using namespace shelly::sysmon;
+  // SYS-05: thousandths of a degree, as hwmon and the thermal zones write them.
+  CHECK(*parse_millidegrees("44000\n") == Approx(44.0));
+  CHECK(*parse_millidegrees("47875") == Approx(47.875));
+  CHECK_FALSE(parse_millidegrees("0\n")); // A sensor without a value.
+  CHECK_FALSE(parse_millidegrees("-128000\n"));
+  CHECK_FALSE(parse_millidegrees("200000\n")); // Not a temperature a CPU survives.
+  CHECK_FALSE(parse_millidegrees(""));
+  CHECK_FALSE(parse_millidegrees("n/a\n"));
+
+  CHECK(format_temperature(44.0) == "44 °C");
+  CHECK(format_temperature(47.875) == "48 °C");
+  CHECK(format_temperature(62.5) == "62 °C"); // Rounded as the percentages are.
+  CHECK(format_degrees(47.875) == "48°");
+
+  // SYS-04: the tooltip carries both values, the temperature where there is a sensor.
+  CHECK(cpu_tooltip(23.0, 48.2) == "CPU 23 %, 48 °C");
+  CHECK(cpu_tooltip(std::nullopt, 48.2) == "CPU 48 °C"); // Before the first usage.
+  CHECK(cpu_tooltip(23.0, std::nullopt) == "CPU 23 %");
+
+  // The reference's thresholds for its temperature stats.
+  CHECK(tint(55.0, kCpuTemperatureActivity, kCpuTemperatureCritical) == 0.0);
+  CHECK(tint(85.0, kCpuTemperatureActivity, kCpuTemperatureCritical) == 1.0);
+}
+
+TEST_CASE("the sensor that stands for the CPU", "[sysmon]") {
+  using namespace shelly::sysmon;
+  // SYS-05, an Intel laptop: the package, not a core, a disk or the mainboard.
+  const std::vector<Sensor> intel = {
+      {"acpitz", "", "/hwmon1/temp1_input"},         {"nvme", "Composite", "/hwmon3/temp1_input"},
+      {"coretemp", "Core 0", "/hwmon6/temp2_input"}, {"coretemp", "Package id 0", "/hwmon6/temp1_input"},
+      {"x86_pkg_temp", "", "/thermal_zone6/temp"},
+  };
+  CHECK(choose_cpu_sensor(intel) == 3);
+
+  // AMD: Tctl before Tdie before the chip's other inputs.
+  const std::vector<Sensor> amd = {
+      {"amdgpu", "edge", "/a"}, {"k10temp", "Tccd1", "/b"}, {"k10temp", "Tdie", "/c"}, {"k10temp", "Tctl", "/d"}
+  };
+  CHECK(choose_cpu_sensor(amd) == 3);
+  CHECK(choose_cpu_sensor({{"k10temp", "Tccd1", "/b"}, {"k10temp", "Tdie", "/c"}}) == 1);
+  CHECK(choose_cpu_sensor({{"zenpower", "", "/a"}, {"acpitz", "", "/b"}}) == 0);
+
+  // A core when the package has no sensor of its own; the first of equals.
+  CHECK(choose_cpu_sensor({{"coretemp", "Core 0", "/a"}, {"coretemp", "Core 1", "/b"}}) == 0);
+  // Then an ARM SoC's zone, the x86 package zone, and at last ACPI's.
+  CHECK(choose_cpu_sensor({{"acpitz", "", "/a"}, {"x86_pkg_temp", "", "/b"}, {"cpu_thermal", "", "/c"}}) == 2);
+  CHECK(choose_cpu_sensor({{"acpitz", "", "/a"}, {"x86_pkg_temp", "", "/b"}}) == 1);
+  CHECK(choose_cpu_sensor({{"iwlwifi_1", "", "/a"}, {"acpitz", "", "/b"}}) == 1);
+
+  // SYS-06: nothing that speaks for the CPU.
+  CHECK_FALSE(choose_cpu_sensor({{"nvme", "Composite", "/a"}, {"iwlwifi_1", "", "/b"}, {"BAT1", "", "/c"}}));
+  CHECK_FALSE(choose_cpu_sensor({}));
+}
+
+TEST_CASE("memory in use, as an amount", "[sysmon]") {
+  using namespace shelly::sysmon;
+  // RAM-02: the same figure the tooltip gives.
+  const Memory memory{16252948, 9752948};
+  CHECK(format_used(memory) == "6.2 GiB");
+  CHECK(format_used_number(memory) == "6.2");
+  CHECK(ram_tooltip(memory) == "RAM 6.2 of 15.5 GiB (40 %)");
+  CHECK(format_used(Memory{16252948, 15452948}) == "0.8 GiB"); // Always GiB, as the tooltip.
+  CHECK(format_used(Memory{67108864, 33554432}) == "32.0 GiB");
+}
+
+TEST_CASE("how full a filesystem is", "[sysmon]") {
+  using namespace shelly::sysmon;
+  // DISK-10: 4 KiB blocks; a 234 GiB ext4 with 5 % kept back for root, as df shows it
+  // ("234G 74G 148G 34%").
+  const auto disk = disk_from_blocks(4096, 61'255'492, 41'860'000, 38'740'000);
+  REQUIRE(disk);
+  CHECK(disk->total == 61'255'492ull * 4096);
+  CHECK(disk->used() == (61'255'492ull - 41'860'000ull) * 4096);
+  // Of what is used and what the user can still fill, not of the whole: root's share
+  // is out of reach.
+  CHECK(disk->percent() == Approx(100.0 * 19'395'492 / (19'395'492 + 38'740'000)));
+  CHECK(format_percent(disk->percent()) == "33 %");
+
+  // Full for the user at 100 %, though blocks are still free for root.
+  const auto full = disk_from_blocks(4096, 1000, 50, 0);
+  REQUIRE(full);
+  CHECK(full->percent() == Approx(100.0));
+  CHECK(disk_from_blocks(4096, 1000, 1000, 1000)->percent() == Approx(0.0));
+  // A filesystem that offers more than is free is not believed.
+  CHECK(disk_from_blocks(4096, 1000, 400, 900)->available == 400ull * 4096);
+
+  // No size (procfs and the like), no block size, or more free than there is.
+  CHECK_FALSE(disk_from_blocks(4096, 0, 0, 0));
+  CHECK_FALSE(disk_from_blocks(0, 1000, 500, 500));
+  CHECK_FALSE(disk_from_blocks(4096, 1000, 1001, 900));
+}
+
+TEST_CASE("the space in use, as an amount", "[sysmon]") {
+  using namespace shelly::sysmon;
+  constexpr std::uint64_t kGib = 1024ull * 1024 * 1024;
+  const auto of = [](std::uint64_t total, std::uint64_t used) { return Disk{total, total - used, total - used}; };
+
+  // DISK-02: one decimal while the number is short, none from 100 on.
+  CHECK(format_disk_used(of(234 * kGib, 74 * kGib + kGib / 10)) == "74.1 GiB");
+  CHECK(format_disk_used_number(of(234 * kGib, 74 * kGib + kGib / 10)) == "74.1");
+  CHECK(format_disk_used(of(500 * kGib, 118 * kGib + kGib / 2)) == "118 GiB"); // 118.5 rounds to even.
+  CHECK(format_disk_used(of(500 * kGib, 99 * kGib + 99 * (kGib / 100))) == "100 GiB");
+  CHECK(format_disk_used(of(500 * kGib, 5 * kGib)) == "5.0 GiB");
+  // The unit follows the size.
+  CHECK(format_disk_used(of(4096 * kGib, 1536 * kGib)) == "1.5 TiB");
+  CHECK(format_disk_used(of(8 * kGib, kGib / 2)) == "512 MiB");
+  CHECK(format_disk_used(of(8 * kGib, 0)) == "0 MiB");
+
+  // SYS-04: both values, the two sizes in the unit of the whole.
+  CHECK(disk_tooltip(of(234 * kGib, 74 * kGib + kGib / 10)) == "Disk 74.1 of 234 GiB (32 %)");
+  CHECK(disk_tooltip(of(2048 * kGib, 512 * kGib)) == "Disk 0.5 of 2.0 TiB (25 %)");
+  CHECK(disk_tooltip(of(64 * kGib, kGib / 2)) == "Disk 0.5 of 64.0 GiB (1 %)");
+  CHECK(disk_tooltip(std::nullopt) == "Disk");
+
+  // The reference's thresholds for a disk: nothing up to 80 %, all of it from 95 %.
+  CHECK(tint(80.0, kDiskActivity, kDiskCritical) == 0.0);
+  CHECK(tint(85.0, kDiskActivity, kDiskCritical) == Approx(0.5));
+  CHECK(tint(95.0, kDiskActivity, kDiskCritical) == 1.0);
+}
+
 TEST_CASE("the CPU and RAM tint", "[sysmon]") {
   using namespace shelly::sysmon;
   CHECK(tint(40.0, kCpuActivity, kCpuCritical) == 0.0);

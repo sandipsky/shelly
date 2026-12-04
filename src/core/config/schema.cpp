@@ -313,7 +313,7 @@ namespace shelly::config {
           "Weight of widget text. Some widgets can override it.", {"weight", "bold", "medium", "semibold"}
       ));
 
-      const char* lane_help = "Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane.";
+      const char* lane_help = "Widgets in this lane, in order. Each of the seventeen widgets sits in exactly one lane.";
       out.push_back(describe(
           list("bar.start", default_lane(Lane::Start), widget_choices(), "BAR-08"), page, "", "Widgets",
           "Start widgets", lane_help, {"left", "top", "lane", "order", "arrange"}
@@ -328,7 +328,7 @@ namespace shelly::config {
       ));
     }
 
-    // widget.<id>.visible for all fifteen (WGT-01); the eye toggle of the widget editor (SET-33).
+    // widget.<id>.visible for all seventeen (WGT-01); the eye toggle of the widget editor (SET-33).
     void add_widget_visibility(std::vector<Setting>& out) {
       for (const WidgetInfo& widget : kWidgets) {
         Setting visible = boolean(std::format("widget.{}.visible", widget.id), widget.default_visible, "WGT-01");
@@ -476,7 +476,91 @@ namespace shelly::config {
         ));
       }
 
-      // CPU, RAM, Battery, Audio: a glyph with an optional percentage.
+      // CPU, RAM, GPU, Disk: a glyph with an optional value, one of two that a click on the
+      // widget switches between (SYS-03). The switch keeps the key it had when the value
+      // could only be a percentage (D289).
+      struct Monitor {
+        const char* id;
+        const char* subpage;
+        const char* shown; // What the Show value switch says.
+        const char* first; // The value a widget starts with, and its label.
+        const char* first_label;
+        const char* second;
+        const char* second_label;
+        const char* value; // What the Value row says.
+        std::vector<std::string> keywords;
+        const char* requirements[2];
+      };
+      const Monitor monitors[] = {
+          {"cpu",
+           "CPU",
+           "Show the CPU's usage or temperature next to the glyph.",
+           "usage",
+           "Usage",
+           "temperature",
+           "Temperature",
+           "What the value shows: usage in percent, or the temperature in °C. Clicking the widget "
+           "switches it.",
+           {"temp", "degrees", "celsius", "heat", "load"},
+           {"CPU-01", "CPU-02"}},
+          {"ram",
+           "RAM",
+           "Show the memory in use next to the glyph.",
+           "percentage",
+           "Percentage",
+           "used",
+           "Amount",
+           "What the value shows: the share of memory in use, or the amount in GiB. Clicking the widget switches it.",
+           {"memory", "gib", "gigabytes", "used"},
+           {"RAM-01", "RAM-02"}},
+          {"gpu",
+           "GPU",
+           "Show the graphics card's usage or temperature next to the glyph.",
+           "usage",
+           "Usage",
+           "temperature",
+           "Temperature",
+           "What the value shows: usage in percent, or the temperature in °C. Clicking the widget switches it.",
+           {"temp", "degrees", "celsius", "heat", "load", "graphics"},
+           {"GPU-01", "GPU-02"}},
+          {"disk",
+           "Disk",
+           "Show how full the root partition is next to the glyph.",
+           "percentage",
+           "Percentage",
+           "used",
+           "Amount",
+           "What the value shows: the share of the root partition in use, or the amount in GiB. Clicking the "
+           "widget switches it.",
+           {"storage", "space", "root", "partition", "filesystem", "drive", "ssd", "gib", "gigabytes", "used"},
+           {"DISK-01", "DISK-02"}},
+      };
+      for (const Monitor& entry : monitors) {
+        const std::string show_key = std::format("widget.{}.show_percentage", entry.id);
+        out.push_back(describe(
+            boolean(show_key, true, entry.requirements[0]), page, entry.subpage, "Display", "Show value", entry.shown,
+            {"percent", "percentage", "number", "label"}
+        ));
+        Setting value = choice(
+            std::format("widget.{}.value", entry.id), entry.first,
+            {{entry.first, entry.first_label, ""}, {entry.second, entry.second_label, ""}}, entry.requirements[1]
+        );
+        value.visible_when = when(show_key, {"true"});
+        out.push_back(describe(std::move(value), page, entry.subpage, "Display", "Value", entry.value, entry.keywords));
+      }
+
+      // GPU-03: which card, where the machine has both kinds.
+      out.push_back(describe(
+          choice(
+              "widget.gpu.device", "discrete", {{"discrete", "Discrete", ""}, {"integrated", "Integrated", ""}},
+              "GPU-03"
+          ),
+          page, "GPU", "Display", "Graphics card",
+          "Which card the widget reports, on a machine with both. A machine with one kind shows that one.",
+          {"nvidia", "amd", "intel", "radeon", "dedicated", "hybrid", "igpu", "dgpu"}
+      ));
+
+      // Battery, Audio: a glyph with an optional percentage.
       struct Percentage {
         const char* id;
         const char* subpage;
@@ -485,8 +569,6 @@ namespace shelly::config {
         const char* requirement;
       };
       const Percentage percentages[] = {
-          {"cpu", "CPU", true, "Show CPU usage as a percentage next to the glyph.", "CPU-01"},
-          {"ram", "RAM", true, "Show memory usage as a percentage next to the glyph.", "RAM-01"},
           {"battery", "Battery", true, "Show the charge level as a percentage next to the glyph.", "BAT-01"},
           {"audio", "Audio", false, "Show the output volume as a percentage next to the glyph.", "AUD-01"},
       };
@@ -1493,7 +1575,7 @@ namespace shelly::config {
     // matching prefix wins. Since M9 every milestone is built (D235).
 
     int milestone_of(const Setting& setting) {
-      // The eye of the widget editor (SET-33) exists for all fifteen widgets from M2.
+      // The eye of the widget editor (SET-33) exists for every widget from M2.
       if (setting.key.starts_with("widget.") && setting.key.ends_with(".visible")) {
         return 2;
       }
@@ -1510,6 +1592,10 @@ namespace shelly::config {
           {"widget.clock.show_week_numbers", 4}, // The calendar popup (CLK-04).
           {"widget.clock.", 1},
           {"widget.weather.", 3},
+          {"widget.cpu.value", 9}, // The second value of each, and the GPU widget: after M9 (SYS-03).
+          {"widget.ram.value", 9},
+          {"widget.gpu.", 9},
+          {"widget.disk.", 9},
           {"widget.cpu.", 3},
           {"widget.ram.", 3},
           {"widget.network.", 3},

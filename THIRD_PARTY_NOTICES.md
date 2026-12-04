@@ -7,14 +7,15 @@ Material in Shelly that comes from other projects (`REF-21`). Update this file i
 ### Tabler Icons — `assets/tabler.ttf`
 
 - **What:** the icon font for every UI glyph (`DS-30`). Supplied by the project owner; installed as `share/shelly/fonts/tabler-icons.ttf`.
-- **Origin:** byte-identical to `lib/assets/fonts/noctalia-tabler.ttf` in the Noctalia v5.5.0 checkout (SHA-256 `352fffc1e9024e5a1ddb5fbf9db532dae793839ae338b6e8234f32e792a8723c`). It is a build of [Tabler Icons](https://tabler.io/icons) made with svg2ttf. Its name table reads family `noctalia-tabler-icons`, "Version 1.0".
-- **Tabler version:** not recorded in the font, nor anywhere in the reference checkout. It holds 4950 outline and 979 filled glyphs.
-- **Licence:** MIT.
+- **Origin:** `lib/assets/fonts/noctalia-tabler.ttf` in the Noctalia v5.5.0 checkout (SHA-256 `352fffc1e9024e5a1ddb5fbf9db532dae793839ae338b6e8234f32e792a8723c`), a build of [Tabler Icons](https://tabler.io/icons) made with svg2ttf, with two glyphs added on 2026-12-04 (below). Its name table reads family `noctalia-tabler-icons`, "Version 1.0".
+- **Tabler version:** that of the reference's build is not recorded in the font, nor anywhere in the reference checkout.
+- **Added glyphs:** `memory` (U+102B7) and `gpu` (U+10299), outlines taken unchanged from `dist/fonts/tabler-icons.ttf` of the npm package `@tabler/icons-webfont` 3.55.0 and appended with `tools/add_glyphs.py` (`docs/DECISIONS.md`, D284). Every glyph of the reference's build keeps its index, name, codepoint and outline. The font now holds 4952 outline and 979 filled glyphs; SHA-256 `c4807ff54968cb33f19088359dbf09198ecb9a54e63812eb3c4e53b337bea895`.
+- **Licence:** MIT, for the reference's build and for the added glyphs alike.
 
 ```
 MIT License
 
-Copyright (c) 2020-2025 Paweł Kuna
+Copyright (c) 2020-2026 Paweł Kuna
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

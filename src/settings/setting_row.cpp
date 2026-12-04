@@ -56,6 +56,13 @@ namespace shelly::settings {
       return setting.key.starts_with("power.") && setting.key.ends_with(".power_profile");
     }
 
+    // SYS-06, GPU-04, GPU-05: rows that depend on the sensors and graphics cards of this machine.
+    bool is_monitor_choice(const config::Setting& setting) {
+      return setting.key == "widget.cpu.value"
+          || setting.key == "widget.gpu.value"
+          || setting.key == "widget.gpu.device";
+    }
+
     // A value as the bare text a choice control uses for its ids: top, true, 500.
     std::string bare_literal(const Value& value) {
       if (const auto* text = std::get_if<std::string>(&value)) {
@@ -581,7 +588,8 @@ namespace shelly::settings {
     }
     if (setting_.key.starts_with("lockscreen.")
         || setting_.key.starts_with("power.")
-        || setting_.page == config::Page::NightLight) {
+        || setting_.page == config::Page::NightLight
+        || is_monitor_choice(setting_)) {
       // LOCK-20, PWR-14, NL-12, SET-15. Not the sound rows: nothing announces PipeWire
       // coming or going, and a refresh would take a path being typed out of its field.
       connections_.push_back(context_.availability.signal_changed().connect(on_change));
@@ -597,6 +605,13 @@ namespace shelly::settings {
     if (enabled && !enabled->forced.empty() && !snapshot.holds(*enabled)) {
       if (std::optional<Value> forced = config::value_from_literal(setting_, enabled->forced)) {
         value = std::move(*forced);
+      }
+    }
+
+    // SYS-06, GPU-04, GPU-05: a row this machine leaves no choice in shows what is in effect.
+    if (is_monitor_choice(setting_)) {
+      if (const std::optional<std::string> in_effect = context_.availability.monitor_shown(setting_.key)) {
+        value = *in_effect;
       }
     }
 
@@ -677,6 +692,9 @@ namespace shelly::settings {
     }
     if (setting_.key.starts_with("sounds.")) {
       return context_.availability.sound_reason(); // SND-17, SET-15
+    }
+    if (is_monitor_choice(setting_)) {
+      return context_.availability.monitor_reason(setting_.key); // SYS-06, GPU-04, GPU-05
     }
     if (setting_.page == config::Page::NightLight) {
       return context_.availability.night_light_reason(); // NL-12

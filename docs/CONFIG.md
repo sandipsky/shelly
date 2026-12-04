@@ -37,9 +37,9 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 | `bar.background_opacity` | Style › Opacity | number | `1.0` | 0.0 to 1.0 | Opacity of the bar background. Widgets stay fully opaque. | `BAR-03` |
 | `bar.font_size` | Style › Font size | integer | `13` | 9 to 20 | Size of widget text. Glyphs scale with it. | `BAR-05` |
 | `bar.font_weight` | Style › Font boldness | integer | `500` | `400` (Regular), `500` (Medium), `600` (Semibold), `700` (Bold) | Weight of widget text. Some widgets can override it. | `BAR-06` |
-| `bar.start` | Widgets › Start widgets | list | `["launcher", "workspaces", "active_window"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane. | `BAR-08` |
-| `bar.center` | Widgets › Center widgets | list | `["clock"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane. | `BAR-08` |
-| `bar.end` | Widgets › End widgets | list | `["weather", "cpu", "ram", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery", "notifications", "session"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the fifteen widgets sits in exactly one lane. | `BAR-08` |
+| `bar.start` | Widgets › Start widgets | list | `["launcher", "workspaces", "active_window"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"gpu"`, `"disk"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the seventeen widgets sits in exactly one lane. | `BAR-08` |
+| `bar.center` | Widgets › Center widgets | list | `["clock"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"gpu"`, `"disk"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the seventeen widgets sits in exactly one lane. | `BAR-08` |
+| `bar.end` | Widgets › End widgets | list | `["weather", "cpu", "ram", "gpu", "disk", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery", "notifications", "session"]` | A list of: `"launcher"`, `"workspaces"`, `"active_window"`, `"clock"`, `"weather"`, `"cpu"`, `"ram"`, `"gpu"`, `"disk"`, `"wallpaper"`, `"clipboard"`, `"network"`, `"bluetooth"`, `"audio"`, `"battery"`, `"notifications"`, `"session"` | Widgets in this lane, in order. Each of the seventeen widgets sits in exactly one lane. | `BAR-08` |
 
 ### Bar › Widgets › Launcher
 
@@ -103,14 +103,33 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.cpu.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the CPU widget is shown on the bar. | `WGT-01` |
-| `widget.cpu.show_percentage` | Display › Show percentage | boolean | `true` | `true`, `false` | Show CPU usage as a percentage next to the glyph. | `CPU-01` |
+| `widget.cpu.show_percentage` | Display › Show value | boolean | `true` | `true`, `false` | Show the CPU's usage or temperature next to the glyph. | `CPU-01` |
+| `widget.cpu.value` | Display › Value | choice | `"usage"` | `"usage"`, `"temperature"` | What the value shows: usage in percent, or the temperature in °C. Clicking the widget switches it. Shown only when `widget.cpu.show_percentage` is `true`. | `CPU-02` |
 
 ### Bar › Widgets › RAM
 
 | Key | Setting | Type | Default | Allowed values | Description | ID |
 |---|---|---|---|---|---|---|
 | `widget.ram.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the RAM widget is shown on the bar. | `WGT-01` |
-| `widget.ram.show_percentage` | Display › Show percentage | boolean | `true` | `true`, `false` | Show memory usage as a percentage next to the glyph. | `RAM-01` |
+| `widget.ram.show_percentage` | Display › Show value | boolean | `true` | `true`, `false` | Show the memory in use next to the glyph. | `RAM-01` |
+| `widget.ram.value` | Display › Value | choice | `"percentage"` | `"percentage"`, `"used"` | What the value shows: the share of memory in use, or the amount in GiB. Clicking the widget switches it. Shown only when `widget.ram.show_percentage` is `true`. | `RAM-02` |
+
+### Bar › Widgets › GPU
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.gpu.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the GPU widget is shown on the bar. | `WGT-01` |
+| `widget.gpu.show_percentage` | Display › Show value | boolean | `true` | `true`, `false` | Show the graphics card's usage or temperature next to the glyph. | `GPU-01` |
+| `widget.gpu.value` | Display › Value | choice | `"usage"` | `"usage"`, `"temperature"` | What the value shows: usage in percent, or the temperature in °C. Clicking the widget switches it. Shown only when `widget.gpu.show_percentage` is `true`. | `GPU-02` |
+| `widget.gpu.device` | Display › Graphics card | choice | `"discrete"` | `"discrete"`, `"integrated"` | Which card the widget reports, on a machine with both. A machine with one kind shows that one. | `GPU-03` |
+
+### Bar › Widgets › Disk
+
+| Key | Setting | Type | Default | Allowed values | Description | ID |
+|---|---|---|---|---|---|---|
+| `widget.disk.visible` | Widget › Show on bar | boolean | `false` | `true`, `false` | Whether the Disk widget is shown on the bar. | `WGT-01` |
+| `widget.disk.show_percentage` | Display › Show value | boolean | `true` | `true`, `false` | Show how full the root partition is next to the glyph. | `DISK-01` |
+| `widget.disk.value` | Display › Value | choice | `"percentage"` | `"percentage"`, `"used"` | What the value shows: the share of the root partition in use, or the amount in GiB. Clicking the widget switches it. Shown only when `widget.disk.show_percentage` is `true`. | `DISK-02` |
 
 ### Bar › Widgets › Wallpaper
 
@@ -349,7 +368,7 @@ font_size = 13
 font_weight = 500
 start = ["launcher", "workspaces", "active_window"]
 center = ["clock"]
-end = ["weather", "cpu", "ram", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery", "notifications", "session"]
+end = ["weather", "cpu", "ram", "gpu", "disk", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery", "notifications", "session"]
 
 [widget.launcher]
 visible = true
@@ -393,10 +412,23 @@ unit = "celsius"
 [widget.cpu]
 visible = false
 show_percentage = true
+value = "usage"
 
 [widget.ram]
 visible = false
 show_percentage = true
+value = "percentage"
+
+[widget.gpu]
+visible = false
+show_percentage = true
+value = "usage"
+device = "discrete"
+
+[widget.disk]
+visible = false
+show_percentage = true
+value = "percentage"
 
 [widget.wallpaper]
 visible = true

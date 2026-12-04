@@ -229,6 +229,47 @@ center = ["clock", "workspaces"]
   CHECK(reported);
 }
 
+TEST_CASE("a widget newer than the file takes its place without a word", "[config][load]") {
+  // D291: lanes written before the GPU and Disk widgets existed are not a mistake. They
+  // go where a new file has them, after RAM.
+  const LoadResult result = load_text(
+      "[bar]\nstart = [\"launcher\", \"workspaces\", \"active_window\"]\ncenter = [\"clock\"]\n"
+      "end = [\"weather\", \"cpu\", \"ram\", \"wallpaper\", \"clipboard\", \"network\", \"bluetooth\", "
+      "\"audio\", \"battery\", \"notifications\", \"session\"]\n"
+  );
+  REQUIRE(result.parsed);
+  CHECK(result.problems.empty());
+  const StringList& end = result.snapshot.get_list("bar.end");
+  REQUIRE(end.size() == 13);
+  CHECK(end[2] == "ram");
+  CHECK(end[3] == "gpu");
+  CHECK(end[4] == "disk");
+  CHECK(end[5] == "wallpaper");
+  CHECK_FALSE(result.snapshot.get_bool("widget.gpu.visible")); // Hidden until they are asked for.
+  CHECK_FALSE(result.snapshot.get_bool("widget.disk.visible"));
+
+  // Wherever RAM was moved to.
+  const LoadResult moved = load_text(
+      "[bar]\nstart = [\"cpu\", \"ram\", \"workspaces\"]\ncenter = [\"clock\", \"launcher\", \"active_window\"]\n"
+      "end = [\"weather\", \"wallpaper\", \"clipboard\", \"network\", \"bluetooth\", \"audio\", \"battery\", "
+      "\"notifications\", \"session\"]\n"
+  );
+  REQUIRE(moved.parsed);
+  CHECK(moved.problems.empty());
+  CHECK(moved.snapshot.get_list("bar.start") == StringList{"cpu", "ram", "gpu", "disk", "workspaces"});
+  CHECK(moved.snapshot.get_list("bar.end").size() == 9);
+
+  // A file from between the two: GPU is where the user dragged it, and Disk follows it.
+  const LoadResult between = load_text(
+      "[bar]\nstart = [\"launcher\", \"workspaces\", \"active_window\"]\ncenter = [\"clock\", \"gpu\"]\n"
+      "end = [\"weather\", \"cpu\", \"ram\", \"wallpaper\", \"clipboard\", \"network\", \"bluetooth\", "
+      "\"audio\", \"battery\", \"notifications\", \"session\"]\n"
+  );
+  REQUIRE(between.parsed);
+  CHECK(between.problems.empty());
+  CHECK(between.snapshot.get_list("bar.center") == StringList{"clock", "gpu", "disk"});
+}
+
 TEST_CASE("a widget in no lane goes back to its default lane", "[config][load]") {
   // Widgets cannot be removed (WGT-01); hiding one is what `visible` is for.
   const LoadResult result = load_text("[bar]\nstart = [\"workspaces\"]\ncenter = []\n");

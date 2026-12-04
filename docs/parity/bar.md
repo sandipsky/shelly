@@ -358,7 +358,7 @@ Where the reference and the requirements pull apart. None is decided; each has a
 | `auto_hide_delay_ms`, `show_on_workspace_switch` as settings | `BAR-14`: the reference's defaults as fixed behaviour (0 ms; on) |
 | `reserve_space`, `auto_hide_reserve_space` as settings | `BAR-13`, `BAR-14` fix the behaviour (point 1) |
 | Per-widget `anchor`, `interactive`, `custom_label`, `show_glyph`, `scale`, `font_scale`, `font_family`, `color`, `icon_color` | Not in §6.3 |
-| Spacer widgets and lanes that stretch (`bar.cpp:1202-1219`, `1293-1308`) | Not among the fifteen widgets (`WGT-01`) |
+| Spacer widgets and lanes that stretch (`bar.cpp:1202-1219`, `1293-1308`) | Not among the widgets of `WGT-01` |
 | IPC `bar-show`, `bar-hide`, `bar-toggle`, `bar-reserve-toggle`, `bar-auto-hide-set`, `bar-layer-set` (`index.mdx:184`, `207`) | Not in Shelly's IPC list (`SCOPE-01`) |
 | Tooltip scale from the accessibility UI scale (`tooltip.cpp:641`) | Shelly has no such setting |
 | Hover peek (a widget shows only its glyph until hovered, `bar.cpp:3155-3185`) | Dropped with `peek` in the widgets' parity files |

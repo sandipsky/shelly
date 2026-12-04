@@ -16,7 +16,7 @@
 
 namespace shelly::settings {
 
-  // Bar > Widgets (SET-30 to SET-36): the fifteen widgets in three lists, Start, Center
+  // Bar > Widgets (SET-30 to SET-36): the seventeen widgets in three lists, Start, Center
   // and End, in their lanes and order.
   //
   //   - A row is: drag handle, the widget's glyph, its name, a gear when the widget has

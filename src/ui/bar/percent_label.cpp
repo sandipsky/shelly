@@ -16,6 +16,10 @@ namespace shelly::ui::bar {
     if (percent) {
       text = vertical_ ? sysmon::format_number(*percent) : sysmon::format_percent(*percent);
     }
+    set_value(text);
+  }
+
+  void PercentLabel::set_value(const std::string& text) {
     if (get_text().raw() != text) {
       set_text(text);
     }

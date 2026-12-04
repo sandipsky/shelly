@@ -65,6 +65,7 @@ core_sources = files(
   'core/launcher.cpp',
   'core/lock.cpp',
   'core/glyphs.cpp',
+  'core/gpu.cpp',
   'core/idle.cpp',
   'core/ipc.cpp',
   'core/log.cpp',
@@ -197,6 +198,7 @@ services_sources = files(
   'services/clipboard_service.cpp',
   'services/data_control.cpp',
   'services/dbus.cpp',
+  'services/drm_clients.cpp',
   'services/fingerprint_service.cpp',
   'services/gamepad_service.cpp',
   'services/http_client.cpp',
@@ -208,6 +210,7 @@ services_sources = files(
   'services/network_service.cpp',
   'services/night_light_service.cpp',
   'services/notification_service.cpp',
+  'services/nvml.cpp',
   'services/pam_authenticator.cpp',
   'services/power_mode_service.cpp',
   'services/power_profiles_service.cpp',
@@ -217,6 +220,7 @@ services_sources = files(
   'services/session_service.cpp',
   'services/sound_player.cpp',
   'services/sound_service.cpp',
+  'services/sysmon_probe.cpp',
   'services/system_font.cpp',
   'services/system_monitor.cpp',
   'services/time_service.cpp',
@@ -243,6 +247,7 @@ services_lib = static_library(
     xkbcommon_dep,
     udev_dep,
     evdev_dep,
+    dl_dep,
   ],
 )
 
@@ -258,6 +263,7 @@ services_dep = declare_dependency(
     qalculate_dep,
     udev_dep,
     evdev_dep,
+    dl_dep,
   ],
 )
 

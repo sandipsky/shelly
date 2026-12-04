@@ -193,12 +193,16 @@ namespace shelly::config {
     Lane default_lane;
     bool default_visible;
     int milestone; // Milestone that builds the widget (§10).
+    // Added after the first fifteen: a config file whose lanes do not list it was written
+    // before it existed, so it is placed after the widget before it here without a
+    // warning (D291).
+    bool added_later = false;
 
     [[nodiscard]] constexpr bool is_built() const { return milestone <= kBuiltMilestone; }
   };
 
-  // WGT-01: exactly these fifteen, each in one lane. Order and visibility are Appendix B.
-  inline constexpr std::array<WidgetInfo, 15> kWidgets = {{
+  // WGT-01: exactly these seventeen, each in one lane. Order and visibility are Appendix B.
+  inline constexpr std::array<WidgetInfo, 17> kWidgets = {{
       {"launcher", "Launcher", Lane::Start, true, 4},
       {"workspaces", "Workspaces", Lane::Start, true, 1},
       {"active_window", "Active window", Lane::Start, true, 1},
@@ -206,6 +210,8 @@ namespace shelly::config {
       {"weather", "Weather", Lane::End, false, 3},
       {"cpu", "CPU", Lane::End, false, 3},
       {"ram", "RAM", Lane::End, false, 3},
+      {"gpu", "GPU", Lane::End, false, 9, true},
+      {"disk", "Disk", Lane::End, false, 9, true},
       {"wallpaper", "Wallpaper", Lane::End, true, 6},
       {"clipboard", "Clipboard", Lane::End, true, 4},
       {"network", "Network", Lane::End, true, 3},

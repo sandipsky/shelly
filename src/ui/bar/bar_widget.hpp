@@ -74,7 +74,7 @@ namespace shelly::ui::bar {
     [[nodiscard]] bool vertical() const { return is_vertical(edge); }
   };
 
-  // Base class of the fifteen bar widgets (WGT-01). A widget supplies its content and
+  // Base class of the seventeen bar widgets (WGT-01). A widget supplies its content and
   // reacts to the gestures of DS-44; the WidgetHost around it applies the rules common
   // to all widgets: visibility, hover tint, tooltip, gesture dispatch, scroll steps.
   //

@@ -82,7 +82,7 @@ Keys every reference widget has: as in `clock.md` ("Keys every reference widget 
 | `brightness.show_when_unavailable` | bool | `false` | Dropped with the widget |
 | `power_profile` | — | no settings of its own | Dropped with the widget |
 
-Both widgets are dropped as widgets: `WGT-01` fixes fifteen, and `BAT-02`/`BAT-03` move their function into the Battery widget.
+Both widgets are dropped as widgets: `WGT-01` fixes the list of widgets, and `BAT-02`/`BAT-03` move their function into the Battery widget.
 
 ### Reference `[battery]`
 
@@ -330,7 +330,7 @@ No battery, backlight, power-profiles-daemon or real compositor runs on the deve
 
 | Reference feature | Why |
 |---|---|
-| Brightness and power-profile bar widgets, and their settings | `WGT-01`: fifteen widgets; their function is in the Battery widget and popup |
+| Brightness and power-profile bar widgets, and their settings | `WGT-01`: a fixed list of widgets; their function is in the Battery widget and popup |
 | `display_mode`, `label_content`, `glyph_position`, `peek`, `peek_delay_ms`, `hide_when_plugged`, `hide_when_full`, `device`, `warning_color` | Not in `BAT-01`; Battery's settings are fixed by the requirements (§0, Appendix A) |
 | Graphic battery mode (drawn body, animated fill, `bolt`/`plug` state glyphs) | Goes with `display_mode` |
 | Peripheral fallback on desktops | `BAT-05` asks for a mains plug |

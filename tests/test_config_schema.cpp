@@ -292,6 +292,14 @@ TEST_CASE("the defaults are those of Appendix A", "[schema]") {
 
   CHECK(defaults.get_bool("widget.cpu.show_percentage"));
   CHECK(defaults.get_bool("widget.ram.show_percentage"));
+  CHECK(defaults.get_bool("widget.gpu.show_percentage"));
+  CHECK(defaults.get_bool("widget.disk.show_percentage"));
+  // CPU-02, RAM-02, GPU-02, DISK-02: each starts with the value it always had, Disk as RAM.
+  CHECK(defaults.get_string("widget.cpu.value") == "usage");
+  CHECK(defaults.get_string("widget.ram.value") == "percentage");
+  CHECK(defaults.get_string("widget.gpu.value") == "usage");
+  CHECK(defaults.get_string("widget.disk.value") == "percentage");
+  CHECK(defaults.get_string("widget.gpu.device") == "discrete"); // GPU-03
   CHECK_FALSE(defaults.get_bool("widget.network.show_label"));
   CHECK(defaults.get_bool("widget.battery.show_percentage"));
   CHECK_FALSE(defaults.get_bool("widget.audio.show_percentage"));
@@ -357,22 +365,23 @@ TEST_CASE("the default bar layout is Appendix B", "[schema]") {
   CHECK(
       defaults.get_list("bar.end")
       == StringList{
-          "weather", "cpu", "ram", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery",
+          "weather", "cpu", "ram", "gpu", "disk", "wallpaper", "clipboard", "network", "bluetooth", "audio", "battery",
           "notifications", "session"
       }
   );
 
-  // Weather, CPU and RAM start hidden; everything else is shown.
+  // Weather, CPU, RAM, GPU and Disk start hidden; everything else is shown.
   for (const WidgetInfo& widget : kWidgets) {
     INFO(widget.id);
-    const bool hidden = widget.id == "weather" || widget.id == "cpu" || widget.id == "ram";
+    const bool hidden =
+        widget.id == "weather" || widget.id == "cpu" || widget.id == "ram" || widget.id == "gpu" || widget.id == "disk";
     CHECK(defaults.get_bool("widget." + std::string{widget.id} + ".visible") == !hidden);
   }
 }
 
-TEST_CASE("there are exactly fifteen widgets", "[schema]") {
+TEST_CASE("there are exactly seventeen widgets", "[schema]") {
   // WGT-01.
-  CHECK(kWidgets.size() == 15);
+  CHECK(kWidgets.size() == 17);
   std::set<std::string_view> ids;
   for (const WidgetInfo& widget : kWidgets) {
     INFO(widget.id);
@@ -381,6 +390,68 @@ TEST_CASE("there are exactly fifteen widgets", "[schema]") {
     CHECK(Schema::instance().find("widget." + std::string{widget.id} + ".visible") != nullptr);
   }
   CHECK(find_widget("tray") == nullptr); // A non-goal (1.3).
+}
+
+TEST_CASE("the CPU, RAM, GPU and Disk widgets each have two values", "[schema]") {
+  // SYS-03: a switch and the choice a click on the widget flips, on the widget's sub-page.
+  struct Expected {
+    const char* id;
+    const char* subpage;
+    const char* first;
+    const char* second;
+  };
+  for (const Expected& expected : {
+           Expected{"cpu", "CPU", "usage", "temperature"},
+           Expected{"ram", "RAM", "percentage", "used"},
+           Expected{"gpu", "GPU", "usage", "temperature"},
+           Expected{"disk", "Disk", "percentage", "used"},
+       }) {
+    INFO(expected.id);
+    const Setting& shown = setting("widget." + std::string{expected.id} + ".show_percentage");
+    CHECK(shown.label == "Show value");
+    CHECK(shown.subpage == expected.subpage);
+    CHECK(shown.control == Control::Switch);
+
+    const Setting& value = setting("widget." + std::string{expected.id} + ".value");
+    CHECK(value.label == "Value");
+    CHECK(value.subpage == expected.subpage);
+    CHECK(value.control == Control::Segmented);
+    REQUIRE(value.choices.size() == 2);
+    CHECK(value.choices[0].value == expected.first);
+    CHECK(value.choices[1].value == expected.second);
+    // Nothing to choose while the value is hidden.
+    REQUIRE(value.visible_when);
+    CHECK(value.visible_when->key == shown.key);
+    CHECK(value.is_built());
+    CHECK(check_value(value, std::string{"both"}).outcome == Checked::Outcome::Rejected);
+  }
+
+  // GPU-03
+  const Setting& device = setting("widget.gpu.device");
+  CHECK(device.label == "Graphics card");
+  CHECK(device.subpage == "GPU");
+  REQUIRE(device.choices.size() == 2);
+  CHECK(device.choices[0].value == "discrete");
+  CHECK(device.choices[1].value == "integrated");
+
+  // Battery and Audio have a percentage and nothing else.
+  CHECK(setting("widget.battery.show_percentage").label == "Show percentage");
+  CHECK(Schema::instance().find("widget.battery.value") == nullptr);
+
+  const WidgetInfo* gpu = find_widget("gpu");
+  REQUIRE(gpu != nullptr);
+  CHECK(gpu->name == "GPU");
+  CHECK(gpu->is_built());
+  CHECK(gpu->added_later); // D291
+
+  // DISK-01, DISK-02: the root partition and nothing to choose about it.
+  const WidgetInfo* disk = find_widget("disk");
+  REQUIRE(disk != nullptr);
+  CHECK(disk->name == "Disk");
+  CHECK(disk->is_built());
+  CHECK(disk->added_later);
+  CHECK(Schema::instance().find("widget.disk.path") == nullptr);
+  CHECK(Schema::instance().find("widget.disk.device") == nullptr);
 }
 
 TEST_CASE("the defaults already satisfy the cross-key rules", "[schema]") {
