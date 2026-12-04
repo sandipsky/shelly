@@ -172,6 +172,7 @@
 
   /* ---- Session panel (SES-05, docs/design/DESIGN.md). ---- */
   --shelly-session-tile: 96px;             /* the square tiles of the grid */
+  --shelly-session-row-width: 200px;       /* the rows of the list, narrower than a popup (D301) */
 
   /* ---- Wallpaper popup (WPW-02; docs/parity/wallpaper.md, point 5). ---- */
   --shelly-wallpaper-tile-width: 184px;    /* a thumbnail, 16:9 */

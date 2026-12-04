@@ -608,6 +608,12 @@ Asked for by the owner on 2026-12-04: the memory-module glyph for RAM and the ch
 | D299 | **Disk figures are counted as `df` counts them, and rounded as Shelly's other percentages are**: in use is size less free; the percentage is what is in use, of that and what the user can still fill (ext4 keeps 5 % back for root, which is neither). The tooltip's size is the filesystem's own. `df` rounds its percentage up, Shelly to the nearest whole, so `df` can show one more (34 % beside Shelly's 33 % on the owner's laptop). The amount takes the unit that fits it (MiB, GiB, TiB), one decimal below 100 and none from 100 on; on a vertical bar the number alone. In the tooltip both sizes are in the unit of the whole. | `df` is what the figure will be compared with, and "100 %" has to mean that nothing more can be written. One rounding rule for all bar percentages (D125) weighs more than agreeing with `df` to the digit; the owner can turn it (Q79). RAM's fixed GiB would read "0.0 GiB" or "2048.0 GiB" on disks. | `DISK-02`, `DISK-10`, `SYS-04`, `BAR-12` |
 | D300 | **Disk's glyph is `database`**, the stacked drum, on the bar and in the widget editor. It is in the owner's font already; nothing was added. | Tabler has no hard-drive or SSD glyph, in the owner's font or upstream (3.55). The drum is the usual sign for storage; `server` (two rack units) reads as a machine, `device-sd-card` and `device-floppy` as removable media, `disc` as a CD. What the reference draws for its disk stats was not looked up: no checkout on this machine (Q80). | `SYS-07`, `DS-32` |
 
+### Session list width, after M9
+
+| # | Decision | Why | IDs |
+|---|---|---|---|
+| D301 | **The session panel's list rows are 200 wide** (`--shelly-session-row-width`), not the popup width (360) they had. Asked for by the owner on 2026-12-04. | The five labels are short; at 360 the rows were mostly empty. The grid's tiles are unchanged. | `SES-05`, `DS-10` |
+
 ## Dependencies
 
 The list in §8 of the requirements, adjusted to what is actually used. Update with every addition.

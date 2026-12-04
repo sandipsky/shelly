@@ -217,7 +217,7 @@ Width 560. A text field with a search glyph has focus on opening. List: rows 48 
 
 ### Session panel (`SES-05`)
 
-Grid: square buttons of 96, a 24 px glyph above the label, in one row or wrapped (three to a row). List: one action per row, glyph then label. Arrow keys move, Enter activates, Escape closes. Shut down is drawn in the error colour (D153, Q34).
+Grid: square buttons of 96, a 24 px glyph above the label, in one row or wrapped (three to a row). List: one action per row, glyph then label, 200 wide (`--shelly-session-row-width`, D301). Arrow keys move, Enter activates, Escape closes. Shut down is drawn in the error colour (D153, Q34).
 
 ### Clipboard panel (`CLW-01`, `CLW-02`)
 

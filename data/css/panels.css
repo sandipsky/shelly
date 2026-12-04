@@ -210,7 +210,7 @@ separator.shelly-calendar-divider {
 }
 
 .shelly-session-row {
-  min-width: var(--shelly-popup-width);
+  min-width: var(--shelly-session-row-width);
   min-height: var(--shelly-control-height-large);
   padding: 0 var(--shelly-space-3);
   border-radius: var(--shelly-radius-md);
