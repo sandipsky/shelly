@@ -24,6 +24,7 @@ if catch2_dep.found()
     'support.cpp',
     'test_app_identity.cpp',
     'test_autohide.cpp',
+    'test_bikram_sambat.cpp',
     'test_calendar.cpp',
     'test_clipboard.cpp',
     'test_color.cpp',

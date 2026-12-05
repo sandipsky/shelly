@@ -49,6 +49,7 @@ core_sources = files(
   'core/audio.cpp',
   'core/autohide.cpp',
   'core/battery.cpp',
+  'core/bikram_sambat.cpp',
   'core/bluetooth.cpp',
   'core/bluetooth_uuid.cpp',
   'core/calendar.cpp',

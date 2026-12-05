@@ -127,7 +127,7 @@ Added in M4 (styled in `panels.css` and `settings.css`, tokens only):
 |---|---|---|
 | **Result list and grid** (launcher, clipboard) | GTK list views without stock styling: rows radius 8, padding 4 8; grid tiles radius 8, padding 8, five to a row | Hover `surface_container`, selected `surface_container_high` (D146) |
 | **Session tile** | 96 × 96 (`--shelly-session-tile`), radius 12, border, glyph 24 over the label; list rows 40 high | Keyboard selection drawn as the focus ring; Shut down in `error` / `on_error` (D153) |
-| **Calendar day** | Control height, radius 8, tabular figures; weekday names caption | Today `primary` text, selected `primary` fill, neighbouring days `on_surface_variant` at 75 %, week numbers at 70 % (tokens) |
+| **Calendar day** | Row height 36, radius 8, tabular figures, medium weight; weekday names caption; in BS the AD day under it, 11 px (`CLK-07`) | Today `primary` on a `primary` tint, selected bold on a `primary` fill, neighbouring days `on_surface_variant` at 75 %, week numbers at 70 % (tokens, D309) |
 | **Icon choice** (Settings) | 40 × 40, radius 8, border | Chosen: `primary` border on a `primary` tint |
 
 Added in M5 (D169, D172 to D174):
@@ -232,19 +232,33 @@ Width 560. A text field with a search glyph has focus on opening. List: rows 48 
 
 Grid: square buttons of 96, a 24 px glyph above the label, in one row or wrapped (three to a row). List: one action per row, glyph then label, 200 wide (`--shelly-session-row-width`, D301). Arrow keys move, Enter activates, Escape closes. Shut down is drawn in the error colour (D153, Q34).
 
+```
+┌────────────────────────────────────────────────┐
+│ [ lock ] [ log out ] [ suspend ] [ reboot ] [ power ] │
+│   Lock     Log out     Suspend     Reboot    Shut down│
+└────────────────────────────────────────────────┘
+```
+
 ### Clipboard panel (`CLW-01`, `CLW-02`)
 
 Centred, 720 × 560. Two columns, 2 : 3: the title "Clipboard" with a clear button, a search field and the history list (thumbnail, swatch or glyph; the entry; "5 min ago  •  1.2 KB"; a pin); then the selected entry with copy, image action, pin and delete buttons, its meta line and the preview in a card. Confirmations appear inline above both columns (D158).
 
 ### Calendar popup (`CLK-04`)
 
-Near the clock. The date line in `secondary`, then previous, the month and year (heading size, bold), next; weekday names; six rows of days; ISO week numbers with a divider when switched on (D159).
+Near the clock (D309). The month and year (21, bold) over the months of the other calendar that it covers (caption, `on_surface_variant`), a click on them returning to today; previous and next at the end of that line. Below, a Card padded 8: weekday names, 12 above six rows of days 4 apart, ISO week numbers with a divider when switched on (D159). Below the card, a Segmented control of AD and BS across the popup (`CLK-06`). Parts 12 apart. Days are medium weight; the selected day bold on a `primary` fill; today, once another day is selected, `primary` on a `primary` tint. In BS each day carries its AD day under it, 11 px (`--shelly-calendar-font-size-secondary`, `CLK-07`).
 
 ```
-┌────────────────────────────────────────────────┐
-│ [ lock ] [ log out ] [ suspend ] [ reboot ] [ power ] │
-│   Lock     Log out     Suspend     Reboot    Shut down│
-└────────────────────────────────────────────────┘
+┌──────────────────────────────────────┐
+│ December 2026                  ‹   › │
+│ Mangsir – Poush 2083                 │
+│ ╭──────────────────────────────────╮ │
+│ │ Sun  Mon  Tue  Wed  Thu  Fri  Sat│ │
+│ │  29   30    1    2    3    4  [5]│ │
+│ │   6    7    8    9   10   11   12│ │
+│ │  ...                             │ │
+│ ╰──────────────────────────────────╯ │
+│ [        AD        |       BS      ] │
+└──────────────────────────────────────┘
 ```
 
 ### Wallpaper picker (`WPW-02`)

@@ -650,6 +650,12 @@ namespace shelly::config {
           boolean("widget.clock.show_week_numbers", false, "CLK-04"), page, "Clock", "Popup", "Week numbers",
           "Show ISO 8601 week numbers beside the calendar's month grid.", {"calendar", "week", "iso"}
       ));
+      // CLK-05: the calendar the popup opens in; its own switch lasts until it closes.
+      out.push_back(describe(
+          choice("widget.clock.calendar", "ad", {{"ad", "AD", ""}, {"bs", "BS", ""}}, "CLK-05"), page, "Clock", "Popup",
+          "Calendar", "Which calendar the popup opens in: AD (Gregorian) or BS (Bikram Sambat).",
+          {"bikram sambat", "nepali", "nepal", "gregorian", "ad", "bs", "date"}
+      ));
 
       // Clipboard: the reference's [shell] clipboard_* keys, without the prefix the table
       // name now carries (CLW-03; docs/parity/clipboard.md, points 1 to 4).
@@ -1590,6 +1596,7 @@ namespace shelly::config {
           {"widget.workspaces.", 1},
           {"widget.active_window.", 1},
           {"widget.clock.show_week_numbers", 4}, // The calendar popup (CLK-04).
+          {"widget.clock.calendar", 9},          // Bikram Sambat, after M9 (CLK-05).
           {"widget.clock.", 1},
           {"widget.weather.", 3},
           {"widget.cpu.value", 9}, // The second value of each, and the GPU widget: after M9 (SYS-03).

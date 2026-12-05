@@ -80,6 +80,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+### Bikram Sambat month lengths — `src/core/bikram_sambat.cpp`
+
+- **What:** the number of days in each month of 2000 to 2090 BS, the table behind the calendar's BS pages (`CLK-07`, `docs/DECISIONS.md`, D310). Month lengths are calendar facts, published in Nepal by the Nepal Panchanga Nirnayak Samiti; no rule produces them.
+- **Read from:** three open-source tables, compared row by row, a row taken where at least two agree:
+  - nepali-datetime, <https://github.com/amitgaru/nepali-datetime>, MIT;
+  - py-nepali, <https://github.com/opensource-nepal/py-nepali>, MIT (to 2083 only);
+  - bikram-sambat by Medic, <https://github.com/medic/bikram-sambat>, Apache-2.0.
+- Checked against the calendars of 2084, 2085 and 2087 BS on <https://englishtonepali.com>.
+- **No code or text** of these projects is used: the table was rewritten as numbers in Shelly's own format, so their licence texts are not reproduced. They are named here because the numbers were read from them.
+
 ### Launcher widget SVGs — `data/icons/launcher/`
 
 `shell.svg`, `shell-symbolic.svg` and `orbit-symbolic.svg` were drawn for Shelly (M4, D151) and are under Shelly's own licence. No third-party artwork.

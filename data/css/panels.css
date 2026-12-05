@@ -126,21 +126,30 @@ progressbar.shelly-progress.low > trough > progress {
 
 /* ---- Calendar popup (CLK-04) --------------------------------------------------- */
 
-.shelly-calendar-popup .shelly-panel-content {
-  border-spacing: var(--shelly-space-2);
-}
-
+/* D309: the month and year over the other calendar's months, previous and next at the
+   end; the grid in a card; AD or BS under it. Parts 12 px apart, as the panel spaces them. */
 .shelly-calendar-title {
   all: unset;
-  padding: 0 var(--shelly-space-2);
+  padding: var(--shelly-space-1) var(--shelly-space-2);
   border-radius: var(--shelly-radius-md);
   color: var(--shelly-on-surface);
-  font-size: var(--shelly-calendar-font-size-title);
-  font-weight: var(--shelly-font-weight-bold);
 }
 
-.shelly-calendar-title > label {
+.shelly-calendar-month-title {
+  font-size: var(--shelly-calendar-font-size-title);
+  font-weight: var(--shelly-font-weight-bold);
   font-feature-settings: "tnum";
+}
+
+.shelly-calendar-span {
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-font-size-caption);
+  font-feature-settings: "tnum";
+}
+
+/* A card pads nothing itself. */
+.shelly-calendar-pages {
+  padding: var(--shelly-space-2);
 }
 
 .shelly-calendar-title:hover {
@@ -153,7 +162,10 @@ progressbar.shelly-progress.low > trough > progress {
   outline-offset: calc(-1 * var(--shelly-focus-ring-width));
 }
 
+/* 12 between the names and the first row of days (D309); the week column's empty cell
+   carries the class too, so its rows stay level with the days. */
 .shelly-calendar-weekday {
+  margin-bottom: var(--shelly-space-2);
   font-size: var(--shelly-calendar-font-size-caption);
   font-weight: var(--shelly-font-weight-medium);
   color: var(--shelly-on-surface-variant);
@@ -170,7 +182,7 @@ progressbar.shelly-progress.low > trough > progress {
   border-radius: var(--shelly-radius-md);
   color: var(--shelly-on-surface);
   font-size: var(--shelly-calendar-font-size-day);
-  font-weight: var(--shelly-font-weight-bold);
+  font-weight: var(--shelly-font-weight-medium);
   font-feature-settings: "tnum";
   transition: background-color var(--shelly-motion-hover) var(--shelly-motion-ease);
 }
@@ -188,18 +200,40 @@ progressbar.shelly-progress.low > trough > progress {
   font-weight: var(--shelly-font-weight-regular);
 }
 
+/* Today, once another day is selected: tinted, as accent-tinted fills are. */
 .shelly-calendar-day.today {
+  background-color: alpha(var(--shelly-primary), var(--shelly-state-tint));
   color: var(--shelly-primary);
 }
 
 .shelly-calendar-day.selected {
   background-color: var(--shelly-primary);
   color: var(--shelly-on-primary);
-  font-weight: var(--shelly-font-weight-regular);
+  font-weight: var(--shelly-font-weight-bold);
 }
 
 .shelly-calendar-day.selected:hover {
   background-image: image(alpha(currentColor, var(--shelly-state-hover)));
+}
+
+/* CLK-07: the AD day, small, under a BS day. */
+.shelly-calendar-day-secondary {
+  margin-top: calc(-1 * var(--shelly-space-1) / 2);
+  color: var(--shelly-on-surface-variant);
+  font-size: var(--shelly-calendar-font-size-secondary);
+  font-weight: var(--shelly-font-weight-regular);
+}
+
+.shelly-calendar-day.today .shelly-calendar-day-secondary {
+  color: var(--shelly-primary);
+}
+
+.shelly-calendar-day.selected .shelly-calendar-day-secondary {
+  color: var(--shelly-on-primary);
+}
+
+.shelly-calendar-day.outside .shelly-calendar-day-secondary {
+  color: alpha(var(--shelly-on-surface-variant), var(--shelly-calendar-outside-opacity));
 }
 
 .shelly-calendar-week {

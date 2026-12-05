@@ -48,6 +48,10 @@ namespace shelly::calendar {
     return Date{new_year, static_cast<unsigned>(new_month), 1};
   }
 
+  Date add_days(const Date& date, int days) { return from_days(to_days(date) + std::chrono::days{days}); }
+
+  int days_between(const Date& from, const Date& to) { return static_cast<int>((to_days(to) - to_days(from)).count()); }
+
   MonthGrid month_grid(int year_number, unsigned month_number, int first_weekday) {
     MonthGrid grid;
     grid.year = year_number;
@@ -85,18 +89,21 @@ namespace shelly::calendar {
     return run_strftime("%a", fields);
   }
 
-  std::string month_title(int year_number, unsigned month_number) {
+  std::string month_name(unsigned month_number) {
     std::tm fields{};
-    fields.tm_year = year_number - 1900;
+    fields.tm_year = 2000 - 1900;
     fields.tm_mon = static_cast<int>(month_number) - 1;
     fields.tm_mday = 1;
 #ifdef __GLIBC__
     // The stand-alone month name, where the locale has one (Polish "listopad", not "listopada").
-    const std::string name = run_strftime("%OB", fields);
+    return run_strftime("%OB", fields);
 #else
-    const std::string name = run_strftime("%B", fields);
+    return run_strftime("%B", fields);
 #endif
-    return std::format("{} {}", name, year_number);
+  }
+
+  std::string month_title(int year_number, unsigned month_number) {
+    return std::format("{} {}", month_name(month_number), year_number);
   }
 
 } // namespace shelly::calendar

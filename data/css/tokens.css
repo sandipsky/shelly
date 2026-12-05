@@ -205,6 +205,7 @@
   --shelly-calendar-font-size-title: 21px;   /* the month and year (D262, D265) */
   --shelly-calendar-font-size-day: 17px;     /* day numbers */
   --shelly-calendar-font-size-caption: 15px; /* weekday names, week numbers */
+  --shelly-calendar-font-size-secondary: 11px; /* the AD day under a BS day (CLK-07) */
   --shelly-calendar-row-height: 36px;        /* day and week cells */
   --shelly-calendar-outside-opacity: 0.75; /* days of the neighbouring months */
   --shelly-calendar-week-opacity: 0.7;     /* ISO week numbers */

@@ -87,6 +87,7 @@ the table's name, made of letters, digits, `-` and `_` (for example `[notificati
 | `widget.clock.timezone` | Format › Time zone | time zone | `""` | A time zone name, or empty | A zone name such as Europe/Berlin, for a clock in another zone. Empty uses the system's zone. | `CLK-01` |
 | `widget.clock.font_weight` | Display › Font boldness | integer | `0` | `0` (Inherit from bar), `400` (Regular), `500` (Medium), `600` (Semibold), `700` (Bold) | Weight of the clock text. Overrides the bar's font boldness for this widget only. | `CLK-02` |
 | `widget.clock.show_week_numbers` | Popup › Week numbers | boolean | `false` | `true`, `false` | Show ISO 8601 week numbers beside the calendar's month grid. | `CLK-04` |
+| `widget.clock.calendar` | Popup › Calendar | choice | `"ad"` | `"ad"`, `"bs"` | Which calendar the popup opens in: AD (Gregorian) or BS (Bikram Sambat). | `CLK-05` |
 
 ### Bar › Widgets › Weather
 
@@ -404,6 +405,7 @@ tooltip_format = "{:%A, %B %d, %Y}"
 timezone = ""
 font_weight = 0
 show_week_numbers = false
+calendar = "ad"
 
 [widget.weather]
 visible = false

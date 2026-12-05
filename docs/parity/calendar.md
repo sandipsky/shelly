@@ -4,6 +4,8 @@ Parity record for the month view that the Clock widget opens (`CLK-04`, `REF-10`
 
 > **Changed by D261 (2026-11-20):** Shelly's popup no longer shows the date heading, and `[widget.clock] date_format` is removed. What this file says about the heading describes the reference only.
 
+> **Changed by D309 to D311 (2026-12-05):** the popup is laid out anew (the month and year left-aligned over a caption, previous and next together at the end, the grid in a card, medium-weight days, today tinted) and has a second calendar, Bikram Sambat, with a switch under the card and a setting for the one it opens in (`CLK-05` to `CLK-07`). Neither is in the reference. What this file says about the title's place, the day weights and today's colour describes the reference and Shelly's popup before D309.
+
 ## Source
 
 Read from the local checkout `../noctalia-main` (`VERSION` = 5.5.0, D31) on 2026-11-17. Paths are relative to that checkout. Short names used in the citations:

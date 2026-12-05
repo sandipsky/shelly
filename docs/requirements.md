@@ -703,9 +703,12 @@ A speaker glyph reflecting volume and mute, with an optional percentage; a heads
 |---|---|---|---|
 | `CLK-01` | Reference clock settings: `format`, `vertical_format`, `tooltip_format`, `timezone` | As in the reference | As in the reference (`format` = `{:%H:%M}`) |
 | `CLK-02` | Font boldness `[NEW]` | Inherit from bar, Regular, Medium, Semibold, Bold | Inherit from bar |
+| `CLK-05` | Calendar `[NEW]`: the calendar the popup opens in | AD (Gregorian), BS (Bikram Sambat) | AD |
 
 - **`CLK-03`** `CLK-02` overrides Bar ▸ Font boldness for this widget only.
 - **`CLK-04`** Clicking opens the calendar popup near the widget: the reference's month view (today highlighted, month navigation, and whatever else that view shows), without the date line above the month header. Calendar accounts, synchronisation, events and reminders are not included. `[ASSUMED]`
+- **`CLK-06`** The popup has a switch between AD and BS below the month. It opens on `CLK-05`'s calendar; the switch lasts until the popup closes and does not change the setting. Switching keeps the selected day in view when it is on show, else the month on show's first day. Where today has no BS date (`CLK-07`) the switch is not shown and the popup opens in AD. Asked for by the owner on 2026-12-05. `[NEW]`
+- **`CLK-07`** In BS the popup shows Bikram Sambat months (Baisakh to Chaitra, in Latin letters, with Latin digits), each day with its AD day in small figures under it, and the AD months it covers under its title ("November – December 2026"); in AD the BS months it covers stand there ("Mangsir – Poush 2083"). Month navigation, today, selection, week numbers and the keyboard work as in AD. BS dates come from a table of month lengths, from 2000 to 2090 BS (14 April 1943 to 13 April 2034), checked against more than one source; a BS month whose days are not all known cannot be shown, and month navigation stops there. Asked for by the owner on 2026-12-05. `[NEW]`
 - Tooltip: per `tooltip_format`; a full date by default.
 
 #### Notifications `[REF]`

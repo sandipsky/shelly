@@ -348,6 +348,25 @@ In a headless sway 1.11 session (generic backend), `GSK_RENDERER=cairo`, one 128
 
 **Not checked here** (V15): the widgets on a bar: their glyphs at bar size, the click and what it writes, the tooltips, the tint, the label on a vertical bar; the shell's own start with a GPU widget shown; an AMD card, an Arc card under `xe`, `nouveau`; a discrete card that powers down (the 30-second rule, "asleep", closing the NVML session); a machine with one card or no sensor, other than by hiding this machine's; a kernel that tells no engine time; a root filesystem other than ext4 (btrfs, a network, a read-only image), and a disk full enough to tint; niri and Mango, which the feature does not depend on.
 
+## What was checked for the calendar and Bikram Sambat (2026-12-05)
+
+`CLK-05` to `CLK-07`, D309 to D311, on the owner's laptop (Arch Linux, GCC 16.2). The real `CalendarPopup` was built from the build tree into a small program that opens it in a window of its own on GTK's Broadway backend with the shell's stylesheet; screenshots and clicks went through a headless browser. Today was Saturday 5 December 2026, 19 Mangsir 2083. **No bar was started: the popup was not opened from the clock.**
+
+| Check | How | Result |
+|---|---|---|
+| Conversion and the table (`CLK-07`, D310) | `tests/test_bikram_sambat.cpp`: fixed points from outside the table (the epoch, medic/bikram-sambat's documented example, 1 Baisakh 2083, the 1st of each month of 2084, 2085 and 2087 from englishtonepali.com's calendars); every day from 14 April 1943 to 13 April 2034 both ways; no date outside; every year 365 or 366 days, every month 29 to 32 | Pass: 102,183 assertions |
+| The table against its sources (D310) | A script comparing the table row by row with nepali-datetime, py-nepali and medic/bikram-sambat | The same as D310 says: one row in dispute to 2083 (2062), py-nepali's repeating rows from 2084, 2087 in dispute between the other two |
+| The grid (`CLK-07`) | The same file: Mangsir 2083 on a Sunday-first week, consecutive cells in both calendars, the same ISO weeks as the AD grid, the first and last months that can be drawn | Pass |
+| Opening in BS (`CLK-05`, `CLK-07`) | `[widget.clock] calendar = "bs"` | "Mangsir 2083" over "November – December 2026"; each day with its AD day under it; 19 Mangsir with 5 under it selected; Kartik 29 and 30 before the 1st, Poush after the 29th |
+| Opening in AD (`CLK-05`) | No `[widget.clock]` table | "December 2026" over "Mangsir – Poush 2083"; 5 selected; the switch on AD |
+| Selecting and switching (`CLK-06`, D311) | Click on 14 Mangsir, then AD, then Next | 14 Mangsir selected, today tinted; AD shows "November 2026" with 30 November selected; Next shows December 2026 with 5 tinted |
+| Week numbers (`CLK-04`) | `show_week_numbers = true`, both calendars | Weeks beside each row, the same for the same rows in AD and BS |
+| The setting (`CLK-05`, `SET-21`) | `shelly-settings` on Broadway, search "bikram", then AD | Calendar under Bar › Widgets › Clock, in the Popup group under Week numbers, AD and BS as a segmented control; AD wrote `calendar = 'ad'` under `[widget.clock]` |
+| Closing (D110) | Each popup destroyed after its screenshots | No GTK warning from the popup |
+| Sanitizers (`NFR-08`) | The calendar and Bikram Sambat unit tests built with ASan and UBSan (`-Dwerror=false` with GCC 16.2, T5) | Pass: no report. The popup itself was not run under them |
+
+**Not checked here** (V16): the popup from a bar, on any compositor; the keyboard and the wheel on a BS page; midnight with the popup open; the stops at Jestha 2000 and Chaitra 2090 on screen (the unit tests cover them); a locale whose week starts on Monday.
+
 ## Verifying on a real machine
 
 For a Linux machine running Hyprland, niri or MangoWM. Nothing needs installing system-wide: Shelly runs from its build directory.
@@ -405,7 +424,7 @@ Show CPU, RAM and Weather (Settings › Bar › Widgets, the eyes), choose a pla
 1. **Launcher** (`LCH-01`–`LCH-07`): `shelly msg launcher toggle` from a key binding; type, arrows, Enter; the window gets focus; a terminal application opens in your terminal; `2+2` Enter puts 4 on the clipboard.
 2. **Clipboard** (`CLW-01`–`CLW-04`): copy text and a screenshot in other applications; open the panel; Enter on an entry pastes it into the focused window (auto-paste); pin, delete, clear.
 3. **Session** (`SES-01`–`SES-07`): open, move with the arrows, Escape. **Suspend, Reboot, Shut down and Log out act at once**; try them only when that is wanted.
-4. **Calendar** (`CLK-04`): click the clock; Page Up and Page Down; the date line returns to today.
+4. **Calendar** (`CLK-04`): click the clock; Page Up and Page Down; a click on the month title returns to today.
 
 ### 4d. Notifications and OSD (M5)
 
@@ -478,6 +497,13 @@ Open the eyes of CPU, RAM, GPU and Disk (Settings ▸ Bar ▸ Widgets). In a con
 6. **A card that powers down** (`GPU-12`): on a laptop whose discrete card sleeps (`cat /sys/bus/pci/devices/<address>/power/runtime_status` says `suspended` when nothing uses it), show the GPU widget for the discrete card and leave the machine idle: the card must still reach `suspended`, the widget then reads "0 %" and its tooltip "Discrete GPU asleep". `shelly --verbose` logs under `sysmon`.
 7. **Disk** (`DISK-10`): compare with `df -h /`: the amount and the size agree, the percentage is `df`'s or one less (`df` rounds up). Write a large file (`fallocate -l 5G ~/big`) and remove it: the widget follows within ten seconds.
 8. **Vertical bar** (`BAR-12`): the values read "23", "48°", "6.2" and "74.1".
+
+### 4k. Calendar with Bikram Sambat
+
+1. **Look** (D309): click the clock. The month and year sit at the left over a caption with the BS months; the days are in a card; AD and BS are under it.
+2. **Switch** (`CLK-06`): choose BS. Each day shows its AD day under it; today's BS date should agree with a Nepali calendar. Select a day, switch back to AD: the same day is selected. Close and reopen: the popup is in AD again.
+3. **Default** (`CLK-05`): Settings ▸ Bar ▸ Widgets ▸ Clock ▸ Calendar = BS; the next popup opens in BS, and one already open switches.
+4. **Keys** (`CLK-04`): on a BS page, Page Up and Page Down, the arrows and the wheel move by BS months and days.
 
 ### 5. What to send back
 
