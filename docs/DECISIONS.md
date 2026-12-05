@@ -638,13 +638,14 @@ Asked for by the owner on 2026-12-04: the volume glyph a headset while the outpu
 |---|---|---|---|
 | D306 | **The Wi-Fi prompt's reveal button sits inside the password field**, at its end: a small icon button 4 px from the border, its glyph 18 px as a leading glyph's (the Text field gained an optional trailing control, `TextField::add_trailing`; a click on it leaves the keyboard in the text). **The buttons stand 16 px below the field**, twice the gap between the fields above. Asked for by the owner on 2026-12-05. | The owner's choice. Inside the field the button reads as part of it, and the field takes the card's full width. | `NET-03`, `DS-20` |
 
-### Battery popup cards, after M9
+### Battery and Audio popup cards, after M9
 
-Reported by the owner on 2026-12-05: the popup looked congested beside the other panels; they asked for proper gaps and cards like the other panels'.
+Reported by the owner on 2026-12-05: the Battery popup looked congested beside the other panels; they asked for proper gaps and cards like the other panels', then for the same in the Audio popup.
 
 | # | Decision | Why | IDs |
 |---|---|---|---|
 | D307 | **The Battery popup is three Cards, 12 px apart, its rows still in `BAT-03`'s order**: the battery (its glyph 24 px on a 40 px disc tinted `primary`, `error` when the level bar is; the percentage in heading size over the state; an 8 px level bar, the new token `--shelly-battery-level-height`); brightness, power profile and refresh rate, each named in the Row label style over its control and parted by the card's hairlines; health, the Row it was. Blocks inside a card are padded 16 px. More than five rates (D130) put their Dropdown at the end of the name's line. A card hides when all its rows do. Replaces the Card-title headings over bare controls. | The other panels group their content in Cards (Wi-Fi, Bluetooth); the order is the requirement's, and rows 2 to 4 are adjacent in it, so they share one card. The popup grows to about 440 px wide with the default font, past the sketch's 360, because the three profile segments and the card padding need it; its height follows (D302). | `BAT-03`, `DS-20`, `DS-42`, `DS-10` |
+| D308 | **The Audio popup's Output and Input are each a Card**, padded 16 px, 12 px apart (the panel's own gap, in place of the 16 px it had between bare rows). Inside, the reference's order and sizes stay: the title, the device name, then the level, its percentage and the mute button, 8 px under the name. | The reference's Audio tab draws them as two cards (`docs/parity/audio.md`, "Popup"), and the Battery popup now uses cards too (D307). The popup keeps the shared popup width, so a long device name is cut a little sooner; its full name is the tooltip, as before. | `AUD-03`, `DS-20`, `DS-42` |
 
 ## Dependencies
 

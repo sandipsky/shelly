@@ -134,7 +134,7 @@ setVolume(clamp(target, 0, 1.5)) → setNodeVolume(defaultSink) + emitVolumePrev
 
 ### Popup (reference: control center Audio tab, Output and Input cards)
 
-`audio_tab.cpp:1671-1833` (card), `1851-1906` (the two cards), `1961-2072` (sync), `2486-2566` (writes). Each card, top to bottom:
+`audio_tab.cpp:1671-1833` (card), `1851-1906` (the two cards), `1961-2072` (sync), `2486-2566` (writes). Shelly's popup has the two cards too, as Cards from `ui/components` (D308). Each card, top to bottom:
 
 1. Title "Output" / "Input", bold, title size.
 2. Device label, caption size, one line, **middle** ellipsis, full name as tooltip: `audioDeviceLabel()` of the default sink / source; with none, "No output device selected" / "No input device selected".

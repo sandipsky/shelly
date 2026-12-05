@@ -3,6 +3,7 @@
 #include "core/audio.hpp"
 #include "core/tokens.hpp"
 #include "ui/components/accessible.hpp"
+#include "ui/components/card.hpp"
 #include "ui/components/icon_button.hpp"
 #include "ui/components/panel.hpp"
 #include "ui/components/slider.hpp"
@@ -22,8 +23,8 @@ namespace shelly::ui::bar {
     // The reference writes a dragged level at most every 16 ms (kVolumeCommitInterval).
     constexpr unsigned int kDragWriteMs = 16;
 
-    // One row of the popup (AUD-03): the title, the default device's name, its level as a
-    // draggable bar with the percentage, and a mute button.
+    // One row of the popup (AUD-03), the inside of its card: the title, the default
+    // device's name, its level as a draggable bar with the percentage, and a mute button.
     class LevelSection : public Gtk::Box {
     public:
       LevelSection(services::AudioService& audio, Direction direction)
@@ -48,6 +49,7 @@ namespace shelly::ui::bar {
         append(device_);
 
         auto* controls = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
+        controls->set_margin_top(tokens::space_1); // 8 under the name, twice the gap above it.
         slider_.set_hexpand(true);
         set_accessible_label(slider_.scale(), output() ? "Output volume" : "Input volume"); // NFR-06
         slider_.set_formatter([](double level) { return std::format("{} %", audio::percent(level)); });
@@ -120,12 +122,16 @@ namespace shelly::ui::bar {
       sigc::connection changed_;
     };
 
+    // Output and Input, each in its own card, as the reference's Audio tab has them (D308).
     Gtk::Widget* build_popup(services::AudioService& audio) {
       auto* panel = Gtk::make_managed<Panel>();
       panel->add_css_class("shelly-popup");
       panel->add_css_class("shelly-audio-popup");
-      panel->add(*Gtk::make_managed<LevelSection>(audio, Direction::Output));
-      panel->add(*Gtk::make_managed<LevelSection>(audio, Direction::Input));
+      for (const Direction direction : {Direction::Output, Direction::Input}) {
+        auto* card = Gtk::make_managed<Card>();
+        card->add(*Gtk::make_managed<LevelSection>(audio, direction));
+        panel->add(*card);
+      }
       return panel;
     }
 

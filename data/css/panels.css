@@ -61,8 +61,10 @@ window.shelly-panel-shield.scrim {
 
 /* ---- Audio popup (AUD-03) ------------------------------------------------------ */
 
-.shelly-audio-popup .shelly-panel-content {
-  border-spacing: var(--shelly-space-4);
+/* Output and Input in two cards (D308), 12 px apart as the panel spaces them. A card
+   pads nothing itself. */
+.shelly-audio-section {
+  padding: var(--shelly-space-4);
 }
 
 /* A mute button whose device is muted shows it in the error colour. */
