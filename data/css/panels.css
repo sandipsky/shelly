@@ -73,14 +73,37 @@ window.shelly-panel-shield.scrim {
 
 /* ---- Battery popup (BAT-03) ---------------------------------------------------- */
 
+/* Three cards (D307). A card pads nothing itself, so each block inside one does. */
+.shelly-battery-status {
+  padding: var(--shelly-space-4);
+}
+
+.shelly-battery-section {
+  padding: var(--shelly-space-3) var(--shelly-space-4);
+}
+
+/* Row 1: the battery's glyph on a tinted disc, in the error colour when it runs low. */
+.shelly-icon.shelly-battery-badge {
+  min-width: var(--shelly-control-height-large);
+  min-height: var(--shelly-control-height-large);
+  border-radius: var(--shelly-radius-full);
+  background-color: alpha(var(--shelly-primary), var(--shelly-state-tint));
+  color: var(--shelly-primary);
+}
+
+.shelly-icon.shelly-battery-badge.low {
+  background-color: alpha(var(--shelly-error), var(--shelly-state-tint));
+  color: var(--shelly-error);
+}
+
+.shelly-battery-status progressbar.shelly-progress > trough,
+.shelly-battery-status progressbar.shelly-progress > trough > progress {
+  min-height: var(--shelly-battery-level-height);
+}
+
 /* The level bar turns to the error colour when the battery runs low while discharging. */
 progressbar.shelly-progress.low > trough > progress {
   background-color: var(--shelly-error);
-}
-
-.shelly-battery-popup .shelly-row {
-  padding-left: 0;
-  padding-right: 0;
 }
 
 /* ---- Wi-Fi panel (NET-03) ------------------------------------------------------ */

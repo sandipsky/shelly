@@ -157,6 +157,7 @@
   /* ---- Popups and panels (DS-42, docs/design/DESIGN.md). ---- */
   --shelly-popup-width: 360px;            /* popups near a widget: 320 to 360 */
   --shelly-popup-list-max-height: 360px;  /* a list in a popup scrolls beyond this */
+  --shelly-battery-level-height: 8px;     /* the Battery popup's level bar (D307) */
 
   /* ---- Launcher (LCH-02, docs/design/DESIGN.md; the reference's Simple layout). ---- */
   --shelly-launcher-width: 560px;

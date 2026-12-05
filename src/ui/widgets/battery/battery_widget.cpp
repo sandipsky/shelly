@@ -3,6 +3,7 @@
 #include "core/battery.hpp"
 #include "core/tokens.hpp"
 #include "ui/components/accessible.hpp"
+#include "ui/components/card.hpp"
 #include "ui/components/dropdown.hpp"
 #include "ui/components/panel.hpp"
 #include "ui/components/progress_bar.hpp"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <format>
 #include <gtkmm/label.h>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -68,44 +70,63 @@ namespace shelly::ui::bar {
       return rows;
     }
 
-    // A titled block of the popup: a small heading over its control.
-    Gtk::Box* section(const Glib::ustring& title, Gtk::Widget& control) {
+    // One block of the controls card: its name over its control, or with the control at
+    // the end of the name's line when that is narrow (`end`). The card draws the hairline
+    // between blocks.
+    Gtk::Box* section(const Glib::ustring& title, Gtk::Widget& control, Gtk::Widget* end = nullptr) {
       auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, tokens::space_2);
+      box->add_css_class("shelly-battery-section");
+      auto* line = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
       auto* heading = Gtk::make_managed<Gtk::Label>(title);
-      heading->add_css_class("shelly-card-title");
+      heading->add_css_class("shelly-row-label");
       heading->set_xalign(0.0F);
-      box->append(*heading);
+      heading->set_hexpand(true);
+      line->append(*heading);
+      if (end != nullptr) {
+        end->set_valign(Gtk::Align::CENTER);
+        line->append(*end);
+      }
+      box->append(*line);
       box->append(control);
       return box;
     }
 
-    // The popup (BAT-03): its five rows, in order, each shown only when it applies.
+    // The popup (BAT-03): its five rows, in order, each shown only when it applies, in
+    // three cards (D307): the battery; brightness, power profile and refresh rate; health.
     class BatteryPopup : public Panel {
     public:
       BatteryPopup(const Services& services, std::string output)
-          : services_(services), output_(std::move(output)), battery_box_(Gtk::Orientation::VERTICAL, tokens::space_2),
-            battery_line_(Gtk::Orientation::HORIZONTAL, tokens::space_2),
-            battery_icon_(glyphs::glyph("battery"), IconSize::Panel), brightness_(0.0, 1.0, 0.01),
-            brightness_line_(Gtk::Orientation::HORIZONTAL, tokens::space_2),
+          : services_(services), output_(std::move(output)), battery_box_(Gtk::Orientation::VERTICAL, tokens::space_4),
+            battery_line_(Gtk::Orientation::HORIZONTAL, tokens::space_3),
+            battery_icon_(glyphs::glyph("battery"), IconSize::Large), battery_text_(Gtk::Orientation::VERTICAL, 0),
+            brightness_(0.0, 1.0, 0.01), brightness_line_(Gtk::Orientation::HORIZONTAL, tokens::space_2),
             brightness_icon_(glyphs::glyph("brightness-up"), IconSize::Panel), profile_holder_(), rate_holder_(),
             health_("Battery health"),
             throttle_(kDragWriteMs, [this](double level) { services_.brightness.set_level(output_, level); }) {
         add_css_class("shelly-popup");
         add_css_class("shelly-battery-popup");
 
-        // 1 Battery: glyph, percentage, state; then the level.
-        battery_percent_.add_css_class("shelly-title");
+        // 1 Battery: the glyph on a tinted disc, the percentage over the state; then the
+        // level.
+        battery_icon_.add_css_class("shelly-battery-badge");
+        battery_icon_.set_valign(Gtk::Align::CENTER);
+        battery_percent_.add_css_class("shelly-heading");
         battery_percent_.add_css_class("shelly-numeric");
+        battery_percent_.set_xalign(0.0F);
         battery_state_.add_css_class("shelly-dim");
         battery_state_.set_xalign(0.0F);
-        battery_state_.set_hexpand(true);
         battery_state_.set_ellipsize(Pango::EllipsizeMode::END);
+        battery_text_.set_valign(Gtk::Align::CENTER);
+        battery_text_.set_hexpand(true);
+        battery_text_.append(battery_percent_);
+        battery_text_.append(battery_state_);
         battery_line_.append(battery_icon_);
-        battery_line_.append(battery_percent_);
-        battery_line_.append(battery_state_);
+        battery_line_.append(battery_text_);
+        battery_box_.add_css_class("shelly-battery-status");
         battery_box_.append(battery_line_);
         battery_box_.append(battery_level_);
-        add(battery_box_);
+        battery_card_.add(battery_box_);
+        add(battery_card_);
 
         // 2 Brightness.
         brightness_.set_hexpand(true);
@@ -116,19 +137,21 @@ namespace shelly::ui::bar {
         brightness_line_.append(brightness_icon_);
         brightness_line_.append(brightness_);
         brightness_section_ = section("Brightness", brightness_line_);
-        add(*brightness_section_);
+        controls_card_.add(*brightness_section_);
 
         // 3 Power profile and 4 Refresh rate: their controls are rebuilt when the
         // choices change.
         profile_section_ = section("Power profile", profile_holder_);
-        add(*profile_section_);
-        rate_section_ = section("Refresh rate", rate_holder_);
-        add(*rate_section_);
+        controls_card_.add(*profile_section_);
+        rate_section_ = section("Refresh rate", rate_holder_, &rate_end_);
+        controls_card_.add(*rate_section_);
+        add(controls_card_);
 
         // 5 Battery health.
         health_value_.add_css_class("shelly-numeric");
         health_.set_control(health_value_);
-        add(health_);
+        health_card_.add(health_);
+        add(health_card_);
 
         connections_.push_back(services_.upower.signal_changed().connect([this] { refresh(); }));
         connections_.push_back(services_.brightness.signal_changed().connect([this] { refresh(); }));
@@ -157,10 +180,11 @@ namespace shelly::ui::bar {
         refresh_profiles(rows.profiles);
         refresh_rates(rows.rates);
         refresh_health(rows.health);
+        controls_card_.set_visible(rows.brightness || rows.profiles || rows.rates);
       }
 
       void refresh_battery(bool shown) {
-        battery_box_.set_visible(shown);
+        battery_card_.set_visible(shown);
         if (!shown) {
           return;
         }
@@ -171,10 +195,12 @@ namespace shelly::ui::bar {
         battery_level_.set_fraction(std::clamp(battery.percentage / 100.0, 0.0, 1.0));
         const bool low = battery.state == battery::State::Discharging
             && battery::rounded(battery.percentage) <= battery::kPopupLowPercent;
-        if (low) {
-          battery_level_.add_css_class("low");
-        } else {
-          battery_level_.remove_css_class("low");
+        for (Gtk::Widget* widget : std::initializer_list<Gtk::Widget*>{&battery_icon_, &battery_level_}) {
+          if (low) {
+            widget->add_css_class("low");
+          } else {
+            widget->remove_css_class("low");
+          }
         }
       }
 
@@ -233,16 +259,22 @@ namespace shelly::ui::bar {
         }
         if (labels != shown_rates_) {
           shown_rates_ = labels;
-          while (Gtk::Widget* child = rate_holder_.get_first_child()) {
-            rate_holder_.remove(*child);
+          for (Gtk::Box* holder : {&rate_holder_, &rate_end_}) {
+            while (Gtk::Widget* child = holder->get_first_child()) {
+              holder->remove(*child);
+            }
           }
           rate_segments_ = nullptr;
           rate_dropdown_ = nullptr;
           const auto pick = [this](const std::string& mode) {
             services_.compositor.set_output_mode(output_, std::stoul(mode));
           };
-          // More rates than fit side by side go into a dropdown (D130).
-          if (choices.size() <= kMaxRateSegments) {
+          // More rates than fit side by side go into a dropdown (D130), at the end of the
+          // name's line; the segments take the line below.
+          const bool segmented = choices.size() <= kMaxRateSegments;
+          rate_holder_.set_visible(segmented);
+          rate_end_.set_visible(!segmented);
+          if (segmented) {
             rate_segments_ = Gtk::make_managed<Segmented>();
             for (const battery::RateChoice& choice : choices) {
               rate_segments_->add_option(std::to_string(choice.mode_index), choice.label);
@@ -259,7 +291,7 @@ namespace shelly::ui::bar {
             }
             rate_dropdown_->set_items(std::move(items));
             rate_dropdown_->signal_changed().connect(pick);
-            rate_holder_.append(*rate_dropdown_);
+            rate_end_.append(*rate_dropdown_);
           }
         }
         if (rate_segments_ != nullptr) {
@@ -271,7 +303,7 @@ namespace shelly::ui::bar {
       }
 
       void refresh_health(bool shown) {
-        health_.set_visible(shown);
+        health_card_.set_visible(shown);
         if (!shown) {
           return;
         }
@@ -283,13 +315,16 @@ namespace shelly::ui::bar {
       Services services_;
       std::string output_;
 
+      Card battery_card_;
       Gtk::Box battery_box_;
       Gtk::Box battery_line_;
       Icon battery_icon_;
+      Gtk::Box battery_text_;
       Gtk::Label battery_percent_;
       Gtk::Label battery_state_;
       ProgressBar battery_level_;
 
+      Card controls_card_;
       Slider brightness_;
       Gtk::Box brightness_line_;
       Icon brightness_icon_;
@@ -301,11 +336,13 @@ namespace shelly::ui::bar {
       std::vector<std::string> shown_profiles_;
 
       Gtk::Box rate_holder_;
+      Gtk::Box rate_end_;
       Gtk::Box* rate_section_ = nullptr;
       Segmented* rate_segments_ = nullptr;
       Dropdown* rate_dropdown_ = nullptr;
       std::vector<std::string> shown_rates_;
 
+      Card health_card_;
       Row health_;
       Gtk::Label health_value_;
 

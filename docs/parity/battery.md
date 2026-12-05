@@ -184,7 +184,7 @@ Per bar, because rows 2 and 4 depend on the output: the widget is hidden only wh
 
 ### Popup
 
-Near the widget on this bar's output (`MON-03`, `DS-42`). Rows in this order (`BAT-03`); each is a Card or Row from `ui/components` (`DS-20`).
+Near the widget on this bar's output (`MON-03`, `DS-42`). Rows in this order (`BAT-03`), in three Cards from `ui/components` (`DS-20`, D307): row 1; rows 2 to 4; row 5, a Row.
 
 | Row | Content | Hidden when |
 |---|---|---|
