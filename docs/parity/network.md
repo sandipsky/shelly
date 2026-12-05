@@ -209,7 +209,7 @@ Hidden unless a prompt is pending. It scrolls with the list and sits above it; w
 
 - **Title:** "Enter password for {ssid}", or "Sign in to {ssid}" for an 802.1X network the user clicked, or "Enter password" without an SSID.
 - **Error line** (error colour, up to 4 lines), hidden when empty. The card stays open when an error shows, so the user can correct the field.
-- **Password field**, masked, with a reveal button (`eye`, then `eye-off` while revealed), then **Connect** and **Cancel**. Enter in any field of the card submits. An empty password does nothing for a network the user clicked.
+- **Password field**, masked, with a reveal button (`eye`, then `eye-off` while revealed), then **Connect** and **Cancel**. Shelly puts the reveal button inside the field, at its end, and leaves 16 px above the buttons (D306). Enter in any field of the card submits. An empty password does nothing for a network the user clicked.
 - The first field (the identity for 802.1X, else the password) takes keyboard focus when the prompt appears, or when the panel next becomes active. The panel therefore takes keyboard focus (`DS-42`).
 - Closing the prompt, by either button, clears every field, resets the reveal state and the 802.1X dropdowns. The password is never logged or stored by Shelly (`NET-05`).
 

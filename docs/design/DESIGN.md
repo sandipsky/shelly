@@ -95,7 +95,7 @@ All in `src/ui/components/`, styled only by `data/css/components.css` (`DS-20`, 
 | **Segmented control** | Height 32; track `surface_container_low` with a border, radius 8; segments of equal width, radius 6. | Selected segment `surface_container_high` with `on_surface` text; others `on_surface_variant`. |
 | **Dropdown** | Height 32, at least 128 wide; optional swatch, label, chevron. Opens a menu: `surface`, border, radius 12, shadow, rows 32 high, optional group headings, a check on the selected row. | Arrow keys and Enter in the menu; Escape closes. Never on the lock screen (`ARCH-24`). |
 | **Stepper** | Height 32: minus, value, plus. Value in tabular figures with a fixed width, optional unit. | A button disables at its end of the range. Up and Down step. |
-| **Text field** | Height 32, padding 0 12, radius 8, `surface_container` with a border, optional leading glyph. | Focus: border and ring in `secondary`. Commits on Enter or focus loss (`SET-10`). |
+| **Text field** | Height 32, padding 0 12, radius 8, `surface_container` with a border, optional leading glyph. Optionally a small icon button at its end, inside the border, 4 from it, its glyph 18 like a leading one (a password's reveal button, D306). | Focus: border and ring in `secondary`. Commits on Enter or focus loss (`SET-10`). |
 | **Progress bar** | 4 px, `outline_variant` track, `primary` fill, fully rounded. | Not interactive. |
 | **Chip** | Height 24, padding 0 8, radius 6, caption size, weight 500, optional glyph. Neutral, Accent, Error. | Not interactive; labels a state. |
 | **Card** | Optional title above (weight 600, `on_surface_variant`); body `surface_container`, border, radius 12; children separated by hairlines. | |

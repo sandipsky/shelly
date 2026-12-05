@@ -63,7 +63,7 @@ namespace shelly::ui {
         connection_row_("Not connected"), connection_button_(glyphs::glyph("plug-off"), "Disconnect"),
         prompt_box_(Gtk::Orientation::VERTICAL, tokens::space_2),
         enterprise_box_(Gtk::Orientation::VERTICAL, tokens::space_2),
-        password_line_(Gtk::Orientation::HORIZONTAL, tokens::space_1), reveal_(glyphs::glyph("eye"), "Show password"),
+        reveal_(glyphs::glyph("eye"), "Show password", IconButton::Size::Small),
         connect_("Connect", Button::Variant::Primary), cancel_("Cancel"), wifi_card_(""),
         wifi_header_(Gtk::Orientation::HORIZONTAL, tokens::space_2), rescan_(glyphs::glyph("refresh"), "Scan again") {
     add_css_class("shelly-popup");
@@ -135,12 +135,12 @@ namespace shelly::ui {
       reveal_.set_glyph(revealed_ ? glyphs::glyph("eye-off") : glyphs::glyph("eye"));
       reveal_.set_name_text(revealed_ ? "Hide password" : "Show password");
     });
-    password_line_.append(password_);
-    password_line_.append(reveal_);
-    prompt_box_.append(password_line_);
+    password_.add_trailing(reveal_); // Inside the field, at its end.
+    prompt_box_.append(password_);
 
     auto* buttons = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, tokens::space_2);
     buttons->set_halign(Gtk::Align::END);
+    buttons->set_margin_top(tokens::space_2); // 16 below the field, twice the gap between fields.
     buttons->append(cancel_);
     buttons->append(connect_);
     connect_.signal_clicked().connect([this] { submit(); });

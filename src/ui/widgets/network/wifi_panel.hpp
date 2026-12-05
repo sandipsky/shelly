@@ -79,7 +79,6 @@ namespace shelly::ui {
     TextField anonymous_identity_;
     TextField domain_suffix_;
     TextField ca_certificate_;
-    Gtk::Box password_line_;
     TextField password_;
     IconButton reveal_;
     Button connect_;

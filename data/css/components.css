@@ -456,6 +456,17 @@ popover.shelly-dropdown-popover > contents {
   font-size: var(--shelly-textfield-large-icon-size);
 }
 
+/* A control at the end (a reveal button) sits nearer the border, as evenly from it as
+   from the field's top and bottom. */
+.shelly-textfield.trailing {
+  padding-right: var(--shelly-space-1);
+}
+
+/* Its glyph at the size of a leading one, in the small button. */
+.shelly-textfield.trailing > .shelly-icon-button .shelly-icon {
+  font-size: var(--shelly-icon-size-panel);
+}
+
 .shelly-textfield:hover {
   background-color: var(--shelly-surface-container-high);
 }

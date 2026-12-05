@@ -11,7 +11,8 @@
 
 namespace shelly::ui {
 
-  // A single-line text input with an optional leading glyph (DS-20).
+  // A single-line text input with an optional leading glyph, and optionally a control
+  // at its end inside the border, such as a password's reveal button (DS-20).
   class TextField : public Gtk::Box {
   public:
     explicit TextField(std::optional<glyphs::Glyph> leading_icon = std::nullopt);
@@ -23,6 +24,10 @@ namespace shelly::ui {
     void set_text(const Glib::ustring& text);
     [[nodiscard]] Glib::ustring text() const;
     void set_placeholder(const Glib::ustring& placeholder);
+
+    // Puts `control` at the end of the field, inside its border. A click on it leaves the
+    // keyboard in the text.
+    void add_trailing(Gtk::Widget& control);
 
     // Marks the text as not usable, with the reason as a tooltip; an empty message clears
     // the mark. The next edit clears it too.

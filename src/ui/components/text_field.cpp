@@ -50,6 +50,13 @@ namespace shelly::ui {
 
   void TextField::set_placeholder(const Glib::ustring& placeholder) { entry_.set_placeholder_text(placeholder); }
 
+  void TextField::add_trailing(Gtk::Widget& control) {
+    control.set_valign(Gtk::Align::CENTER);
+    control.set_focus_on_click(false);
+    append(control);
+    add_css_class("trailing");
+  }
+
   void TextField::set_error(const Glib::ustring& message) {
     if (message.empty()) {
       remove_css_class("error");
